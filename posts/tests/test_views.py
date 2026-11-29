@@ -5,10 +5,21 @@ from django.test import Client
 from django.urls import reverse
 
 from accounts.models import Follow
+from films.services import TMDBError
 from posts.models import Comment
 from posts.models import Like
 from posts.models import Post
 from posts.models import Recommendation
+
+MATRIX_POSTER = "https://image.tmdb.org/t/p/w500/matrix.jpg"
+
+
+@pytest.fixture
+def tmdb_detail(mocker):
+    return mocker.patch(
+        "films.services.get_detail",
+        return_value={"title": "Matrix", "poster_url": MATRIX_POSTER},
+    )
 
 
 @pytest.mark.django_db
@@ -69,7 +80,7 @@ class TestNewPostView:
         response = client.get(reverse("posts:new_post"))
         assert response.status_code == 302
 
-    def test_create_post_success(self, auth_client, user):
+    def test_create_post_success(self, auth_client, user, tmdb_detail):
         response = auth_client.post(
             reverse("posts:new_post"),
             {
@@ -82,6 +93,65 @@ class TestNewPostView:
         )
         assert response.status_code == 302
         assert Post.objects.filter(user=user, title="Matrix").exists()
+        tmdb_detail.assert_called_once_with("movie", 603)
+
+    def test_title_and_poster_come_from_tmdb(self, auth_client, user, tmdb_detail):
+        response = auth_client.post(
+            reverse("posts:new_post"),
+            {
+                "tmdb_id": 603,
+                "media_type": "movie",
+                "title": "Clube da Luta",
+                "poster_url": "https://image.tmdb.org/t/p/w500/outro-filme.jpg",
+            },
+        )
+        assert response.status_code == 302
+        post = Post.objects.get(user=user)
+        assert post.title == "Matrix"
+        assert post.poster_url == MATRIX_POSTER
+
+    @pytest.mark.parametrize(
+        ("field", "value"),
+        [
+            ("title", "A" * 256),
+            ("poster_url", "https://image.tmdb.org/t/p/w500/" + "a" * 200 + ".jpg"),
+            ("poster_url", "javascript:alert(1)"),
+            ("poster_url", "nao-e-uma-url"),
+            ("poster_url", "https://site-qualquer.com/pixel.gif"),
+            ("poster_url", "http://image.tmdb.org/t/p/w500/matrix.jpg"),
+        ],
+    )
+    def test_rejects_invalid_title_or_poster(
+        self,
+        auth_client,
+        tmdb_detail,
+        field,
+        value,
+    ):
+        data = {
+            "tmdb_id": 603,
+            "media_type": "movie",
+            "title": "Matrix",
+            "poster_url": MATRIX_POSTER,
+        }
+        data[field] = value
+        response = auth_client.post(reverse("posts:new_post"), data)
+        assert response.status_code == 200
+        assert field in response.context["form"].errors
+        assert Post.objects.count() == 0
+
+    def test_tmdb_error_does_not_create_post(self, auth_client, mocker):
+        mocker.patch(
+            "films.services.get_detail",
+            side_effect=TMDBError("TMDB 404: /movie/999999999"),
+        )
+        response = auth_client.post(
+            reverse("posts:new_post"),
+            {"tmdb_id": 999999999, "media_type": "movie", "title": "Inventado"},
+        )
+        assert response.status_code == 200
+        assert Post.objects.count() == 0
+        assert "confirmar" in str(next(iter(response.context["messages"])))
 
     def test_create_post_missing_required_field(self, auth_client):
         response = auth_client.post(

@@ -26,6 +26,20 @@ class TestPostListCreateAPI:
         assert response.status_code == 201
         assert Post.objects.filter(user=user, title="Matrix").exists()
 
+    def test_create_rejects_external_poster(self, api_auth_client):
+        response = api_auth_client.post(
+            reverse("api-posts"),
+            {
+                "tmdb_id": 603,
+                "media_type": "movie",
+                "title": "Matrix",
+                "poster_url": "https://site-qualquer.com/pixel.gif",
+            },
+        )
+        assert response.status_code == 400
+        assert "poster_url" in response.data
+        assert Post.objects.count() == 0
+
 
 @pytest.mark.django_db
 class TestFeedAPI:
