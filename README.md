@@ -20,7 +20,7 @@ Projeto Integrador I do curso de **Análise e Desenvolvimento de Sistemas** do *
 
 - Cadastro e login por e-mail e senha; perfil com foto, bio e contadores.
 - Seguir e deixar de seguir usuários; busca de usuários.
-- Indicar filmes e séries (busca na TMDB) com comentário.
+- Indicar filmes e séries (busca na TMDB) com comentário; título e pôster são confirmados no servidor pela TMDB.
 - Feed das pessoas seguidas, com curtidas, comentários e recomendações.
 - Página do título com sinopse, elenco, trailer e onde assistir no Brasil.
 - Notas de 0 a 10 e média da comunidade.
@@ -211,7 +211,7 @@ Autenticação por JWT: faça login em `/api/v1/auth/token/` e envie `Authorizat
 | `GET /api/v1/users/search/?q=` | Buscar usuários (sem e-mail) |
 | `GET /api/v1/users/<username>/` | Perfil público (sem e-mail) |
 | `POST/DELETE /api/v1/users/id/<id>/follow/` | Seguir / deixar de seguir |
-| `GET/POST /api/v1/posts/` | Linha do tempo pública / criar indicação |
+| `GET/POST /api/v1/posts/` | Linha do tempo pública / criar indicação (`poster_url` só aceita `https://image.tmdb.org/`) |
 | `GET /api/v1/feed/` | Feed do usuário autenticado |
 | `POST /api/v1/posts/<id>/like/` | Curtir / descurtir |
 | `POST /api/v1/posts/<id>/recommend/` | Recomendar |

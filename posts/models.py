@@ -2,6 +2,8 @@ from django.conf import settings
 from django.db import models
 from django.urls import reverse
 
+from .validators import validate_tmdb_image_url
+
 MEDIA_TYPE_CHOICES = [("movie", "Filme"), ("tv", "Série")]
 
 
@@ -20,7 +22,11 @@ class Post(models.Model):
         default="movie",
     )
     title = models.CharField(max_length=255)
-    poster_url = models.URLField(blank=True, null=True)  # noqa: DJ001
+    poster_url = models.URLField(  # noqa: DJ001
+        blank=True,
+        null=True,
+        validators=[validate_tmdb_image_url],
+    )
     comment = models.TextField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
