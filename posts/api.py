@@ -4,11 +4,11 @@ from django.shortcuts import get_object_or_404
 from drf_spectacular.utils import extend_schema
 from rest_framework import generics
 from rest_framework import permissions
+from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from accounts.models import Follow
-
+from .feed import feed_queryset
 from .models import Comment
 from .models import Like
 from .models import Post
@@ -26,6 +26,12 @@ def _annotate(qs, user):
     if user and user.is_authenticated:
         return qs.annotate(
             is_liked=Exists(Like.objects.filter(post=OuterRef("pk"), user=user)),
+            is_recommended=Exists(
+                Recommendation.objects.filter(
+                    original_post=OuterRef("pk"),
+                    recommended_by=user,
+                ),
+            ),
         )
     return qs
 
@@ -56,22 +62,16 @@ class PostDetailView(generics.RetrieveDestroyAPIView):
 
 
 class FeedView(generics.ListAPIView):
-    """GET /api/v1/feed/ — posts de quem o usuário autenticado segue
-    (com fallback para timeline pública, igual ao comportamento do site)."""
+    """GET /api/v1/feed/ — posts de quem o usuário autenticado segue e os
+    que essas pessoas recomendaram (com fallback para timeline pública,
+    igual ao comportamento do site)."""
 
     serializer_class = PostSerializer
     permission_classes = [permissions.IsAuthenticated]
 
     def get_queryset(self):
         user = self.request.user
-        following_ids = Follow.objects.filter(follower=user).values_list(
-            "followed_id",
-            flat=True,
-        )
-        qs = Post.objects.filter(user_id__in=following_ids)
-        if not qs.exists():
-            qs = Post.objects.all()
-        qs = qs.select_related("user", "user__profile").order_by("-created_at")
+        qs = feed_queryset(user).select_related("user", "user__profile")
         return _annotate(qs, user)
 
 
@@ -95,7 +95,8 @@ class PostLikeView(APIView):
 
 
 class PostRecommendView(APIView):
-    """POST /api/v1/posts/{id}/recommend/"""
+    """POST /api/v1/posts/{id}/recommend/ — recomenda/desfaz (toggle) a
+    indicação de outra pessoa (#45). A própria indicação responde 400."""
 
     permission_classes = [permissions.IsAuthenticated]
 
@@ -104,8 +105,18 @@ class PostRecommendView(APIView):
     @extend_schema(request=None, responses=RecommendActionSerializer)
     def post(self, request, post_id):
         post = get_object_or_404(Post, id=post_id)
-        Recommendation.objects.create(original_post=post, recommended_by=request.user)
-        return Response({"ok": True})
+        if post.user_id == request.user.id:
+            return Response(
+                {"detail": "Não é possível recomendar a própria indicação."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        recommended = Recommendation.toggle(post, request.user)
+        return Response(
+            {
+                "recommended": recommended,
+                "recommendations_count": post.recommendations_count,
+            },
+        )
 
 
 class PostCommentsView(generics.ListCreateAPIView):

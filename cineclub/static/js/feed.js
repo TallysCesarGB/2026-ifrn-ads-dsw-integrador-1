@@ -46,11 +46,21 @@
     const recommendBtn = card.querySelector(".recommend-btn");
     if (recommendBtn) {
       recommendBtn.addEventListener("click", async () => {
+        recommendBtn.disabled = true;
         try {
-          await window.fetchJSON(`/posts/${postId}/recomendar/`, { method: "POST" });
-          alert("Indicação recomendada para seus seguidores!");
+          const data = await window.fetchJSON(`/posts/${postId}/recomendar/`, { method: "POST" });
+          // Toggle (#45): o próprio botão mostra o estado, sem alert().
+          recommendBtn.classList.toggle("recommended", data.recommended);
+          recommendBtn.setAttribute("aria-pressed", String(data.recommended));
+          recommendBtn.querySelector(".recommend-label").textContent = data.recommended
+            ? "Recomendado"
+            : "Recomendar";
+          recommendBtn.querySelector(".recommend-count").textContent =
+            data.recommendations_count || "";
         } catch (e) {
           console.error(e);
+        } finally {
+          recommendBtn.disabled = false;
         }
       });
     }

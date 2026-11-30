@@ -15,6 +15,7 @@ class PostQuerySet(models.QuerySet):
         return self.annotate(
             num_likes=Count("likes", distinct=True),
             num_comments=Count("comment_set", distinct=True),
+            num_recommendations=Count("recommendations", distinct=True),
         )
 
 
@@ -71,6 +72,12 @@ class Post(models.Model):
             return self.num_comments
         return self.comment_set.count()
 
+    @property
+    def recommendations_count(self):
+        if hasattr(self, "num_recommendations"):
+            return self.num_recommendations
+        return self.recommendations.count()
+
 
 class Like(models.Model):
     user = models.ForeignKey(
@@ -125,6 +132,25 @@ class Recommendation(models.Model):
 
     class Meta:
         ordering = ["-created_at"]
+        constraints = [
+            # Uma recomendação por pessoa e post: o botão é um toggle (#45).
+            models.UniqueConstraint(
+                fields=["original_post", "recommended_by"],
+                name="unique_recommendation",
+            ),
+        ]
 
     def __str__(self):
         return f"{self.recommended_by.username} recomendou #{self.original_post_id}"
+
+    @classmethod
+    def toggle(cls, post, user):
+        """Recomenda o post ou desfaz a recomendação. Devolve True se ficou
+        recomendado. Quem chama deve barrar o próprio post antes."""
+        recommendation, created = cls.objects.get_or_create(
+            original_post=post,
+            recommended_by=user,
+        )
+        if not created:
+            recommendation.delete()
+        return created

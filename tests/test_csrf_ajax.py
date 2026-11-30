@@ -13,6 +13,7 @@ from django.urls import reverse
 
 from films import services
 from posts.models import Comment
+from posts.models import Post
 
 FAKE_FILM = {
     "tmdb_id": 603,
@@ -38,9 +39,11 @@ FAKE_FILM = {
 def _endpoints(post, other_user):
     """(nome, url, dados do POST, status esperado com token válido)."""
     comment = Comment.objects.create(post=post, user=post.user, content="Apagar")
+    # O próprio post não pode ser recomendado (#45): usa um post de outra pessoa.
+    other_post = Post.objects.create(user=other_user, tmdb_id=1, title="Da Maria")
     return {
         "curtir": (reverse("posts:toggle_like", args=[post.id]), {}, 200),
-        "recomendar": (reverse("posts:recommend", args=[post.id]), {}, 200),
+        "recomendar": (reverse("posts:recommend", args=[other_post.id]), {}, 200),
         "comentar": (
             reverse("posts:create_comment", args=[post.id]),
             {"content": "Que filme!"},

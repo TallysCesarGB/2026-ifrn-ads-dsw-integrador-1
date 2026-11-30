@@ -95,11 +95,12 @@ class TestPostLikeAndRecommendAPI:
         response = api_auth_client.post(url)
         assert response.data["liked"] is False
 
-    def test_recommend(self, api_auth_client, post):
+    def test_recommend(self, api_auth_client, other_user):
+        post = Post.objects.create(user=other_user, tmdb_id=1, title="Da Maria")
         url = reverse("api-post-recommend", kwargs={"post_id": post.id})
         response = api_auth_client.post(url)
         assert response.status_code == 200
-        assert response.data["ok"] is True
+        assert response.data == {"recommended": True, "recommendations_count": 1}
 
 
 @pytest.mark.django_db
