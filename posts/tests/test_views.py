@@ -72,7 +72,10 @@ class TestFeedView:
         )
         html = auth_client.get(reverse("posts:feed")).content.decode()
         assert re.search(r'<img[^>]*alt="Matrix"[^>]*class="post-poster"', html)
-        assert re.search(r'<img[^>]*class="post-poster-bg"[^>]*aria-hidden="true"', html)
+        assert re.search(
+            r'<img[^>]*class="post-poster-bg"[^>]*aria-hidden="true"',
+            html,
+        )
 
     def test_feed_card_without_poster_shows_placeholder(self, auth_client, other_user):
         Post.objects.create(
