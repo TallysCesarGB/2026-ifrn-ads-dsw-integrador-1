@@ -22,7 +22,8 @@
     <a href="{% url 'films:detail' media_type=post.media_type tmdb_id=post.tmdb_id %}"
        class="post-poster-wrap">
       {% if post.poster_url %}
-        <img src="{{ post.poster_url }}" alt="{{ post.title }}" />
+        <img src="{{ post.poster_url }}" alt="" class="post-poster-bg" aria-hidden="true" />
+        <img src="{{ post.poster_url }}" alt="{{ post.title }}" class="post-poster" loading="lazy" />
       {% else %}
         <div class="post-poster-empty">{% icon "clapperboard" %}</div>
       {% endif %}
