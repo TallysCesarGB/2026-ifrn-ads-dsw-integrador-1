@@ -82,7 +82,7 @@
             .map(
               (c) => `
               <div class="comment-item" data-comment-id="${c.id}">
-                <span class="who">@${c.username}</span> ${escapeHtml(c.content)}
+                <span class="who">@${escapeHtml(c.username)}</span> ${escapeHtml(c.content)}
                 ${c.movie_rating ? `<span style="margin-left:8px;color:#f5c518;font-size:11px;">${window.icon("star", "icon-sm rating-star")} ${Number(c.movie_rating).toFixed(1)}</span>` : ""}
                 ${deleteCommentButton(c)}
               </div>`
@@ -129,7 +129,7 @@
           const list = commentsBox.querySelector(".comments-list");
           list.insertAdjacentHTML(
             "beforeend",
-            `<div class="comment-item" data-comment-id="${comment.id}"><span class="who">@${comment.username}</span> ${escapeHtml(comment.content)}${deleteCommentButton(comment)}</div>`
+            `<div class="comment-item" data-comment-id="${comment.id}"><span class="who">@${escapeHtml(comment.username)}</span> ${escapeHtml(comment.content)}${deleteCommentButton(comment)}</div>`
           );
           input.value = "";
           const countEl = card.querySelector(".comment-count");
