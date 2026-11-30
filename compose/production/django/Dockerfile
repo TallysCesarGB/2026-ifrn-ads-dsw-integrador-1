@@ -35,6 +35,11 @@ ARG APP_HOME=/app
 
 WORKDIR ${APP_HOME}
 
+# Garante as settings de produção mesmo que o .envs/.production/.django (não
+# versionado) seja criado sem DJANGO_SETTINGS_MODULE: sem isso o manage.py do
+# /start cairia em config.settings.local (DEBUG=True e Debug Toolbar).
+ENV DJANGO_SETTINGS_MODULE=config.settings.production
+
 RUN addgroup --system django \
   && adduser --system --ingroup django --home /home/django django
 
