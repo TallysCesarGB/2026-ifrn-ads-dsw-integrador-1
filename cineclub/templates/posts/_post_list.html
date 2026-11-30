@@ -2,6 +2,12 @@
 
 {% for post in posts %}
   <div class="post-card" data-post-id="{{ post.id }}">
+    {% if post.recommended_by_username %}
+      <div class="post-recommended-by">
+        {% icon "repeat-2" class="icon-sm" %}
+        <a href="{% url 'accounts:profile' username=post.recommended_by_username %}">@{{ post.recommended_by_username }}</a> recomendou
+      </div>
+    {% endif %}
     <div class="post-header">
       <a href="{% url 'accounts:profile' username=post.user.username %}">
         <img src="{{ post.user.profile.avatar_url }}"
@@ -52,9 +58,17 @@
         {% icon "message-circle" %}
         <span class="comment-count">{{ post.comments_count|default_if_none:"" }}</span>
       </button>
-      <button type="button"
-              class="recommend-btn"
-              data-post-id="{{ post.id }}">{% icon "repeat-2" %} Recomendar</button>
+      {% if post.user_id != user.id %}
+        <button type="button"
+                class="recommend-btn {% if post.is_recommended %}recommended{% endif %}"
+                data-post-id="{{ post.id }}"
+                aria-pressed="{{ post.is_recommended|yesno:'true,false' }}"
+                title="Recomendar para quem segue você">
+          {% icon "repeat-2" %}
+          <span class="recommend-label">{{ post.is_recommended|yesno:"Recomendado,Recomendar" }}</span>
+          <span class="recommend-count">{{ post.recommendations_count|default:"" }}</span>
+        </button>
+      {% endif %}
       <a href="{% url 'films:detail' media_type=post.media_type tmdb_id=post.tmdb_id %}"
          class="post-action-link">{% icon "info" %} Ver filme</a>
       {% if post.user_id == user.id %}

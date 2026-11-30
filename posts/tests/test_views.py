@@ -231,10 +231,12 @@ class TestPostActions:
         assert response.json()["liked"] is False
         assert not Like.objects.filter(post=post).exists()
 
-    def test_recommend_post(self, auth_client, post, user):
+    def test_recommend_post(self, auth_client, user, other_user):
+        post = Post.objects.create(user=other_user, tmdb_id=1, title="Da Maria")
         url = reverse("posts:recommend", kwargs={"post_id": post.id})
         response = auth_client.post(url)
         assert response.status_code == 200
+        assert response.json() == {"recommended": True, "recommendations_count": 1}
         assert Recommendation.objects.filter(
             original_post=post,
             recommended_by=user,

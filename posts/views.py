@@ -12,9 +12,9 @@ from django.template.loader import render_to_string
 from django.views.decorators.http import require_GET
 from django.views.decorators.http import require_POST
 
-from accounts.models import Follow
 from ratings.models import Rating
 
+from .feed import feed_queryset
 from .forms import CommentForm
 from .forms import NewPostForm
 from .models import Comment
@@ -23,34 +23,25 @@ from .models import Post
 from .models import Recommendation
 
 
-def _feed_queryset(user):
-    """Posts de quem o usuário segue; se ainda não segue ninguém (ou não
-    há posts), cai para a timeline global — igual ao comportamento
-    original do Feed.jsx (fallback para /posts quando o feed vem vazio)."""
-    following_ids = Follow.objects.filter(follower=user).values_list(
-        "followed_id",
-        flat=True,
-    )
-    qs = Post.objects.filter(user_id__in=following_ids)
-    if not qs.exists():
-        qs = Post.objects.all()
-    return qs
-
-
 def _annotate_posts(qs, user):
     liked_subquery = Like.objects.filter(post=OuterRef("pk"), user=user)
+    recommended_subquery = Recommendation.objects.filter(
+        original_post=OuterRef("pk"),
+        recommended_by=user,
+    )
     return (
         qs.select_related("user", "user__profile")
         .with_counts()
-        .annotate(is_liked=Exists(liked_subquery))
+        .annotate(
+            is_liked=Exists(liked_subquery),
+            is_recommended=Exists(recommended_subquery),
+        )
     )
 
 
 @login_required
 def feed(request):
-    qs = _annotate_posts(_feed_queryset(request.user), request.user).order_by(
-        "-created_at",
-    )
+    qs = _annotate_posts(feed_queryset(request.user), request.user)
     paginator = Paginator(qs, 20)
     page_obj = paginator.get_page(request.GET.get("page", 1))
     return render(
@@ -64,9 +55,7 @@ def feed(request):
 @require_GET
 def feed_more(request):
     """Paginação via AJAX (botão "Ver mais")."""
-    qs = _annotate_posts(_feed_queryset(request.user), request.user).order_by(
-        "-created_at",
-    )
+    qs = _annotate_posts(feed_queryset(request.user), request.user)
     paginator = Paginator(qs, 20)
     page_obj = paginator.get_page(request.GET.get("page", 1))
     html = render_to_string(
@@ -109,9 +98,20 @@ def toggle_like(request, post_id):
 @login_required
 @require_POST
 def recommend_post(request, post_id):
+    """Recomenda/desfaz (toggle) a indicação de outra pessoa (#45)."""
     post = get_object_or_404(Post, id=post_id)
-    Recommendation.objects.create(original_post=post, recommended_by=request.user)
-    return JsonResponse({"ok": True})
+    if post.user_id == request.user.id:
+        return JsonResponse(
+            {"detail": "Não é possível recomendar a própria indicação."},
+            status=400,
+        )
+    recommended = Recommendation.toggle(post, request.user)
+    return JsonResponse(
+        {
+            "recommended": recommended,
+            "recommendations_count": post.recommendations_count,
+        },
+    )
 
 
 @login_required
