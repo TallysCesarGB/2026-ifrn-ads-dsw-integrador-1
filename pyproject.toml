@@ -198,6 +198,6 @@ python_files = [
 
 [tool.coverage]
 # ==== Coverage ====
-run.include = [ "cineclub/**" ]
+run.source = [ "accounts", "cineclub", "config", "films", "posts", "ratings" ]
 run.omit = [ "*/migrations/*", "*/tests/*" ]
 run.plugins = [ "django_coverage_plugin" ]
