@@ -1,6 +1,7 @@
 from drf_spectacular.utils import OpenApiParameter
 from drf_spectacular.utils import extend_schema
 from rest_framework import permissions
+from rest_framework import status
 from rest_framework.exceptions import NotFound
 from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
@@ -32,8 +33,12 @@ class FilmSearchView(APIView):
             raise ValidationError({"q": "Informe ao menos 2 caracteres."})
         try:
             results = services.search(query, media_type)
-        except services.TMDBError as exc:
-            raise NotFound(str(exc)) from exc
+        except services.TMDBError:
+            # Mensagem genérica: o detalhe do erro não vai para o cliente (#96).
+            return Response(
+                {"detail": "Erro ao buscar na TMDB."},
+                status=status.HTTP_502_BAD_GATEWAY,
+            )
         return Response(FilmSearchResultSerializer(results, many=True).data)
 
 

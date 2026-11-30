@@ -12,7 +12,6 @@ import logging
 
 import pytest
 import requests
-from django.conf import settings
 from django.core.cache import cache
 
 from films import services
@@ -262,8 +261,27 @@ class TestTmdbGet:
             "films.services.requests.get",
             side_effect=requests.ConnectionError("sem rede"),
         )
-        with pytest.raises(services.TMDBError, match="sem rede"):
+        with pytest.raises(
+            services.TMDBError,
+            match=r"TMDB indisponível: /movie/603 \(ConnectionError\)",
+        ):
             services._tmdb_get("/movie/603")
+
+    def test_network_error_does_not_leak_api_key(self, mocker, settings):
+        """A mensagem do requests traz a URL com a api_key; ela não pode vazar (#96)."""
+        settings.TMDB_READ_ACCESS_TOKEN = ""
+        settings.TMDB_API_KEY = "SEGREDO123"
+        mocker.patch(
+            "films.services.requests.get",
+            side_effect=requests.ConnectionError(
+                "Max retries exceeded with url: /3/movie/603?api_key=SEGREDO123",
+            ),
+        )
+        with pytest.raises(services.TMDBError) as excinfo:
+            services._tmdb_get("/movie/603")
+        assert "SEGREDO123" not in str(excinfo.value)
+        assert excinfo.value.__cause__ is None
+        assert excinfo.value.__suppress_context__ is True
 
     def test_timeout_becomes_tmdb_error(self, mocker):
         mocker.patch("films.services.requests.get", side_effect=requests.Timeout())
@@ -277,7 +295,8 @@ class TestTmdbGet:
             services._tmdb_get("/movie/603")
         response.json.assert_not_called()
 
-    def test_sends_api_key_language_and_extra_params(self, mocker):
+    def test_sends_api_key_language_and_extra_params(self, mocker, settings):
+        settings.TMDB_READ_ACCESS_TOKEN = ""
         response = mocker.Mock(ok=True)
         response.json.return_value = {"id": 603}
         get = mocker.patch("films.services.requests.get", return_value=response)
@@ -292,8 +311,22 @@ class TestTmdbGet:
                 "language": settings.TMDB_LANGUAGE,
                 "query": "matrix",
             },
+            headers={},
             timeout=8,
         )
+
+    def test_prefers_bearer_token_over_api_key(self, mocker, settings):
+        settings.TMDB_READ_ACCESS_TOKEN = "token-v4"  # noqa: S105
+        settings.TMDB_API_KEY = "SEGREDO123"
+        response = mocker.Mock(ok=True)
+        response.json.return_value = {}
+        get = mocker.patch("films.services.requests.get", return_value=response)
+
+        services._tmdb_get("/movie/603")
+
+        kwargs = get.call_args.kwargs
+        assert kwargs["headers"] == {"Authorization": "Bearer token-v4"}
+        assert "api_key" not in kwargs["params"]
 
     def test_extra_params_override_language(self, mocker):
         response = mocker.Mock(ok=True)

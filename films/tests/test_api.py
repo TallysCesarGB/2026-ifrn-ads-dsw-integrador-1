@@ -1,4 +1,6 @@
 import pytest
+import requests
+from django.core.cache import cache
 from django.urls import reverse
 
 from films import services
@@ -31,13 +33,36 @@ class TestFilmSearchAPI:
         response = api_client.get(reverse("api-film-search") + "?q=m")
         assert response.status_code == 400
 
-    def test_search_404_on_tmdb_error(self, api_client, mocker):
+    def test_search_502_on_tmdb_error(self, api_client, mocker):
         mocker.patch(
             "films.services.search",
             side_effect=services.TMDBError("TMDB 500: /search/multi"),
         )
         response = api_client.get(reverse("api-film-search") + "?q=matrix")
-        assert response.status_code == 404
+        assert response.status_code == 502
+        assert response.data == {"detail": "Erro ao buscar na TMDB."}
+
+    def test_search_does_not_leak_api_key_when_tmdb_is_down(
+        self,
+        api_client,
+        mocker,
+        settings,
+    ):
+        """Com a TMDB fora do ar, a chave não aparece na resposta (#96)."""
+        cache.clear()
+        settings.TMDB_READ_ACCESS_TOKEN = ""
+        settings.TMDB_API_KEY = "SEGREDO123"
+        mocker.patch(
+            "films.services.requests.get",
+            side_effect=requests.ConnectionError(
+                "HTTPSConnectionPool(host='api.themoviedb.org', port=443): "
+                "Max retries exceeded with url: "
+                "/3/search/multi?api_key=SEGREDO123&query=matrix",
+            ),
+        )
+        response = api_client.get(reverse("api-film-search") + "?q=matrix")
+        assert response.status_code == 502
+        assert "SEGREDO123" not in response.content.decode()
 
 
 @pytest.mark.django_db

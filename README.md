@@ -106,7 +106,7 @@ pre-commit install
 
 # 2. Configurar a chave da TMDB (gratuita em https://www.themoviedb.org/settings/api)
 cp .envs/.local/.tmdb.example .envs/.local/.tmdb
-# edite .envs/.local/.tmdb e preencha TMDB_API_KEY
+# edite .envs/.local/.tmdb e preencha TMDB_READ_ACCESS_TOKEN (ou, como alternativa, TMDB_API_KEY)
 
 # 3. Buildar e subir Django + PostgreSQL
 export COMPOSE_FILE=docker-compose.local.yml
@@ -241,7 +241,7 @@ curl -X POST http://localhost:8000/api/v1/auth/token/ \
 
 ## Deploy
 
-Planejado para a **AWS**, em uma instância EC2 com `docker-compose.production.yml` (Django com Gunicorn, PostgreSQL e Traefik com HTTPS, gerados pelo template). Antes de publicar, preencha `.envs/.production/` (nunca versionado) com uma `DJANGO_SECRET_KEY` nova, o domínio em `DJANGO_ALLOWED_HOSTS` e a `TMDB_API_KEY`.
+Planejado para a **AWS**, em uma instância EC2 com `docker-compose.production.yml` (Django com Gunicorn, PostgreSQL e Traefik com HTTPS, gerados pelo template). Antes de publicar, preencha `.envs/.production/` (nunca versionado) com uma `DJANGO_SECRET_KEY` nova, o domínio em `DJANGO_ALLOWED_HOSTS` e o `TMDB_READ_ACCESS_TOKEN` (read access token v4 da TMDB, preferível à `TMDB_API_KEY`).
 
 ## Licença
 

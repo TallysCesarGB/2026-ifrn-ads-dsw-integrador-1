@@ -358,6 +358,9 @@ SPECTACULAR_SETTINGS = {
 # Your stuff...
 # ------------------------------------------------------------------------------
 # TMDB (The Movie Database) - https://developer.themoviedb.org/docs
+# Preferível: read access token (API v4), enviado no header Authorization e
+# por isso fora de URLs e logs. A TMDB_API_KEY (query string) é o fallback.
+TMDB_READ_ACCESS_TOKEN = env("TMDB_READ_ACCESS_TOKEN", default="")
 TMDB_API_KEY = env("TMDB_API_KEY", default="")
 TMDB_BASE_URL = "https://api.themoviedb.org/3"
 TMDB_LANGUAGE = "pt-BR"
