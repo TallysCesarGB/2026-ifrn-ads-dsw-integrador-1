@@ -1,4 +1,5 @@
 {% load static %}
+{% load icons %}
 
 <!DOCTYPE html>
 <html lang="pt-BR">
@@ -20,7 +21,13 @@
       {% if messages %}
         <div class="messages">
           {% for message in messages %}
-            <div class="alert {% if message.tags %}{{ message.tags }}{% endif %}">{{ message }}</div>
+            {# Sucesso/informação somem sozinhos; aviso/erro ficam até fechar. #}
+            <div class="alert {% if message.tags %}{{ message.tags }}{% endif %}"
+                 role="{% if message.level >= 30 %}alert{% else %}status{% endif %}"
+                 {% if message.level < 30 %}data-autodismiss{% endif %}>
+              <span class="alert-text">{{ message }}</span>
+              <button type="button" class="alert-close" aria-label="Fechar aviso">{% icon "x" %}</button>
+            </div>
           {% endfor %}
         </div>
       {% endif %}
@@ -53,6 +60,21 @@
         };
         return data;
       };
+      // Mensagens do Django (messages framework): fechar no X e sumir sozinhas.
+      (function() {
+        const AUTO_DISMISS_MS = 4000;
+        document.querySelectorAll('.messages .alert').forEach(function(el) {
+          const dismiss = function() {
+            el.classList.add('alert-hide');
+            // Remove após o fade (ou já, se a transição estiver desligada).
+            setTimeout(function() {
+              el.remove();
+            }, 300);
+          };
+          el.querySelector('.alert-close').addEventListener('click', dismiss);
+          if (el.hasAttribute('data-autodismiss')) setTimeout(dismiss, AUTO_DISMISS_MS);
+        });
+      })();
     </script>
     {% block extra_scripts %}{% endblock %}
   </body>

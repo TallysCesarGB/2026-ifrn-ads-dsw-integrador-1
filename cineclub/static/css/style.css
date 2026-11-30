@@ -126,6 +126,19 @@ a { color: inherit; text-decoration: none; }
 .alert.success {
   border-color: rgba(226,185,110,0.3); background: rgba(226,185,110,0.1); color: var(--gold);
 }
+.alert {
+  display: flex; align-items: center; gap: 8px;
+  transition: opacity .3s ease, transform .3s ease;
+}
+.alert-text { flex: 1; }
+.alert-hide { opacity: 0; transform: translateY(-4px); }
+.alert-close {
+  background: transparent; border: none; color: inherit; cursor: pointer; opacity: .7;
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 32px; min-height: 32px; margin: -6px -8px -6px 0; border-radius: 8px;
+}
+.alert-close:hover, .alert-close:focus-visible { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .alert { transition: none; } }
 
 /* ── Auth page ──────────────────────────────────────── */
 .auth-shell {
@@ -309,9 +322,6 @@ a { color: inherit; text-decoration: none; }
 .pill.tv { background: rgba(100,180,255,0.15); color: #64b4ff; }
 .pill.movie { background: rgba(226,185,110,0.12); color: var(--gold); }
 .trade-btn { background: transparent; border: 1px solid rgba(255,255,255,0.12); color: var(--muted); border-radius: 20px; padding: 3px 10px; cursor: pointer; font-size: 11px; }
-.event-note { margin-top: 14px; padding: 10px 14px; border-radius: 10px; background: rgba(226,185,110,0.06); border: 1px solid rgba(226,185,110,0.12); }
-.event-note .title { font-size: 11px; color: var(--gold); font-weight: 600; margin-bottom: 2px; }
-.event-note .body { font-size: 11px; color: var(--muted-2); line-height: 1.5; }
 
 /* ── Film detail ─────────────────────────────────────── */
 .film-hero { position: relative; overflow: hidden; background: #000; height: 300px; }

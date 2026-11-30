@@ -191,6 +191,31 @@ class TestNewPostView:
         assert response.status_code == 200
         assert Post.objects.count() == 0
 
+    def test_page_has_no_publication_note(self, auth_client):
+        html = auth_client.get(reverse("posts:new_post")).content.decode()
+        assert "filas externas" not in html
+
+    def test_success_message_disappears_by_itself(self, auth_client, tmdb_detail):
+        response = auth_client.post(
+            reverse("posts:new_post"),
+            {"tmdb_id": 603, "media_type": "movie", "title": "Matrix"},
+            follow=True,
+        )
+        html = response.content.decode()
+        assert "Matrix" in html
+        assert "publicada!" in html
+        assert "data-autodismiss>" in html
+        assert 'aria-label="Fechar aviso"' in html
+
+    def test_error_message_stays_until_closed(self, auth_client):
+        response = auth_client.post(
+            reverse("posts:new_post"),
+            {"comment": "sem filme selecionado"},
+        )
+        html = response.content.decode()
+        assert 'class="alert error"' in html
+        assert "data-autodismiss>" not in html
+
 
 @pytest.mark.django_db
 class TestPostActions:
