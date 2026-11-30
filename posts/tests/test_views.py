@@ -58,6 +58,36 @@ class TestFeedView:
         response = auth_client.get(reverse("posts:feed"))
         assert b"Indicado pela Maria" in response.content
 
+    def test_feed_card_shows_full_poster_with_blurred_background(
+        self,
+        auth_client,
+        other_user,
+    ):
+        Post.objects.create(
+            user=other_user,
+            tmdb_id=1,
+            media_type="movie",
+            title="Matrix",
+            poster_url=MATRIX_POSTER,
+        )
+        html = auth_client.get(reverse("posts:feed")).content.decode()
+        assert re.search(r'<img[^>]*alt="Matrix"[^>]*class="post-poster"', html)
+        assert re.search(
+            r'<img[^>]*class="post-poster-bg"[^>]*aria-hidden="true"',
+            html,
+        )
+
+    def test_feed_card_without_poster_shows_placeholder(self, auth_client, other_user):
+        Post.objects.create(
+            user=other_user,
+            tmdb_id=1,
+            media_type="movie",
+            title="Sem pôster",
+        )
+        html = auth_client.get(reverse("posts:feed")).content.decode()
+        assert "post-poster-empty" in html
+        assert "post-poster-bg" not in html
+
     def test_feed_has_user_search(self, auth_client):
         """#41: a busca de usuários fica na página principal."""
         html = auth_client.get(reverse("posts:feed")).content.decode()

@@ -181,9 +181,10 @@ a { color: inherit; text-decoration: none; }
 .post-header { display: flex; align-items: center; padding: 12px 14px; gap: 10px; }
 .post-header img { width: 36px; height: 36px; border-radius: 50%; border: 2px solid var(--gold); cursor: pointer; object-fit: cover; }
 .post-header .username { font-weight: 700; font-size: 14px; color: var(--fg); cursor: pointer; }
-.post-poster-wrap { position: relative; cursor: pointer; }
-.post-poster-wrap img { width: 100%; display: block; max-height: 420px; object-fit: cover; }
-.post-poster-empty { height: 260px; background: #111; display: flex; align-items: center; justify-content: center; font-size: 48px; color: #333; }
+.post-poster-wrap { display: block; position: relative; aspect-ratio: 4 / 5; overflow: hidden; background: #000; cursor: pointer; }
+.post-poster-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: blur(24px) brightness(0.45); transform: scale(1.15); }
+.post-poster { position: relative; display: block; width: 100%; height: 100%; object-fit: contain; }
+.post-poster-empty { height: 100%; background: #111; display: flex; align-items: center; justify-content: center; font-size: 48px; color: #333; }
 .post-info-badge {
   position: absolute; bottom: 10px; right: 10px; background: rgba(226,185,110,0.9);
   border-radius: 50%; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center;
