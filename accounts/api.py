@@ -16,6 +16,7 @@ from rest_framework_simplejwt.views import TokenObtainPairView
 
 from .models import Follow
 from .models import annotate_profile_counts
+from .models import username_for_email_login
 from .serializers import FollowActionSerializer
 from .serializers import PublicUserSerializer
 from .serializers import RegisterSerializer
@@ -47,15 +48,11 @@ class EmailTokenObtainPairSerializer(TokenObtainPairSerializer):
         email = attrs.get("email")
         password = attrs.get("password")
 
-        try:
-            user_obj = User.objects.get(email__iexact=email)
-        except User.DoesNotExist:
-            raise AuthenticationFailed(
-                "Credenciais inválidas.",
-                "no_active_account",
-            ) from None
+        username = username_for_email_login(email, password)
+        if username is None:
+            raise AuthenticationFailed("Credenciais inválidas.", "no_active_account")
 
-        user = authenticate(username=user_obj.username, password=password)
+        user = authenticate(username=username, password=password)
         if not user:
             raise AuthenticationFailed("Credenciais inválidas.", "no_active_account")
 

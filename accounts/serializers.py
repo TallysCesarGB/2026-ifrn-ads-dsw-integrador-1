@@ -66,6 +66,8 @@ class PublicUserSerializer(UserSerializer):
 
 
 class RegisterSerializer(serializers.ModelSerializer):
+    # O e-mail é opcional no model, mas é o login do CineClub: aqui é obrigatório.
+    email = serializers.EmailField()
     password = serializers.CharField(write_only=True, validators=[validate_password])
     display_name = serializers.CharField(
         write_only=True,
@@ -78,7 +80,17 @@ class RegisterSerializer(serializers.ModelSerializer):
         fields = ["username", "email", "password", "display_name"]
 
     def validate_username(self, value):
-        return value.lstrip("@").strip()
+        # Mesmas regras do RegisterForm do site: sem diferenciar maiúsculas.
+        username = value.lstrip("@").strip()
+        if User.objects.filter(username__iexact=username).exists():
+            raise serializers.ValidationError("Esse username já está em uso.")
+        return username
+
+    def validate_email(self, value):
+        email = value.strip().lower()
+        if User.objects.filter(email__iexact=email).exists():
+            raise serializers.ValidationError("Esse e-mail já está cadastrado.")
+        return email
 
     def create(self, validated_data):
         display_name = validated_data.pop("display_name", "")

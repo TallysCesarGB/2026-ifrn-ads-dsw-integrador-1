@@ -15,6 +15,28 @@ def annotate_profile_counts(user_qs):
     )
 
 
+def username_for_email_login(email, password):
+    """Username da conta que faz login com esse e-mail, ou None (#98).
+
+    O e-mail é único no banco (sem diferenciar maiúsculas), mas o login não
+    usa `.get()`: se sobrar alguma duplicata, um `MultipleObjectsReturned`
+    derrubaria o login com 500. Havendo mais de uma conta, vale a que tem
+    essa senha; assim ninguém trava o login de outra pessoa.
+    """
+    from django.contrib.auth import get_user_model  # noqa: PLC0415
+
+    users = list(
+        get_user_model().objects.filter(email__iexact=email).order_by("pk"),
+    )
+    if not users:
+        return None
+    if len(users) > 1:
+        for user in users:
+            if user.check_password(password):
+                return user.username
+    return users[0].username
+
+
 def avatar_upload_to(instance, filename):
     return f"avatars/{instance.user_id}/{filename}"
 
