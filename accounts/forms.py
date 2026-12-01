@@ -5,6 +5,7 @@ from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 
 from .models import Profile
+from .models import username_for_email_login
 
 User = get_user_model()
 
@@ -85,11 +86,10 @@ class LoginForm(AuthenticationForm):
         email = self.cleaned_data.get("username")
         password = self.cleaned_data.get("password")
         if email and password:
-            try:
-                user_obj = User.objects.get(email__iexact=email)
-            except User.DoesNotExist:
-                raise ValidationError("Credenciais inválidas.") from None
-            self.cleaned_data["username"] = user_obj.username
+            username = username_for_email_login(email, password)
+            if username is None:
+                raise ValidationError("Credenciais inválidas.")
+            self.cleaned_data["username"] = username
         return super().clean()
 
 
