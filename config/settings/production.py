@@ -3,6 +3,7 @@ from .base import *  # noqa: F403
 from .base import DATABASES
 from .base import INSTALLED_APPS
 from .base import REDIS_URL
+from .base import REST_FRAMEWORK
 from .base import SPECTACULAR_SETTINGS
 from .base import env
 
@@ -34,6 +35,10 @@ CACHES = {
         },
     },
 }
+
+# Atrás do Traefik o REMOTE_ADDR é o do proxy: o throttle do login (#99) lê o IP
+# real no X-Forwarded-For, confiando só no salto que o Traefik acrescenta.
+REST_FRAMEWORK["NUM_PROXIES"] = env.int("DJANGO_NUM_PROXIES", default=1)
 
 # SECURITY
 # ------------------------------------------------------------------------------

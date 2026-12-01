@@ -7,11 +7,15 @@ from rest_framework import generics
 from rest_framework import permissions
 from rest_framework import serializers
 from rest_framework import status
+from rest_framework.authtoken.views import ObtainAuthToken
 from rest_framework.exceptions import PermissionDenied
+from rest_framework.exceptions import Throttled
 from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 from rest_framework_simplejwt.exceptions import AuthenticationFailed
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
+from rest_framework_simplejwt.views import TokenBlacklistView
 from rest_framework_simplejwt.views import TokenObtainPairView
 
 from .models import Follow
@@ -21,6 +25,10 @@ from .serializers import FollowActionSerializer
 from .serializers import PublicUserSerializer
 from .serializers import RegisterSerializer
 from .serializers import UserSerializer
+from .throttling import LOCKOUT_MESSAGE
+from .throttling import clear_login_failures
+from .throttling import login_locked
+from .throttling import register_login_failure
 
 User = get_user_model()
 
@@ -66,9 +74,43 @@ class EmailTokenObtainPairSerializer(TokenObtainPairSerializer):
 
 
 class LoginView(TokenObtainPairView):
-    """POST /api/v1/auth/token/ — login por e-mail + senha, retorna par JWT."""
+    """POST /api/v1/auth/token/ — login por e-mail + senha, retorna par JWT.
+
+    Limitado por IP (escopo `login`) e bloqueado com 429 depois de
+    `LOGIN_FAILURE_LIMIT` senhas erradas para o mesmo e-mail (#99).
+    """
 
     serializer_class = EmailTokenObtainPairSerializer
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "login"
+
+    def post(self, request, *args, **kwargs):
+        email = request.data.get("email") if hasattr(request.data, "get") else None
+        if login_locked(request, email):
+            raise Throttled(wait=settings.LOGIN_FAILURE_WINDOW, detail=LOCKOUT_MESSAGE)
+        try:
+            response = super().post(request, *args, **kwargs)
+        except AuthenticationFailed:
+            register_login_failure(request, email)
+            raise
+        clear_login_failures(request, email)
+        return response
+
+
+class LogoutView(TokenBlacklistView):
+    """POST /api/v1/auth/logout/ — invalida o refresh token enviado (#99).
+
+    Corpo: `{"refresh": "<token>"}`. O access token continua valendo até
+    expirar (JWT_ACCESS_MINUTES); o cliente deve descartá-lo.
+    """
+
+
+class ThrottledObtainAuthToken(ObtainAuthToken):
+    """POST /api/auth-token/ — token do DRF herdado do cookiecutter, agora
+    com o mesmo limite do login (a remoção da rota fica para o #105)."""
+
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "login"
 
 
 @extend_schema(
@@ -80,6 +122,8 @@ class RegisterView(generics.CreateAPIView):
     queryset = User.objects.all()
     serializer_class = RegisterSerializer
     permission_classes = [permissions.AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "register"
 
     def create(self, request, *args, **kwargs):
         # Mesma flag dos adapters do allauth. Levantada aqui (e não numa
