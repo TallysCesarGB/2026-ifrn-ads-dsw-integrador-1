@@ -8,6 +8,7 @@ from .models import Profile
 from .models import username_for_email_login
 
 User = get_user_model()
+USERNAME_MAX_LENGTH = User._meta.get_field("username").max_length  # noqa: SLF001 -- API pública do Django
 
 
 class RegisterForm(forms.Form):
@@ -21,7 +22,7 @@ class RegisterForm(forms.Form):
     )
     username = forms.CharField(
         label="Username",
-        max_length=150,
+        max_length=USERNAME_MAX_LENGTH + 1,  # +1 para o "@" opcional na frente
         widget=forms.TextInput(attrs={"placeholder": "@seunome"}),
     )
     email = forms.EmailField(
@@ -35,6 +36,15 @@ class RegisterForm(forms.Form):
 
     def clean_username(self):
         username = self.cleaned_data["username"].lstrip("@").strip()
+        # Mesmas regras do model (e da API): só letras, números e . @ + - _,
+        # sem HTML, "/" ou espaços, que quebram o feed e abrem XSS (#97).
+        if not username:
+            raise ValidationError("Informe um username.")
+        if len(username) > USERNAME_MAX_LENGTH:
+            raise ValidationError(
+                f"O username pode ter no máximo {USERNAME_MAX_LENGTH} caracteres.",
+            )
+        User.username_validator(username)
         if User.objects.filter(username__iexact=username).exists():
             raise ValidationError("Esse username já está em uso.")
         return username
