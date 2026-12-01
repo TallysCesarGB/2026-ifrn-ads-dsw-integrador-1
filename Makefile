@@ -25,7 +25,7 @@ local: check build up migrate ## Sobe o ambiente completo (build, containers, mi
 
 check: ## Confere se o Docker está rodando e se a chave da TMDB existe
 	@docker info >/dev/null 2>&1 || { echo "Docker não está rodando. Abra o Docker Desktop e tente de novo."; exit 1; }
-	@test -f .envs/.local/.tmdb || { echo "Falta .envs/.local/.tmdb. Rode: cp .envs/.local/.tmdb.example .envs/.local/.tmdb e preencha TMDB_API_KEY."; exit 1; }
+	@test -f .envs/.local/.tmdb || { echo "Falta .envs/.local/.tmdb. Rode: cp .envs/.local/.tmdb.example .envs/.local/.tmdb e preencha TMDB_READ_ACCESS_TOKEN."; exit 1; }
 	@test -z "$$DATABASE_URL" || echo "Aviso: DATABASE_URL está definida no seu terminal; o container ignora, mas o Django fora do Docker vai usá-la."
 
 build: ## Builda as imagens

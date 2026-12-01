@@ -1,4 +1,7 @@
 # Obtenha sua chave gratuita em: https://www.themoviedb.org/settings/api
-TMDB_API_KEY=sua_chave_tmdb_aqui
-# Este arquivo deve conter só a TMDB_API_KEY. Não defina DATABASE_URL aqui:
+# Prefira o "API Read Access Token" (v4): vai no header Authorization e não
+# aparece em URLs nem logs. A TMDB_API_KEY só é usada se o token estiver vazio.
+TMDB_READ_ACCESS_TOKEN=seu_token_v4_aqui
+TMDB_API_KEY=
+# Este arquivo deve conter só as variáveis da TMDB. Não defina DATABASE_URL aqui:
 # ela tem prioridade sobre POSTGRES_HOST e faz o Django procurar o banco em localhost.

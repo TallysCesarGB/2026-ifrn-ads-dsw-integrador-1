@@ -67,14 +67,31 @@ class TMDBError(Exception):
     pass
 
 
+def _tmdb_auth() -> tuple[dict, dict]:
+    """Devolve (headers, query) de autenticação na TMDB.
+
+    O preferido é o read access token (API v4) no header `Authorization`,
+    que não aparece em URLs, mensagens de erro nem logs. A `api_key` na
+    query string fica só como alternativa enquanto o token não é configurado.
+    """
+    token = settings.TMDB_READ_ACCESS_TOKEN
+    if token:
+        return {"Authorization": f"Bearer {token}"}, {}
+    return {}, {"api_key": settings.TMDB_API_KEY}
+
+
 def _tmdb_get(path: str, params: dict | None = None) -> dict:
     params = params or {}
     url = f"{TMDB_BASE}{path}"
-    query = {"api_key": settings.TMDB_API_KEY, "language": LANG, **params}
+    headers, auth_query = _tmdb_auth()
+    query = {**auth_query, "language": LANG, **params}
     try:
-        res = requests.get(url, params=query, timeout=8)
+        res = requests.get(url, params=query, headers=headers, timeout=8)
     except requests.RequestException as exc:
-        raise TMDBError(str(exc)) from exc
+        # Não repassa str(exc) nem encadeia a exceção: a mensagem do
+        # `requests` traz a URL completa e, com ela, a `api_key` (#96).
+        msg = f"TMDB indisponível: {path} ({type(exc).__name__})"
+        raise TMDBError(msg) from None
     if not res.ok:
         raise TMDBError(f"TMDB {res.status_code}: {path}")
     return res.json()
