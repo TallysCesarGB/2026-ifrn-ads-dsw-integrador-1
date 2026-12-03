@@ -22,15 +22,16 @@ class FilmSearchView(APIView):
     @extend_schema(
         parameters=[
             OpenApiParameter("q", str, required=True),
-            OpenApiParameter("type", str, required=False),
+            OpenApiParameter("type", str, required=False, enum=services.SEARCH_TYPES),
         ],
         responses=FilmSearchResultSerializer(many=True),
     )
     def get(self, request):
         query = request.query_params.get("q", "").strip()
         media_type = request.query_params.get("type", "multi")
-        if len(query) < services.MIN_QUERY_LENGTH:
-            raise ValidationError({"q": "Informe ao menos 2 caracteres."})
+        if error := services.search_params_error(query, media_type):
+            field, message = error
+            raise ValidationError({field: message})
         try:
             results = services.search(query, media_type)
         except services.TMDBError:
