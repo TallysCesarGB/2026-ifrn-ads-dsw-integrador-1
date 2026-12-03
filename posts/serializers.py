@@ -1,7 +1,18 @@
 from rest_framework import serializers
+from rest_framework import status
+from rest_framework.exceptions import APIException
+
+from films import services as tmdb
 
 from .models import Comment
 from .models import Post
+from .services import confirm_title
+
+
+class TMDBUnavailable(APIException):
+    status_code = status.HTTP_502_BAD_GATEWAY
+    default_detail = "Não foi possível confirmar o filme/série na TMDB."
+    default_code = "tmdb_unavailable"
 
 
 class PostSerializer(serializers.ModelSerializer):
@@ -39,7 +50,20 @@ class PostSerializer(serializers.ModelSerializer):
             "recommended_by",
             "created_at",
         ]
-        read_only_fields = ["id", "user", "created_at"]
+        # Título e pôster vêm da TMDB, não de quem chama a API (#103).
+        read_only_fields = ["id", "user", "title", "poster_url", "created_at"]
+
+    def validate(self, attrs):
+        media_type = attrs.get("media_type", "movie")
+        try:
+            attrs.update(confirm_title(media_type, attrs["tmdb_id"]))
+        except tmdb.TMDBNotFoundError as exc:
+            raise serializers.ValidationError(
+                {"tmdb_id": "Filme/série não encontrado na TMDB."},
+            ) from exc
+        except tmdb.TMDBError as exc:
+            raise TMDBUnavailable from exc
+        return attrs
 
     def create(self, validated_data):
         validated_data["user"] = self.context["request"].user

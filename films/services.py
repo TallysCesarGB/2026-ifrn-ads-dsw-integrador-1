@@ -85,6 +85,10 @@ class TMDBError(Exception):
     pass
 
 
+class TMDBNotFoundError(TMDBError):
+    """A TMDB respondeu, mas o título não existe."""
+
+
 def _tmdb_auth() -> tuple[dict, dict]:
     """Devolve (headers, query) de autenticação na TMDB.
 
@@ -110,6 +114,8 @@ def _tmdb_get(path: str, params: dict | None = None) -> dict:
         # `requests` traz a URL completa e, com ela, a `api_key` (#96).
         msg = f"TMDB indisponível: {path} ({type(exc).__name__})"
         raise TMDBError(msg) from None
+    if res.status_code == requests.codes.not_found:
+        raise TMDBNotFoundError(f"TMDB 404: {path}")
     if not res.ok:
         raise TMDBError(f"TMDB {res.status_code}: {path}")
     return res.json()
