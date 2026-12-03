@@ -29,6 +29,24 @@ LANG = settings.TMDB_LANGUAGE
 CACHE_TTL = settings.TMDB_CACHE_TTL
 # Mínimo de caracteres para buscar na TMDB
 MIN_QUERY_LENGTH = 2
+# Máximo de caracteres da busca: limita o tamanho das chaves de cache (#100)
+MAX_QUERY_LENGTH = 100
+# Tipos aceitos em `/search/{tipo}`. Qualquer outro valor montaria um caminho
+# arbitrário na TMDB com a nossa chave (ex.: `person`, `../movie/550`) (#100).
+SEARCH_TYPES = ("multi", "movie", "tv")
+
+
+def search_params_error(query: str, media_type: str) -> tuple[str, str] | None:
+    """Valida os parâmetros da busca. Devolve `(campo, mensagem)` do primeiro
+    erro, ou `None` se estiverem válidos. Usado pelo site e pela API."""
+    if media_type not in SEARCH_TYPES:
+        return "type", "Tipo inválido. Use multi, movie ou tv."
+    if len(query) < MIN_QUERY_LENGTH:
+        return "q", f"Informe ao menos {MIN_QUERY_LENGTH} caracteres."
+    if len(query) > MAX_QUERY_LENGTH:
+        return "q", f"Informe no máximo {MAX_QUERY_LENGTH} caracteres."
+    return None
+
 
 PLATFORMS = {
     8: {
@@ -115,6 +133,9 @@ def _backdrop(path, size="w780"):
 
 
 def search(query: str, media_type: str = "multi") -> list[dict]:
+    if media_type not in SEARCH_TYPES:
+        msg = f"Tipo de busca inválido: {media_type!r}"
+        raise ValueError(msg)
     cache_key = f"search:{media_type}:{query.lower()}"
 
     def fetch():

@@ -49,8 +49,12 @@ def search_json(request):
     """Endpoint AJAX usado pela página 'Nova indicação' para buscar na TMDB."""
     query = request.GET.get("q", "").strip()
     media_type = request.GET.get("type", "multi")
-    if len(query) < services.MIN_QUERY_LENGTH:
-        return JsonResponse([], safe=False)
+    if error := services.search_params_error(query, media_type):
+        field, message = error
+        if field == "q" and len(query) < services.MIN_QUERY_LENGTH:
+            # A página ainda está digitando: sem resultados, sem erro.
+            return JsonResponse([], safe=False)
+        return JsonResponse({"error": message}, status=400)
     try:
         results = services.search(query, media_type)
     except services.TMDBError:
