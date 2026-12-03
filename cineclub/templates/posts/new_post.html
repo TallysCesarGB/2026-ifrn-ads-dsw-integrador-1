@@ -59,16 +59,12 @@
         {{ form.media_type }}
         {{ form.title }}
         {{ form.poster_url }}
-        <label style="font-size:11px;
-                      color:var(--muted-2);
-                      text-transform:uppercase;
-                      letter-spacing:1px;
-                      display:block;
-                      margin-bottom:8px">Sua indicação (opcional)</label>
-        {{ form.comment }}
-        <button type="submit"
-                class="submit-btn"
-                style="margin-top:20px">{% icon "clapperboard" %} Publicar indicação</button>
+        <div class="field">
+          <label for="{{ form.comment.id_for_label }}">Sua indicação (opcional)</label>
+          {{ form.comment }}
+          {{ form.comment.errors }}
+        </div>
+        <button type="submit" class="submit-btn">{% icon "clapperboard" %} Publicar indicação</button>
       </form>
     </div>
   </div>
