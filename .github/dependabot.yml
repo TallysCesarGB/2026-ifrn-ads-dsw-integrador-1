@@ -47,6 +47,12 @@ updates:
     # Every weekday
     schedule:
       interval: 'daily'
+    # Saltos de versão maior do Postgres exigem migrar os dados (dump/restore
+    # ou pg_upgrade). Eles são feitos à mão, seguindo o README.
+    ignore:
+      - dependency-name: 'postgres'
+        update-types:
+          - 'version-update:semver-major'
 
   # Enable version updates for Docker Compose files
   - package-ecosystem: 'docker-compose'

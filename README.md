@@ -44,7 +44,7 @@ flowchart LR
         FIL[films<br/>catálogo TMDB]
     end
 
-    APP -- ORM --> DB[(PostgreSQL 18)]
+    APP -- ORM --> DB[(PostgreSQL 19)]
     FIL -- HTTP + cache --> TMDB[API da TMDB]
 ```
 
@@ -65,7 +65,7 @@ Os dados de filmes e séries não são guardados no banco: são consultados na T
 | Linguagem e framework | Python 3.14, Django 6.0 |
 | API | Django REST Framework, SimpleJWT, drf-spectacular |
 | Interface | Django Templates, CSS e JavaScript sem frameworks |
-| Banco de dados | PostgreSQL 18 |
+| Banco de dados | PostgreSQL 19 |
 | Ambiente | Docker Compose, uv, WhiteNoise, Gunicorn (produção) |
 | Qualidade | pytest, pytest-django, pytest-mock, pre-commit (ruff, djLint), GitHub Actions |
 | Dados externos | API v3 da TMDB |
@@ -131,27 +131,40 @@ Acesse **http://localhost:8000**. Usuário de demonstração: **demo@cineclub.co
 
 **Django tenta conectar em `localhost:5432`.** O `config/settings/base.py` usa `DATABASE_URL` sempre que essa variável existe, e ela tem prioridade sobre `POSTGRES_HOST=postgres`. Não defina `DATABASE_URL` em nenhum arquivo de `.envs/.local/`. O `docker-compose.local.yml` já força `DATABASE_URL` vazia no container django para evitar isso.
 
-**Postgres não sobe: "in 18+, these Docker images are configured to store database data in a format..."** O volume foi criado com o PostgreSQL 16 e a imagem agora é a 18. Para migrar mantendo os dados:
+**Postgres não sobe: "in 18+, these Docker images are configured to store database data in a format..."** O volume foi criado com uma versão maior anterior do PostgreSQL (16 ou 18) e a imagem agora é a 19. Uma versão maior não abre os dados de outra: é preciso fazer um dump com a versão antiga e restaurar na nova. O log da 19 mostra onde estão os dados antigos:
+
+- `there appears to be PostgreSQL data in: /var/lib/postgresql/18/docker`: o volume é da **18**;
+- sem essa linha (dados direto em `/var/lib/postgresql`): o volume é da **16**.
+
+Para migrar mantendo os dados:
 
 ```bash
 export COMPOSE_FILE=docker-compose.local.yml
+VOLUME=cineclub_cineclub_local_postgres_data
 docker compose down
-# 1. Dump com um Postgres 16 temporário sobre o volume antigo
-docker run -d --name pg16_dump --env-file .envs/.local/.postgres \
-  -e PGDATA=/var/lib/postgresql \
-  -v cineclub_cineclub_local_postgres_data:/var/lib/postgresql postgres:16
-docker exec pg16_dump pg_isready   # repita até responder "accepting connections"
-docker exec pg16_dump pg_dumpall -U <POSTGRES_USER> > backup_pg16.sql
-docker rm -f pg16_dump
-# 2. Recriar os volumes (apaga os dados antigos; confira o backup antes)
-docker compose down -v
+# 1. Dump com um Postgres temporário da versão antiga sobre o volume antigo
+#    Volume da 18:
+docker run -d --name pg_dump_antigo --env-file .envs/.local/.postgres \
+  -v $VOLUME:/var/lib/postgresql postgres:18
+#    Volume da 16 (use este no lugar do comando acima):
+# docker run -d --name pg_dump_antigo --env-file .envs/.local/.postgres \
+#   -e PGDATA=/var/lib/postgresql -v $VOLUME:/var/lib/postgresql postgres:16
+docker exec pg_dump_antigo pg_isready   # repita até responder "accepting connections"
+docker exec pg_dump_antigo pg_dumpall -U <POSTGRES_USER> > backup_pg.sql
+docker rm -f pg_dump_antigo
+# 2. Recriar só o volume do banco (apaga os dados antigos; confira o backup antes)
+docker volume rm $VOLUME
 docker compose up -d postgres
 # 3. Restaurar antes de subir o Django (erros de "already exists" são esperados)
-docker compose exec -T postgres psql -U <POSTGRES_USER> -d postgres < backup_pg16.sql
+docker compose exec -T postgres psql -U <POSTGRES_USER> -d postgres < backup_pg.sql
 docker compose up -d
 ```
 
 Se não precisar dos dados, basta `docker compose down -v`, depois `up -d` e o `migrate`.
+
+Em produção, o procedimento é o mesmo, com `COMPOSE_FILE=docker-compose.production.yml`, `.envs/.production/.postgres` e o volume `cineclub_production_postgres_data` (confira o nome com `docker volume ls`). Faça antes um backup com `docker compose exec postgres backup`.
+
+O Dependabot não propõe mais saltos de versão maior do Postgres (veja `.github/dependabot.yml`). Para atualizar, mude a versão em `compose/production/postgres/Dockerfile` à mão e siga os passos acima.
 
 ### Atalhos com `make`
 
