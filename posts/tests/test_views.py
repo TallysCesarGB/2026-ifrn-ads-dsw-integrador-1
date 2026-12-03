@@ -183,6 +183,35 @@ class TestNewPostView:
         assert Post.objects.count() == 0
         assert "confirmar" in str(next(iter(response.context["messages"])))
 
+    def test_rejects_comment_over_limit(self, auth_client, tmdb_detail):
+        """#103"""
+        response = auth_client.post(
+            reverse("posts:new_post"),
+            {
+                "tmdb_id": 603,
+                "media_type": "movie",
+                "title": "Matrix",
+                "comment": "a" * 1001,
+            },
+        )
+        assert response.status_code == 200
+        assert Post.objects.count() == 0
+        assert "1000" in str(next(iter(response.context["messages"])))
+        assert 'maxlength="1000"' in str(response.context["form"]["comment"])
+
+    def test_line_break_counts_as_one_character(self, auth_client, tmdb_detail):
+        """O navegador envia CRLF, mas o `maxlength` conta um caractere."""
+        response = auth_client.post(
+            reverse("posts:new_post"),
+            {
+                "tmdb_id": 603,
+                "media_type": "movie",
+                "title": "Matrix",
+                "comment": "a" * 499 + "\r\n" + "b" * 500,
+            },
+        )
+        assert response.status_code == 302
+
     def test_create_post_missing_required_field(self, auth_client):
         response = auth_client.post(
             reverse("posts:new_post"),

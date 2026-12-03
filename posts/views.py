@@ -74,7 +74,7 @@ def new_post(request):
             post = form.save(user=request.user)
             messages.success(request, f'Indicação de "{post.title}" publicada!')
             return redirect("posts:feed")
-        errors = form.non_field_errors()
+        errors = form.non_field_errors() or form.errors.get("comment")
         messages.error(
             request,
             errors[0] if errors else "Selecione um filme/série antes de publicar.",
