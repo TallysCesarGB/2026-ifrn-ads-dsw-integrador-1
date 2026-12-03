@@ -97,6 +97,7 @@ THIRD_PARTY_APPS = [
     "corsheaders",
     "drf_spectacular",
     "rest_framework_simplejwt",
+    "rest_framework_simplejwt.token_blacklist",
     "django_filters",
 ]
 
@@ -323,7 +324,18 @@ REST_FRAMEWORK = {
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.LimitOffsetPagination",
     "PAGE_SIZE": 20,
+    # Limites por IP das rotas de autenticação (#99). Só valem nas views que
+    # declaram `throttle_scope`; o login do site usa as mesmas taxas.
+    "DEFAULT_THROTTLE_RATES": {
+        "login": env("DJANGO_THROTTLE_LOGIN", default="10/min"),
+        "register": env("DJANGO_THROTTLE_REGISTER", default="10/hour"),
+    },
 }
+
+# Login bloqueado depois de N senhas erradas do mesmo IP para o mesmo e-mail,
+# no site e na API (#99). Ver accounts/throttling.py.
+LOGIN_FAILURE_LIMIT = env.int("DJANGO_LOGIN_FAILURE_LIMIT", default=5)
+LOGIN_FAILURE_WINDOW = env.int("DJANGO_LOGIN_FAILURE_WINDOW", default=15 * 60)
 
 # djangorestframework-simplejwt - https://django-rest-framework-simplejwt.readthedocs.io/
 SIMPLE_JWT = {
@@ -332,6 +344,8 @@ SIMPLE_JWT = {
     ),
     "REFRESH_TOKEN_LIFETIME": timedelta(days=env.int("JWT_REFRESH_DAYS", default=7)),
     "ROTATE_REFRESH_TOKENS": True,
+    # O refresh usado na rotação (ou no logout) vai para a blacklist (#99).
+    "BLACKLIST_AFTER_ROTATION": True,
     "AUTH_HEADER_TYPES": ("Bearer",),
 }
 

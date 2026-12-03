@@ -215,11 +215,14 @@ Os testes cobrem models, views e API dos quatro apps. As chamadas à TMDB são s
 
 Autenticação por JWT: faça login em `/api/v1/auth/token/` e envie `Authorization: Bearer <access>` nas demais chamadas.
 
+Login e cadastro têm limite de tentativas por IP (`429 Too Many Requests`): 10 logins por minuto, 10 cadastros por hora e bloqueio de 15 minutos depois de 5 senhas erradas para o mesmo e-mail. O login do site segue as mesmas regras. Os valores mudam pelas variáveis `DJANGO_THROTTLE_LOGIN`, `DJANGO_THROTTLE_REGISTER`, `DJANGO_LOGIN_FAILURE_LIMIT` e `DJANGO_LOGIN_FAILURE_WINDOW`.
+
 | Rota | Descrição |
 |---|---|
 | `POST /api/v1/auth/register/` | Criar conta |
 | `POST /api/v1/auth/token/` | Login (e-mail + senha) → par de tokens JWT |
-| `POST /api/v1/auth/token/refresh/` | Renovar o token de acesso |
+| `POST /api/v1/auth/token/refresh/` | Renovar o token de acesso (o refresh antigo é invalidado) |
+| `POST /api/v1/auth/logout/` | Logout: invalida o refresh token enviado em `{"refresh": ...}` |
 | `GET /api/v1/auth/me/` | Dados do usuário autenticado (inclui o e-mail) |
 | `GET /api/v1/users/search/?q=` | Buscar usuários (sem e-mail) |
 | `GET /api/v1/users/<username>/` | Perfil público (sem e-mail) |

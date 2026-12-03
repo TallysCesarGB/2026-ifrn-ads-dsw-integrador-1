@@ -6,11 +6,19 @@ import re
 
 import pytest
 from django.contrib.auth import get_user_model
+from django.core.cache import cache
 from django.test import Client
 from django.urls import reverse
 from rest_framework.test import APIClient
 
 User = get_user_model()
+
+
+@pytest.fixture(autouse=True)
+def _clear_cache():
+    """O throttle e o bloqueio de login (#99) contam tentativas no cache; sem
+    limpar, um teste herdaria as tentativas dos anteriores."""
+    cache.clear()
 
 
 @pytest.fixture

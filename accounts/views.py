@@ -20,6 +20,12 @@ from .forms import ProfileEditForm
 from .forms import RegisterForm
 from .models import Follow
 from .models import annotate_profile_counts
+from .throttling import LOCKOUT_MESSAGE
+from .throttling import REGISTER_LIMIT_MESSAGE
+from .throttling import clear_login_failures
+from .throttling import login_locked
+from .throttling import register_login_failure
+from .throttling import throttle_allows
 
 User = get_user_model()
 
@@ -43,10 +49,15 @@ def auth_view(request):
     mode = request.POST.get("mode", request.GET.get("mode", "login"))
     login_form = LoginForm(request)
     register_form = RegisterForm()
+    status = 200
 
     if request.method == "POST":
         if mode == "register" and not registration_open():
             messages.error(request, "O cadastro de novas contas está desativado.")
+        elif mode == "register" and not throttle_allows(request, "register"):
+            # Mesmo limite por IP do POST /api/v1/auth/register/ (#99).
+            messages.error(request, REGISTER_LIMIT_MESSAGE)
+            status = 429
         elif mode == "register":
             register_form = RegisterForm(request.POST)
             if register_form.is_valid():
@@ -59,16 +70,25 @@ def auth_view(request):
                 messages.success(request, f"Bem-vindo(a), {user.username}!")
                 return redirect("posts:feed")
         else:
-            login_form = LoginForm(request, data=request.POST)
-            if login_form.is_valid():
-                auth_login(request, login_form.get_user())
-                return redirect("posts:feed")
-            messages.error(request, "Credenciais inválidas.")
+            email = request.POST.get("username", "")
+            # Limite por IP e bloqueio após N senhas erradas, como na API (#99).
+            if not throttle_allows(request, "login") or login_locked(request, email):
+                messages.error(request, LOCKOUT_MESSAGE)
+                status = 429
+            else:
+                login_form = LoginForm(request, data=request.POST)
+                if login_form.is_valid():
+                    clear_login_failures(request, email)
+                    auth_login(request, login_form.get_user())
+                    return redirect("posts:feed")
+                register_login_failure(request, email)
+                messages.error(request, "Credenciais inválidas.")
 
     return render(
         request,
         "accounts/auth.html",
         {"mode": mode, "login_form": login_form, "register_form": register_form},
+        status=status,
     )
 
 
