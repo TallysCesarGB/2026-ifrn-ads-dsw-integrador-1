@@ -12,14 +12,16 @@
       </div>
       <div class="auth-card">
         <div class="auth-tabs">
-          <a href="?mode=login" class="{% if mode == 'login' %}active{% endif %}">Entrar</a>
-          <a href="?mode=register"
+          <a href="?mode=login{% if next_url %}&amp;next={{ next_url|urlencode }}{% endif %}"
+             class="{% if mode == 'login' %}active{% endif %}">Entrar</a>
+          <a href="?mode=register{% if next_url %}&amp;next={{ next_url|urlencode }}{% endif %}"
              class="{% if mode == 'register' %}active{% endif %}">Criar conta</a>
         </div>
         {% if mode == "register" %}
           <form method="post" action="?mode=register">
             {% csrf_token %}
             <input type="hidden" name="mode" value="register" />
+            {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}" />{% endif %}
             <div class="field">
               <label>Nome de exibição</label>
               {{ register_form.display_name }}
@@ -46,6 +48,7 @@
           <form method="post" action="?mode=login">
             {% csrf_token %}
             <input type="hidden" name="mode" value="login" />
+            {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}" />{% endif %}
             <div class="field">
               <label>E-mail</label>
               {{ login_form.username }}
