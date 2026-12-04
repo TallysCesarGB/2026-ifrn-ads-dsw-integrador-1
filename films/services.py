@@ -16,7 +16,12 @@ import requests
 from django.conf import settings
 from django.core.cache import cache
 from django.db.models import Avg
+from django.db.models import Case
 from django.db.models import Count
+from django.db.models import OuterRef
+from django.db.models import Subquery
+from django.db.models import Value
+from django.db.models import When
 from django.utils import timezone
 
 from posts.models import Post
@@ -34,6 +39,8 @@ MAX_QUERY_LENGTH = 100
 # Tipos aceitos em `/search/{tipo}`. Qualquer outro valor montaria um caminho
 # arbitrário na TMDB com a nossa chave (ex.: `person`, `../movie/550`) (#100).
 SEARCH_TYPES = ("multi", "movie", "tv")
+# Avaliações necessárias para disputar o topo do Top 10 Avaliados (#101)
+MIN_RATINGS_FOR_RANKING = 3
 
 
 def search_params_error(query: str, media_type: str) -> tuple[str, str] | None:
@@ -85,6 +92,10 @@ class TMDBError(Exception):
     pass
 
 
+class TMDBNotFoundError(TMDBError):
+    """A TMDB respondeu, mas o título não existe."""
+
+
 def _tmdb_auth() -> tuple[dict, dict]:
     """Devolve (headers, query) de autenticação na TMDB.
 
@@ -110,6 +121,8 @@ def _tmdb_get(path: str, params: dict | None = None) -> dict:
         # `requests` traz a URL completa e, com ela, a `api_key` (#96).
         msg = f"TMDB indisponível: {path} ({type(exc).__name__})"
         raise TMDBError(msg) from None
+    if res.status_code == requests.codes.not_found:
+        raise TMDBNotFoundError(f"TMDB 404: {path}")
     if not res.ok:
         raise TMDBError(f"TMDB {res.status_code}: {path}")
     return res.json()
@@ -376,14 +389,30 @@ def ranking_upcoming() -> list[dict]:
     return _cached("rankings:upcoming", 60 * 60 * 6, fetch)
 
 
+def _latest_post_value(field: str) -> Subquery:
+    """Valor de `field` na indicação mais recente do título de cada linha."""
+    return Subquery(
+        Post.objects.filter(
+            tmdb_id=OuterRef("tmdb_id"),
+            media_type=OuterRef("media_type"),
+        )
+        .order_by("-created_at", "-id")
+        .values(field)[:1],
+    )
+
+
 def ranking_app() -> list[dict]:
     """Top 10 mais indicados dentro do próprio CineClub (dados internos)."""
 
     def fetch():
         qs = (
-            Post.objects.values("tmdb_id", "media_type", "title", "poster_url")
-            .annotate(total_posts=Count("id"))
-            .order_by("-total_posts")[:10]
+            Post.objects.values("tmdb_id", "media_type")
+            .annotate(
+                total_posts=Count("id"),
+                latest_title=_latest_post_value("title"),
+                latest_poster_url=_latest_post_value("poster_url"),
+            )
+            .order_by("-total_posts", "tmdb_id", "media_type")[:10]
         )
         rows = list(qs)
         if not rows:
@@ -403,8 +432,8 @@ def ranking_app() -> list[dict]:
                 "rank": i + 1,
                 "tmdb_id": r["tmdb_id"],
                 "media_type": r["media_type"],
-                "title": r["title"],
-                "poster_url": r["poster_url"],
+                "title": r["latest_title"],
+                "poster_url": r["latest_poster_url"],
                 "backdrop_url": None,
                 "overview": None,
                 "rating": 0,
@@ -419,13 +448,33 @@ def ranking_app() -> list[dict]:
 
 
 def ranking_rated() -> list[dict]:
-    """Top 10 melhor avaliados pela comunidade do CineClub (dados internos)."""
+    """Top 10 melhor avaliados pela comunidade do CineClub (dados internos).
+
+    Títulos com menos de `MIN_RATINGS_FOR_RANKING` avaliações só completam a
+    lista, depois dos demais: uma nota 10 isolada não lidera o ranking (#101)."""
 
     def fetch():
         rows = list(
             Rating.objects.values("tmdb_id", "media_type")
-            .annotate(avg_score=Avg("score"), total_ratings=Count("id"))
-            .order_by("-avg_score")[:10],
+            .annotate(
+                avg_score=Avg("score"),
+                total_ratings=Count("id"),
+                latest_title=_latest_post_value("title"),
+                latest_poster_url=_latest_post_value("poster_url"),
+            )
+            .annotate(
+                has_min_ratings=Case(
+                    When(total_ratings__gte=MIN_RATINGS_FOR_RANKING, then=Value(1)),
+                    default=Value(0),
+                ),
+            )
+            .order_by(
+                "-has_min_ratings",
+                "-avg_score",
+                "-total_ratings",
+                "tmdb_id",
+                "media_type",
+            )[:10],
         )
         if not rows:
             data = _tmdb_get("/movie/top_rated", {"region": "BR"})
@@ -435,29 +484,22 @@ def ranking_rated() -> list[dict]:
                 for i, m in enumerate(items)
             ]
 
-        result = []
-        for i, r in enumerate(rows):
-            post = (
-                Post.objects.filter(tmdb_id=r["tmdb_id"], media_type=r["media_type"])
-                .order_by("-created_at")
-                .first()
-            )
-            result.append(
-                {
-                    "rank": i + 1,
-                    "tmdb_id": r["tmdb_id"],
-                    "media_type": r["media_type"],
-                    "title": post.title if post else f"#{r['tmdb_id']}",
-                    "poster_url": post.poster_url if post else None,
-                    "backdrop_url": None,
-                    "overview": None,
-                    "rating": round(r["avg_score"], 1),
-                    "year": None,
-                    "total_ratings": r["total_ratings"],
-                    "source": "app",
-                },
-            )
-        return result
+        return [
+            {
+                "rank": i + 1,
+                "tmdb_id": r["tmdb_id"],
+                "media_type": r["media_type"],
+                "title": r["latest_title"] or f"#{r['tmdb_id']}",
+                "poster_url": r["latest_poster_url"],
+                "backdrop_url": None,
+                "overview": None,
+                "rating": round(r["avg_score"], 1),
+                "year": None,
+                "total_ratings": r["total_ratings"],
+                "source": "app",
+            }
+            for i, r in enumerate(rows)
+        ]
 
     return _cached("rankings:rated", 60 * 15, fetch)
 

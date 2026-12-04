@@ -89,6 +89,13 @@ def test_ajax_post_without_csrf_token_is_rejected(
     assert csrf_client.post(url, data).status_code == 403
 
 
+@pytest.fixture
+def _fake_tmdb(mocker):
+    """Avaliar confirma o título na TMDB (#101)."""
+    mocker.patch.object(services, "get_detail", return_value=FAKE_FILM)
+
+
+@pytest.mark.usefixtures("_fake_tmdb")
 @pytest.mark.django_db
 @pytest.mark.parametrize("action", ACTIONS)
 def test_ajax_post_with_token_from_page_succeeds(
