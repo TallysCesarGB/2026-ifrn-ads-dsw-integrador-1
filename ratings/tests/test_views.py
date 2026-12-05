@@ -1,6 +1,7 @@
 import pytest
 from django.urls import reverse
 
+from films import services as tmdb
 from ratings.models import Rating
 
 
@@ -97,3 +98,22 @@ class TestRateView:
             {"tmdb_id": 603, "media_type": "movie"},
         )
         assert response.status_code == 400
+
+    def test_unknown_title_rejected(self, auth_client, tmdb_detail):
+        tmdb_detail.side_effect = tmdb.TMDBNotFoundError("TMDB 404")
+        response = auth_client.post(
+            reverse("ratings:rate"),
+            {"tmdb_id": 99999999, "media_type": "movie", "score": 10},
+        )
+        assert response.status_code == 400
+        assert "tmdb_id" in response.json()["fields"]
+        assert not Rating.objects.exists()
+
+    def test_tmdb_down_returns_502(self, auth_client, tmdb_detail):
+        tmdb_detail.side_effect = tmdb.TMDBError("TMDB 503")
+        response = auth_client.post(
+            reverse("ratings:rate"),
+            {"tmdb_id": 603, "media_type": "movie", "score": 10},
+        )
+        assert response.status_code == 502
+        assert not Rating.objects.exists()

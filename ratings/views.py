@@ -4,6 +4,7 @@ from django.views.decorators.http import require_POST
 
 from .models import Rating
 from .serializers import RatingCreateSerializer
+from .serializers import TMDBUnavailable
 
 
 @login_required
@@ -14,7 +15,11 @@ def rate(request):
     de detalhes do filme)."""
     data = {"media_type": "movie", **request.POST.dict()}
     serializer = RatingCreateSerializer(data=data)
-    if not serializer.is_valid():
+    try:
+        is_valid = serializer.is_valid()
+    except TMDBUnavailable as exc:
+        return JsonResponse({"error": str(exc.detail)}, status=exc.status_code)
+    if not is_valid:
         return JsonResponse(
             {"error": "Parâmetros inválidos.", "fields": serializer.errors},
             status=400,

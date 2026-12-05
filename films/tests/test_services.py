@@ -12,6 +12,7 @@ import logging
 
 import pytest
 import requests
+from django.contrib.auth import get_user_model
 from django.core.cache import cache
 
 from films import services
@@ -244,6 +245,54 @@ class TestRankings:
         assert data["items"][0]["title"] == "Matrix"
         assert data["items"][0]["rating"] == 8.0
         assert data["items"][0]["total_ratings"] == 2
+
+    def test_ranking_app_groups_same_title_once(self, db, user, other_user):
+        """Títulos/pôsteres diferentes do mesmo tmdb_id somam numa linha (#101)."""
+        for author, title, poster in [
+            (user, "The Matrix", "antigo"),
+            (other_user, "Matrix", "novo"),
+        ]:
+            Post.objects.create(
+                user=author,
+                tmdb_id=603,
+                media_type="movie",
+                title=title,
+                poster_url=poster,
+            )
+
+        items = services.ranking_app()
+
+        assert len(items) == 1
+        assert items[0]["total_posts"] == 2
+        assert items[0]["title"] == "Matrix"
+        assert items[0]["poster_url"] == "novo"
+
+    def test_ranking_rated_single_rating_does_not_lead(self, db):
+        """Uma nota 10 isolada fica atrás de um título com várias notas (#101)."""
+        users = [
+            get_user_model().objects.create_user(
+                username=f"pessoa{i}",
+                email=f"pessoa{i}@ifrn.edu.br",
+            )
+            for i in range(services.MIN_RATINGS_FOR_RANKING)
+        ]
+        for u in users:
+            Rating.objects.create(user=u, tmdb_id=603, media_type="movie", score=8)
+        Rating.objects.create(user=users[0], tmdb_id=1, media_type="movie", score=10)
+
+        assert [i["tmdb_id"] for i in services.ranking_rated()] == [603, 1]
+
+    def test_ranking_rated_uses_single_query(
+        self,
+        db,
+        user,
+        django_assert_num_queries,
+    ):
+        for tmdb_id in range(1, 6):
+            Rating.objects.create(user=user, tmdb_id=tmdb_id, score=8)
+
+        with django_assert_num_queries(1):
+            assert len(services.ranking_rated()) == 5
 
     def test_invalid_category_raises_value_error(self):
         with pytest.raises(ValueError, match="Categoria de ranking inválida"):
