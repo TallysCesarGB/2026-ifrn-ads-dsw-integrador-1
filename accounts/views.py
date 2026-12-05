@@ -6,10 +6,13 @@ from django.contrib.auth import logout as auth_logout
 from django.contrib.auth.decorators import login_required
 from django.db.models import Count
 from django.db.models import Q
+from django.http import HttpResponseRedirect
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404
 from django.shortcuts import redirect
 from django.shortcuts import render
+from django.urls import reverse
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_GET
 from django.views.decorators.http import require_POST
 
@@ -40,6 +43,19 @@ def registration_open():
     return getattr(settings, "ACCOUNT_ALLOW_REGISTRATION", True)
 
 
+def get_next_url(request):
+    """Destino pedido em ?next= (ou no campo oculto do formulário). Vazio se
+    apontar para fora do site, para evitar open redirect (#104)."""
+    next_url = request.POST.get("next", request.GET.get("next", ""))
+    if url_has_allowed_host_and_scheme(
+        next_url,
+        allowed_hosts={request.get_host()},
+        require_https=request.is_secure(),
+    ):
+        return next_url
+    return ""
+
+
 def auth_view(request):
     """Página única com abas de Entrar / Criar conta (equivalente à
     Auth.jsx do front-end original)."""
@@ -47,6 +63,7 @@ def auth_view(request):
         return redirect("posts:feed")
 
     mode = request.POST.get("mode", request.GET.get("mode", "login"))
+    next_url = get_next_url(request)
     login_form = LoginForm(request)
     register_form = RegisterForm()
     status = 200
@@ -68,7 +85,7 @@ def auth_view(request):
                     backend="django.contrib.auth.backends.ModelBackend",
                 )
                 messages.success(request, f"Bem-vindo(a), {user.username}!")
-                return redirect("posts:feed")
+                return HttpResponseRedirect(next_url or reverse("posts:feed"))
         else:
             email = request.POST.get("username", "")
             # Limite por IP e bloqueio após N senhas erradas, como na API (#99).
@@ -80,14 +97,19 @@ def auth_view(request):
                 if login_form.is_valid():
                     clear_login_failures(request, email)
                     auth_login(request, login_form.get_user())
-                    return redirect("posts:feed")
+                    return HttpResponseRedirect(next_url or reverse("posts:feed"))
                 register_login_failure(request, email)
                 messages.error(request, "Credenciais inválidas.")
 
     return render(
         request,
         "accounts/auth.html",
-        {"mode": mode, "login_form": login_form, "register_form": register_form},
+        {
+            "mode": mode,
+            "next_url": next_url,
+            "login_form": login_form,
+            "register_form": register_form,
+        },
         status=status,
     )
 
