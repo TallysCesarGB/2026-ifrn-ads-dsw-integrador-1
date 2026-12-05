@@ -6,6 +6,8 @@ from django.urls import reverse
 from .validators import validate_tmdb_image_url
 
 MEDIA_TYPE_CHOICES = [("movie", "Filme"), ("tv", "Série")]
+# Limite do texto da indicação, que vai inteiro para o feed (#103)
+POST_COMMENT_MAX_LENGTH = 1000
 
 
 class PostQuerySet(models.QuerySet):
@@ -39,7 +41,7 @@ class Post(models.Model):
         null=True,
         validators=[validate_tmdb_image_url],
     )
-    comment = models.TextField(blank=True)
+    comment = models.TextField(blank=True, max_length=POST_COMMENT_MAX_LENGTH)
     created_at = models.DateTimeField(auto_now_add=True)
 
     objects = PostQuerySet.as_manager()

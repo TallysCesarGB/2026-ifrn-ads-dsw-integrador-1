@@ -2,12 +2,21 @@ from django import forms
 
 from films import services as tmdb
 
+from .models import POST_COMMENT_MAX_LENGTH
 from .models import Comment
 from .models import Post
+from .services import POSTER_URL_MAX_LENGTH
+from .services import TITLE_MAX_LENGTH
+from .services import confirm_title
 from .validators import validate_tmdb_image_url
 
-TITLE_MAX_LENGTH = Post._meta.get_field("title").max_length  # noqa: SLF001
-POSTER_URL_MAX_LENGTH = Post._meta.get_field("poster_url").max_length  # noqa: SLF001
+
+class MultilineCharField(forms.CharField):
+    """O navegador envia quebras de linha como CRLF, mas o `maxlength` conta
+    cada uma como um caractere só. Normaliza antes de validar o tamanho."""
+
+    def to_python(self, value):
+        return super().to_python(value).replace("\r\n", "\n")
 
 
 class NewPostForm(forms.Form):
@@ -30,8 +39,9 @@ class NewPostForm(forms.Form):
         validators=[validate_tmdb_image_url],
         widget=forms.HiddenInput,
     )
-    comment = forms.CharField(
+    comment = MultilineCharField(
         required=False,
+        max_length=POST_COMMENT_MAX_LENGTH,
         widget=forms.Textarea(
             attrs={
                 "rows": 4,
@@ -47,19 +57,13 @@ class NewPostForm(forms.Form):
         if self.errors or tmdb_id is None or media_type is None:
             return cleaned
         try:
-            detail = tmdb.get_detail(media_type, tmdb_id)
+            cleaned.update(confirm_title(media_type, tmdb_id))
+        except tmdb.TMDBNotFoundError as exc:
+            msg = "Filme/série não encontrado na TMDB."
+            raise forms.ValidationError(msg, code="tmdb_not_found") from exc
         except tmdb.TMDBError as exc:
             msg = "Não foi possível confirmar o filme/série na TMDB."
             raise forms.ValidationError(msg, code="tmdb_unavailable") from exc
-        title = (detail.get("title") or "")[:TITLE_MAX_LENGTH]
-        if not title:
-            msg = "Filme/série não encontrado na TMDB."
-            raise forms.ValidationError(msg, code="tmdb_not_found")
-        poster_url = detail.get("poster_url") or ""
-        if len(poster_url) > POSTER_URL_MAX_LENGTH:
-            poster_url = ""
-        cleaned["title"] = title
-        cleaned["poster_url"] = poster_url
         return cleaned
 
     def save(self, user):

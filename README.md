@@ -227,7 +227,7 @@ Login e cadastro têm limite de tentativas por IP (`429 Too Many Requests`): 10 
 | `GET /api/v1/users/search/?q=` | Buscar usuários (sem e-mail) |
 | `GET /api/v1/users/<username>/` | Perfil público (sem e-mail) |
 | `POST/DELETE /api/v1/users/id/<id>/follow/` | Seguir / deixar de seguir |
-| `GET/POST /api/v1/posts/` | Linha do tempo pública / criar indicação (`poster_url` só aceita `https://image.tmdb.org/`) |
+| `GET/POST /api/v1/posts/` | Linha do tempo pública / criar indicação (`tmdb_id`, `media_type` e `comment` de até 1000 caracteres; título e pôster vêm da TMDB) |
 | `GET /api/v1/feed/` | Feed do usuário autenticado (posts de quem segue e os que essas pessoas recomendaram, com `recommended_by`) |
 | `POST /api/v1/posts/<id>/like/` | Curtir / descurtir |
 | `POST /api/v1/posts/<id>/recommend/` | Recomendar / desfazer (toggle; o próprio post responde 400) |
