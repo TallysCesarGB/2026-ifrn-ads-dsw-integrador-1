@@ -7,7 +7,6 @@ from rest_framework import generics
 from rest_framework import permissions
 from rest_framework import serializers
 from rest_framework import status
-from rest_framework.authtoken.views import ObtainAuthToken
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.exceptions import Throttled
 from rest_framework.response import Response
@@ -105,14 +104,6 @@ class LogoutView(TokenBlacklistView):
     """
 
 
-class ThrottledObtainAuthToken(ObtainAuthToken):
-    """POST /api/auth-token/ — token do DRF herdado do cookiecutter, agora
-    com o mesmo limite do login (a remoção da rota fica para o #105)."""
-
-    throttle_classes = [ScopedRateThrottle]
-    throttle_scope = "login"
-
-
 @extend_schema(
     request=RegisterSerializer,
     responses={201: UserSerializer},
@@ -126,7 +117,7 @@ class RegisterView(generics.CreateAPIView):
     throttle_scope = "register"
 
     def create(self, request, *args, **kwargs):
-        # Mesma flag dos adapters do allauth. Levantada aqui (e não numa
+        # Mesma flag do cadastro do site. Levantada aqui (e não numa
         # permission class) para responder 403: com JWT, o DRF transforma
         # permissão negada de anônimo em 401.
         if not getattr(settings, "ACCOUNT_ALLOW_REGISTRATION", True):

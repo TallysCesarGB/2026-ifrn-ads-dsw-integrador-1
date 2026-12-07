@@ -114,22 +114,6 @@ class TestApiThrottle:
         assert response.status_code == 429
         assert not User.objects.filter(username="novo9").exists()
 
-    def test_legacy_auth_token_route_is_rate_limited(
-        self,
-        api_client,
-        user,
-        tight_rates,
-    ):
-        url = reverse("obtain_auth_token")
-        for _ in range(3):
-            api_client.post(url, {"username": user.username, "password": "errada"})
-
-        response = api_client.post(
-            url,
-            {"username": user.username, "password": PASSWORD},
-        )
-        assert response.status_code == 429
-
 
 @pytest.mark.django_db
 class TestSiteLoginLockout:

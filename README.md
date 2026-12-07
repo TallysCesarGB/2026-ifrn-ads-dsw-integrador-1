@@ -211,6 +211,17 @@ Os testes cobrem models, views e API dos quatro apps. As chamadas à TMDB são s
 | `/filmes/<media_type>/<tmdb_id>/` | Detalhes do filme/série, avaliar, onde assistir |
 | `/admin/` | Administração Django |
 
+## Cadastro e login
+
+Há um único fluxo de conta, no app `accounts`:
+
+- **Site:** `/accounts/login/` tem as abas "Entrar" (e-mail + senha) e "Criar conta" (nome, username, e-mail e senha). A sessão é do Django; o logout é um `POST` em `/accounts/logout/`. Páginas que exigem login mandam para cá com `?next=` e voltam para a página pedida depois de entrar.
+- **API:** `POST /api/v1/auth/register/` cria a conta e `POST /api/v1/auth/token/` devolve o par JWT (detalhes abaixo).
+
+Os dois lados usam as mesmas regras: mesmos campos obrigatórios, e-mail e username únicos sem diferenciar maiúsculas, o mesmo limite de tentativas, e a variável `DJANGO_ACCOUNT_ALLOW_REGISTRATION=False` fecha o cadastro nos dois. Não há verificação de e-mail, recuperação de senha por e-mail nem login social. Contas de administração são criadas com `python manage.py createsuperuser` e entram em `/admin/`.
+
+As rotas de conta que vinham do cookiecutter (`/allauth/`, `/users/`, `/api/users/` e `/api/auth-token/`) foram removidas (#105).
+
 ## API REST
 
 Autenticação por JWT: faça login em `/api/v1/auth/token/` e envie `Authorization: Bearer <access>` nas demais chamadas.
