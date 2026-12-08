@@ -39,7 +39,7 @@ PROFILE_TABS = {"todos": None, "filmes": "movie", "series": "tv"}
 
 
 def registration_open():
-    """Mesma flag usada pelos adapters do allauth (cineclub.users.adapters)."""
+    """Cadastro aberto? Mesma flag do POST /api/v1/auth/register/."""
     return getattr(settings, "ACCOUNT_ALLOW_REGISTRATION", True)
 
 

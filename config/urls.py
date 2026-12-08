@@ -8,15 +8,9 @@ from drf_spectacular.views import SpectacularAPIView
 from drf_spectacular.views import SpectacularRedocView
 from drf_spectacular.views import SpectacularSwaggerView
 
-from accounts.api import ThrottledObtainAuthToken
-
 urlpatterns = [
     # Django Admin, use {% url 'admin:index' %}
     path(settings.ADMIN_URL, admin.site.urls),
-    # User management
-    path("users/", include("cineclub.users.urls", namespace="users")),
-    # allauth fica fora do caminho "accounts/", que agora é do CineClub
-    path("allauth/", include("allauth.urls")),
     # Site do CineClub (Django Templates)
     path("", include("posts.urls")),
     path("accounts/", include("accounts.urls")),
@@ -28,14 +22,6 @@ urlpatterns = [
 
 # API URLS
 urlpatterns += [
-    # API base url
-    path("api/", include("config.api_router")),
-    # DRF auth token
-    path(
-        "api/auth-token/",
-        ThrottledObtainAuthToken.as_view(),
-        name="obtain_auth_token",
-    ),
     # API REST v1 do CineClub
     path("api/v1/auth/", include("accounts.api_urls")),
     path("api/v1/", include("accounts.user_api_urls")),

@@ -10,8 +10,9 @@ from django.utils.translation import gettext_lazy as _
 class User(AbstractUser):
     """
     Default custom user model for cineclub.
-    If adding fields that need to be filled at user signup,
-    check forms.SignupForm and forms.SocialSignupForms accordingly.
+    O cadastro (site e API) fica no app `accounts`: campos novos pedidos no
+    cadastro entram em accounts.forms.RegisterForm e
+    accounts.serializers.RegisterSerializer.
     """
 
     # First and last name do not cover name patterns around the globe
@@ -37,10 +38,5 @@ class User(AbstractUser):
         ]
 
     def get_absolute_url(self) -> str:
-        """Get URL for user's detail view.
-
-        Returns:
-            str: URL for user detail.
-
-        """
-        return reverse("users:detail", kwargs={"username": self.username})
+        """Perfil do usuário no CineClub (/accounts/perfil/<username>/)."""
+        return reverse("accounts:profile", kwargs={"username": self.username})
