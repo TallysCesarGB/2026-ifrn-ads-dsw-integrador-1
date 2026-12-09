@@ -32,7 +32,42 @@
       avatarFileInput.click();
     });
     avatarFileInput.addEventListener("change", () => {
-      if (avatarFileInput.files.length) editForm.submit();
+      const file = avatarFileInput.files[0];
+      if (!file) return;
+      // Mesmo limite do servidor (#106): avisa antes de enviar.
+      const maxBytes = parseInt(avatarFileInput.dataset.maxBytes, 10);
+      if (maxBytes && file.size > maxBytes) {
+        alert(`A foto pode ter no máximo ${Math.round(maxBytes / (1024 * 1024))} MB.`);
+        avatarFileInput.value = "";
+        return;
+      }
+      editForm.submit();
+    });
+  }
+
+  // ── Grade de posts: "Ver mais" (#106) ─────────────────
+  const loadMoreBtn = document.getElementById("loadMoreBtn");
+  const grid = document.getElementById("profilePostGrid");
+  if (loadMoreBtn && grid) {
+    loadMoreBtn.addEventListener("click", async () => {
+      const page = loadMoreBtn.dataset.nextPage;
+      const params = new URLSearchParams({ page, tipo: loadMoreBtn.dataset.tipo });
+      loadMoreBtn.disabled = true;
+      loadMoreBtn.textContent = "Carregando…";
+      try {
+        const data = await window.fetchJSON(`${loadMoreBtn.dataset.url}?${params}`);
+        grid.insertAdjacentHTML("beforeend", data.html);
+        if (data.has_next) {
+          loadMoreBtn.dataset.nextPage = parseInt(page, 10) + 1;
+          loadMoreBtn.disabled = false;
+          loadMoreBtn.textContent = "Ver mais";
+        } else {
+          loadMoreBtn.parentElement.remove();
+        }
+      } catch (e) {
+        loadMoreBtn.disabled = false;
+        loadMoreBtn.textContent = "Ver mais";
+      }
     });
   }
 
