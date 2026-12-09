@@ -33,6 +33,7 @@ http:
         - web-secure
       middlewares:
         - csrf
+        - limit-body
       service: django
       tls:
         # https://doc.traefik.io/traefik/routing/routers/#certresolver
@@ -54,6 +55,12 @@ http:
       # https://docs.djangoproject.com/en/dev/ref/csrf/#ajax
       headers:
         hostsProxyHeaders: ['X-CSRFToken']
+
+    limit-body:
+      # Corpo de no máximo 5 MB: folga sobre o limite de 2 MB do avatar (#106).
+      # https://doc.traefik.io/traefik/middlewares/http/buffering/
+      buffering:
+        maxRequestBodyBytes: 5242880
 
   services:
     django:

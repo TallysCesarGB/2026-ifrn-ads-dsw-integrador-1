@@ -3,7 +3,10 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.forms import AuthenticationForm
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
+from django.core.files.uploadedfile import UploadedFile
 
+from .avatars import AVATAR_MAX_BYTES
+from .avatars import process_avatar
 from .models import Profile
 from .models import username_for_email_login
 
@@ -109,4 +112,18 @@ class ProfileEditForm(forms.ModelForm):
         fields = ["display_name", "bio", "avatar"]
         widgets = {
             "bio": forms.Textarea(attrs={"rows": 3, "maxlength": 280}),
+            "avatar": forms.ClearableFileInput(
+                attrs={
+                    "accept": "image/jpeg,image/png,image/webp,image/gif",
+                    "data-max-bytes": AVATAR_MAX_BYTES,
+                },
+            ),
         }
+
+    def clean_avatar(self):
+        """Foto nova: limita tamanho/dimensões e converte para WebP (#106).
+        Sem upload novo (ou ao remover), devolve o valor como veio."""
+        avatar = self.cleaned_data.get("avatar")
+        if isinstance(avatar, UploadedFile):
+            return process_avatar(avatar)
+        return avatar
