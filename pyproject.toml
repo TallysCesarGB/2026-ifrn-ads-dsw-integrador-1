@@ -42,7 +42,7 @@ dev = [
   "django-coverage-plugin==3.2.2",
   "django-debug-toolbar==8.0.0",
   "django-extensions==4.1",
-  "django-stubs[compatible-mypy]==6.1.2",
+  "django-stubs[compatible-mypy]==6.1.3",
   "django-upgrade==1.33.0",
   "djangorestframework-stubs==3.18.2",
   "djlint==1.54.5",
