@@ -30,7 +30,7 @@ dependencies = [
   "hiredis==3.5.0",
   "pillow==13.0.0",
   "psycopg[c]==3.3.9",
-  "python-slugify==9.2.0",
+  "python-slugify==9.2.1",
   "redis==8.2.0",
   "requests==2.34.2",
   "whitenoise==6.12.0",
