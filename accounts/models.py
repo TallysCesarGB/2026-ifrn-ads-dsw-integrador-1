@@ -1,5 +1,6 @@
 from django.conf import settings
 from django.db import models
+from django.db import transaction
 from django.db.models import Count
 from django.db.models import Q
 from django.urls import reverse
@@ -38,7 +39,15 @@ def username_for_email_login(email, password):
 
 
 def avatar_upload_to(instance, filename):
+    # O nome já vem gerado (`<uuid>.webp`) por accounts.avatars (#106).
     return f"avatars/{instance.user_id}/{filename}"
+
+
+def delete_avatar_file(storage, name):
+    """Apaga o arquivo de avatar depois do commit, para não perder a foto se
+    a transação for desfeita (#106)."""
+    if name:
+        transaction.on_commit(lambda: storage.delete(name))
 
 
 class Profile(models.Model):
@@ -59,6 +68,19 @@ class Profile(models.Model):
 
     def __str__(self):
         return self.user.username
+
+    def save(self, *args, **kwargs):
+        """Ao trocar ou remover o avatar, apaga o arquivo anterior (#106)."""
+        old_name = None
+        if self.pk:
+            old_name = (
+                Profile.objects.filter(pk=self.pk)
+                .values_list("avatar", flat=True)
+                .first()
+            )
+        super().save(*args, **kwargs)
+        if old_name and old_name != self.avatar.name:
+            delete_avatar_file(self.avatar.storage, old_name)
 
     def get_absolute_url(self):
         return reverse("accounts:profile", kwargs={"username": self.user.username})

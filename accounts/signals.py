@@ -1,8 +1,10 @@
 from django.conf import settings
+from django.db.models.signals import post_delete
 from django.db.models.signals import post_save
 from django.dispatch import receiver
 
 from .models import Profile
+from .models import delete_avatar_file
 
 
 @receiver(post_save, sender=settings.AUTH_USER_MODEL)
@@ -20,3 +22,9 @@ def create_or_update_profile(sender, instance, created, **kwargs):
     if kwargs.get("raw"):
         return
     Profile.objects.get_or_create(user=instance)
+
+
+@receiver(post_delete, sender=Profile)
+def delete_avatar_on_profile_delete(sender, instance, **kwargs):
+    """Apagar o perfil (ou o usuário, em cascata) apaga a foto do disco (#106)."""
+    delete_avatar_file(instance.avatar.storage, instance.avatar.name)

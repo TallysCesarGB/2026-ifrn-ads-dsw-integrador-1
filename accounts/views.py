@@ -4,6 +4,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth import login as auth_login
 from django.contrib.auth import logout as auth_logout
 from django.contrib.auth.decorators import login_required
+from django.core.paginator import Paginator
 from django.db.models import Count
 from django.db.models import Q
 from django.http import HttpResponseRedirect
@@ -11,6 +12,7 @@ from django.http import JsonResponse
 from django.shortcuts import get_object_or_404
 from django.shortcuts import redirect
 from django.shortcuts import render
+from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_GET
@@ -36,6 +38,9 @@ MIN_SEARCH_LENGTH = 2
 
 # Abas da grade do perfil: valor de ?tipo= -> media_type (None = todos).
 PROFILE_TABS = {"todos": None, "filmes": "movie", "series": "tv"}
+
+# Posts por página na grade do perfil (múltiplo de 3, as colunas da grade).
+PROFILE_PAGE_SIZE = 24
 
 
 def registration_open():
@@ -120,6 +125,18 @@ def logout_view(request):
     return redirect("accounts:login")
 
 
+def _profile_posts_page(request, profile_user):
+    """Aba ativa (?tipo=) e página (?page=) da grade de posts do perfil."""
+    active_tab = request.GET.get("tipo", "todos")
+    if active_tab not in PROFILE_TABS:
+        active_tab = "todos"
+    posts = Post.objects.filter(user=profile_user).order_by("-created_at", "-id")
+    if PROFILE_TABS[active_tab]:
+        posts = posts.filter(media_type=PROFILE_TABS[active_tab])
+    paginator = Paginator(posts, PROFILE_PAGE_SIZE)
+    return active_tab, paginator.get_page(request.GET.get("page", 1))
+
+
 @login_required
 def profile_view(request, username):
     """Perfil público — posts do usuário em grade + edição inline se for o dono."""
@@ -139,12 +156,7 @@ def profile_view(request, username):
         filmes=Count("id", filter=Q(media_type="movie")),
         series=Count("id", filter=Q(media_type="tv")),
     )
-    active_tab = request.GET.get("tipo", "todos")
-    if active_tab not in PROFILE_TABS:
-        active_tab = "todos"
-    posts = user_posts.order_by("-created_at")
-    if PROFILE_TABS[active_tab]:
-        posts = posts.filter(media_type=PROFILE_TABS[active_tab])
+    active_tab, page_obj = _profile_posts_page(request, profile_user)
 
     edit_form = ProfileEditForm(instance=profile) if is_me else None
 
@@ -154,6 +166,9 @@ def profile_view(request, username):
             edit_form.save()
             messages.success(request, "Perfil atualizado!")
             return redirect("accounts:profile", username=username)
+        for error in edit_form.errors.get("avatar", []):
+            # O campo do avatar fica escondido: o erro aparece como aviso.
+            messages.error(request, error)
 
     return render(
         request,
@@ -161,7 +176,8 @@ def profile_view(request, username):
         {
             "profile_user": profile_user,
             "profile": profile,
-            "posts": posts,
+            "page_obj": page_obj,
+            "posts": page_obj.object_list,
             "active_tab": active_tab,
             "tab_counts": counts,
             "is_me": is_me,
@@ -169,6 +185,20 @@ def profile_view(request, username):
             "edit_form": edit_form,
         },
     )
+
+
+@login_required
+@require_GET
+def profile_posts_more(request, username):
+    """Próxima página da grade do perfil, via AJAX (botão "Ver mais")."""
+    profile_user = get_object_or_404(User, username=username)
+    active_tab, page_obj = _profile_posts_page(request, profile_user)
+    html = render_to_string(
+        "accounts/_post_grid_items.html",
+        {"posts": page_obj.object_list, "active_tab": active_tab},
+        request=request,
+    )
+    return JsonResponse({"html": html, "has_next": page_obj.has_next()})
 
 
 @login_required

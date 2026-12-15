@@ -110,21 +110,16 @@
     </nav>
     <div id="tab-posts">
       {% if posts %}
-        <div class="post-grid">
-          {% for post in posts %}
-            <a href="{% url 'films:detail' media_type=post.media_type tmdb_id=post.tmdb_id %}"
-               class="post-grid-item">
-              {% if post.poster_url %}
-                <img src="{{ post.poster_url }}" alt="{{ post.title }}" />
-              {% else %}
-                <div class="post-poster-empty" style="height:100%;">{% icon "clapperboard" %}</div>
-              {% endif %}
-              {% if active_tab == "todos" and post.media_type == "tv" %}
-                <span class="post-grid-badge" title="Série">{% icon "tv" label="Série" %}</span>
-              {% endif %}
-            </a>
-          {% endfor %}
-        </div>
+        <div class="post-grid" id="profilePostGrid">{% include "accounts/_post_grid_items.html" %}</div>
+        {% if page_obj.has_next %}
+          <div class="load-more">
+            <button type="button"
+                    id="loadMoreBtn"
+                    data-url="{% url 'accounts:profile_posts_more' username=profile_user.username %}"
+                    data-tipo="{{ active_tab }}"
+                    data-next-page="{{ page_obj.next_page_number }}">Ver mais</button>
+          </div>
+        {% endif %}
       {% else %}
         <div class="empty-state">
           <div class="empty-icon">{% icon "popcorn" %}</div>
