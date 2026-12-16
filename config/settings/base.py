@@ -1,4 +1,4 @@
-# ruff: noqa: ERA001, E501
+# ruff: noqa: E501
 """Base settings to build other settings files upon."""
 
 import os
@@ -29,12 +29,8 @@ TIME_ZONE = "America/Fortaleza"
 # https://docs.djangoproject.com/en/dev/ref/settings/\#language-code
 LANGUAGE_CODE = "pt-br"
 # https://docs.djangoproject.com/en/dev/ref/settings/\#languages
-# from django.utils.translation import gettext_lazy as _
-# LANGUAGES = [
-#     ('en', _('English')),
-#     ('fr-fr', _('French')),
-#     ('pt-br', _('Portuguese')),
-# ]
+# Só português: sem isto o admin seguiria o idioma do navegador.
+LANGUAGES = [("pt-br", "Português")]
 # https://docs.djangoproject.com/en/dev/ref/settings/\#site-id
 SITE_ID = 1
 # https://docs.djangoproject.com/en/dev/ref/settings/\#use-i18n
@@ -82,6 +78,7 @@ DJANGO_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "django.contrib.humanize",  # Handy template tags
+    "jazzmin",  # antes do admin: sobrescreve os templates dele
     "django.contrib.admin",
     "django.forms",
 ]
@@ -247,7 +244,7 @@ EMAIL_TIMEOUT = 5
 # ADMIN
 # ------------------------------------------------------------------------------
 # Django Admin URL.
-ADMIN_URL = "admin/"
+ADMIN_URL = "admcc/"
 # https://docs.djangoproject.com/en/dev/ref/settings/\#admins
 ADMINS = ['"Tallys Cesar" <tallyscesardev@gmail.com>']
 # https://docs.djangoproject.com/en/dev/ref/settings/\#managers
@@ -355,3 +352,49 @@ TMDB_API_KEY = env("TMDB_API_KEY", default="")
 TMDB_BASE_URL = "https://api.themoviedb.org/3"
 TMDB_LANGUAGE = "pt-BR"
 TMDB_CACHE_TTL = 60 * 60 * 6  # 6 horas
+
+# django-jazzmin - https://django-jazzmin.readthedocs.io/configuration/
+JAZZMIN_SETTINGS = {
+    "site_title": "CineClub Admin",
+    "site_header": "CineClub",
+    "site_brand": "CineClub",
+    "site_logo": "images/logo-admin.svg",
+    "site_logo_classes": "",
+    "site_icon": "images/favicons/favicon.ico",
+    "welcome_sign": "Painel de administração do CineClub",
+    "copyright": "CineClub",
+    "search_model": ["users.User", "posts.Post"],
+    "user_avatar": lambda user: user.profile.avatar_url,
+    "topmenu_links": [
+        {"name": "Painel", "url": "admin:index"},
+        {"name": "Ver site", "url": "posts:feed", "new_window": True},
+        {"name": "API", "url": "api-docs", "new_window": True},
+    ],
+    "dashboard_counts": [
+        "users.User",
+        "posts.Post",
+        "posts.Comment",
+        "ratings.Rating",
+    ],
+    "order_with_respect_to": ["users", "accounts", "posts", "ratings", "auth"],
+    "hide_apps": ["sites", "token_blacklist"],
+    "icons": {
+        "auth": "fas fa-shield-halved",
+        "auth.Group": "fas fa-users-gear",
+        "users": "fas fa-users",
+        "users.User": "fas fa-user",
+        "accounts.Profile": "fas fa-id-card",
+        "accounts.Follow": "fas fa-user-plus",
+        "posts.Post": "fas fa-clapperboard",
+        "posts.Comment": "fas fa-comment",
+        "posts.Like": "fas fa-heart",
+        "posts.Recommendation": "fas fa-retweet",
+        "ratings.Rating": "fas fa-star",
+    },
+    "custom_css": "css/admin.css",
+}
+JAZZMIN_UI_TWEAKS = {
+    "primary": "#e2b96e",
+    "default_theme_mode": "dark",
+    "navbar_fixed": True,
+}
