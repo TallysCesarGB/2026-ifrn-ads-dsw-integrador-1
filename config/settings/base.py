@@ -360,7 +360,7 @@ JAZZMIN_SETTINGS = {
     "site_brand": "CineClub",
     "site_logo": "images/logo-admin.svg",
     "site_logo_classes": "",
-    "site_icon": "images/favicons/favicon.ico",
+    "site_icon": "images/favicons/favicon.png",
     "welcome_sign": "Painel de administração do CineClub",
     "copyright": "CineClub",
     "search_model": ["users.User", "posts.Post"],

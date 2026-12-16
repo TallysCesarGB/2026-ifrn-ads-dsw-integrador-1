@@ -10,6 +10,14 @@
     {# (CSRF_COOKIE_HTTPONLY) e em produção se chama __Secure-csrftoken. #39  #}
     <meta name="csrf-token" content="{{ csrf_token }}" />
     <title>{% block title %}CineClub{% endblock %}</title>
+    <link rel="icon"
+          href="{% static 'images/favicons/favicon.ico' %}"
+          sizes="48x48" />
+    <link rel="icon"
+          href="{% static 'images/favicons/favicon.svg' %}"
+          type="image/svg+xml" />
+    <link rel="apple-touch-icon"
+          href="{% static 'images/favicons/favicon.png' %}" />
     <link rel="stylesheet" href="{% static 'css/style.css' %}" />
     {% block extra_head %}{% endblock %}
   </head>
