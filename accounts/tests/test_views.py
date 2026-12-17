@@ -148,13 +148,13 @@ class TestProfileView:
         assert response.status_code == 200
         assert b"Seguir" in response.content
 
-    def test_own_profile_no_longer_has_user_search(self, auth_client, user):
-        """#41: a busca de usuários saiu do perfil e foi para o feed."""
+    def test_user_search_is_only_in_the_navbar(self, auth_client, user):
+        """A busca de pessoas fica na navbar, em todas as páginas e uma só vez."""
         url = reverse("accounts:profile", kwargs={"username": user.username})
         html = auth_client.get(url).content.decode()
 
-        assert 'id="userSearchInput"' not in html
-        assert "Buscar usuários" not in html
+        assert html.count('id="userSearchInput"') == 1
+        assert html.index('id="userSearchInput"') < html.index("</nav>")
 
     def test_profile_shows_users_posts(self, auth_client, user, post):
         url = reverse("accounts:profile", kwargs={"username": user.username})

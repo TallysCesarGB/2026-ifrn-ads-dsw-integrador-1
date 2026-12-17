@@ -2,7 +2,30 @@
 
 <nav class="navbar">
   <a href="{% url 'posts:feed' %}" class="brand">{% icon "clapperboard" %}CineClub</a>
+  {# No celular a busca fica recolhida: a lupa abre por cima da barra. #}
+  <div class="nav-search" id="navSearch" role="search">
+    <div class="search-box">
+      <input type="search"
+             id="userSearchInput"
+             placeholder="Buscar pessoas…"
+             aria-label="Buscar pessoas por @username ou nome"
+             aria-controls="userSearchResults"
+             autocomplete="off" />
+      <span class="search-icon">{% icon "search" %}</span>
+    </div>
+    <button type="button"
+            class="nav-search-close"
+            id="navSearchClose"
+            aria-label="Fechar busca">{% icon "x" %}</button>
+    <div class="nav-search-results" id="userSearchResults" aria-live="polite"></div>
+  </div>
   <div class="navbar-actions">
+    <button type="button"
+            class="nav-search-open"
+            id="navSearchOpen"
+            aria-label="Buscar pessoas"
+            aria-controls="navSearch"
+            aria-expanded="false">{% icon "search" %}</button>
     <a href="{% url 'posts:feed' %}"
        class="nav-btn nav-feed {% if request.resolver_match.url_name == 'feed' %}active{% endif %}">Feed</a>
     <a href="{% url 'watchlist:list' %}"

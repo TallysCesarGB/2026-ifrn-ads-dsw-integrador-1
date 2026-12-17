@@ -262,7 +262,7 @@ def follow_list(request, username, kind):
 @login_required
 @require_GET
 def search_users(request):
-    """Busca de usuários por username/nome (AJAX), usada no feed (user_search.js)."""
+    """Busca de usuários por username/nome (AJAX), usada na navbar (user_search.js)."""
     q = request.GET.get("q", "").strip().lstrip("@")
     results = []
     if len(q) >= MIN_SEARCH_LENGTH:

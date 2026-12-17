@@ -84,6 +84,9 @@
         });
       })();
     </script>
+    {% if user.is_authenticated %}
+      <script src="{% static 'js/user_search.js' %}"></script>
+    {% endif %}
     {% block extra_scripts %}{% endblock %}
   </body>
 </html>
