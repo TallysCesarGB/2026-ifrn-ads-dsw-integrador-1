@@ -39,7 +39,7 @@ DEMO_TITLES = [
         "tmdb_id": 238,
         "media_type": "movie",
         "title": "O Poderoso Chefão",
-        "poster_url": "https://image.tmdb.org/t/p/w500/3bhkrj58Vtu7enYsLegHejKInmC.jpg",
+        "poster_url": "https://image.tmdb.org/t/p/w500/oJagOzBu9Rdd9BrciseCm3U3MCU.jpg",
     },
     {
         "tmdb_id": 155,
@@ -80,14 +80,14 @@ DEMO_TITLES = [
     {
         "tmdb_id": 497,
         "media_type": "movie",
-        "title": "O Verde Mile",
-        "poster_url": "https://image.tmdb.org/t/p/w500/velWPhVMQeQKcxggNEU8YmU1xZu.jpg",
+        "title": "À Espera de um Milagre",
+        "poster_url": "https://image.tmdb.org/t/p/w500/etnQFCNnTbXAi1wWB6WCWWzetjL.jpg",
     },
     {
         "tmdb_id": 68718,
         "media_type": "movie",
         "title": "Django Livre",
-        "poster_url": "https://image.tmdb.org/t/p/w500/2YMnBRh8F6fEuzOGeGgbIKRFRn5.jpg",
+        "poster_url": "https://image.tmdb.org/t/p/w500/ar63Sx8jeqk0OOu2uchS477S2zE.jpg",
     },
     {
         "tmdb_id": 1396,
@@ -99,13 +99,13 @@ DEMO_TITLES = [
         "tmdb_id": 1399,
         "media_type": "tv",
         "title": "Game of Thrones",
-        "poster_url": "https://image.tmdb.org/t/p/w500/7WUHnWGx5OrhL2FLR1ba05aMwhT.jpg",
+        "poster_url": "https://image.tmdb.org/t/p/w500/aqomTRKjNZkmNEeOZnEmWrFTmKU.jpg",
     },
     {
         "tmdb_id": 60574,
         "media_type": "tv",
         "title": "Peaky Blinders",
-        "poster_url": "https://image.tmdb.org/t/p/w500/vUUqzWa2LnHIVqkaKVlVGkPaQNb.jpg",
+        "poster_url": "https://image.tmdb.org/t/p/w500/i0uajcHH9yogXMfDHpOXexIukG9.jpg",
     },
     {
         "tmdb_id": 66732,
@@ -129,7 +129,7 @@ DEMO_TITLES = [
         "tmdb_id": 71446,
         "media_type": "tv",
         "title": "La Casa de Papel",
-        "poster_url": "https://image.tmdb.org/t/p/w500/reEMJA1O0oMfRxv4r9KrpBRLGYk.jpg",
+        "poster_url": "https://image.tmdb.org/t/p/w500/pPGRAEj41j3ytTjurLBMtIWpO0B.jpg",
     },
 ]
 
