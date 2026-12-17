@@ -65,14 +65,24 @@
               <div class="n">{{ profile.posts_count }}</div>
               <div class="label">posts</div>
             </div>
-            <div class="profile-stat">
-              <div class="n">{{ profile.followers_count }}</div>
-              <div class="label">seguidores</div>
-            </div>
-            <div class="profile-stat">
-              <div class="n">{{ profile.following_count }}</div>
-              <div class="label">seguindo</div>
-            </div>
+            <button type="button"
+                    class="profile-stat"
+                    data-follow-list="{% url 'accounts:follow_list' username=profile_user.username kind='seguidores' %}"
+                    data-title="Seguidores"
+                    data-empty="Nenhum seguidor ainda."
+                    aria-haspopup="dialog">
+              <span class="n" id="followersCount">{{ profile.followers_count }}</span>
+              <span class="label">seguidores</span>
+            </button>
+            <button type="button"
+                    class="profile-stat"
+                    data-follow-list="{% url 'accounts:follow_list' username=profile_user.username kind='seguindo' %}"
+                    data-title="Seguindo"
+                    data-empty="Não segue ninguém ainda."
+                    aria-haspopup="dialog">
+              <span class="n">{{ profile.following_count }}</span>
+              <span class="label">seguindo</span>
+            </button>
           </div>
           {% if is_me %}
             <button class="edit-btn"
@@ -136,7 +146,23 @@
       {% endif %}
     </div>
   </div>
+  <dialog class="popup" id="followListDialog" aria-labelledby="followListTitle">
+    <div class="popup-header">
+      <h2 id="followListTitle"></h2>
+      <button type="button"
+              class="popup-close"
+              id="followListClose"
+              aria-label="Fechar">{% icon "x" %}</button>
+    </div>
+    <div class="popup-body">
+      <div id="followListItems" aria-live="polite"></div>
+      <div class="load-more" id="followListMore" hidden>
+        <button type="button">Ver mais</button>
+      </div>
+    </div>
+  </dialog>
 {% endblock %}
 {% block extra_scripts %}
+  <script src="{% static 'js/follow_list.js' %}"></script>
   <script src="{% static 'js/profile.js' %}"></script>
 {% endblock %}

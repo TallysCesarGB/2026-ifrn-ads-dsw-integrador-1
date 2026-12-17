@@ -81,6 +81,7 @@
         const data = await window.fetchJSON(`/accounts/seguir/${userId}/`, { method: "POST" });
         followBtn.classList.toggle("following", data.following);
         followBtn.textContent = data.following ? "Deixar de seguir" : "+ Seguir";
+        document.getElementById("followersCount").textContent = data.followers_count;
       } finally {
         followBtn.disabled = false;
       }

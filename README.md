@@ -19,7 +19,7 @@ Projeto Integrador I do curso de **Análise e Desenvolvimento de Sistemas** do *
 ## Funcionalidades
 
 - Cadastro e login por e-mail e senha; perfil com foto, bio e contadores.
-- Seguir e deixar de seguir usuários; busca de usuários.
+- Seguir e deixar de seguir usuários; busca de usuários; lista de seguidores e seguindo em popup no perfil.
 - Indicar filmes e séries (busca na TMDB) com comentário; título e pôster são confirmados no servidor pela TMDB.
 - Feed das pessoas seguidas, com curtidas, comentários e recomendações: o post que alguém que você segue recomenda aparece no seu feed com "@fulano recomendou".
 - Página do título com sinopse, elenco, trailer e onde assistir no Brasil.

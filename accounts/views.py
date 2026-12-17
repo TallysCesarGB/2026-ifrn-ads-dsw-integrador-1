@@ -42,6 +42,9 @@ PROFILE_TABS = {"todos": None, "filmes": "movie", "series": "tv"}
 # Posts por página na grade do perfil (múltiplo de 3, as colunas da grade).
 PROFILE_PAGE_SIZE = 24
 
+# Pessoas por página no popup de seguidores/seguindo.
+FOLLOW_LIST_PAGE_SIZE = 30
+
 
 def registration_open():
     """Cadastro aberto? Mesma flag do POST /api/v1/auth/register/."""
@@ -220,6 +223,39 @@ def toggle_follow(request, user_id):
 
     return JsonResponse(
         {"following": following, "followers_count": target.profile.followers_count},
+    )
+
+
+@login_required
+@require_GET
+def follow_list(request, username, kind):
+    """Seguidores ou seguindo de um perfil, para o popup (follow_list.js).
+    Os mais recentes vêm primeiro."""
+    profile_user = get_object_or_404(User, username=username)
+    if kind == "seguidores":
+        follows, person = Follow.objects.filter(followed=profile_user), "follower"
+    else:
+        follows, person = Follow.objects.filter(follower=profile_user), "followed"
+    follows = follows.select_related(f"{person}__profile").order_by(
+        "-created_at",
+        "-id",
+    )
+    page_obj = Paginator(follows, FOLLOW_LIST_PAGE_SIZE).get_page(
+        request.GET.get("page", 1),
+    )
+    users = [getattr(follow, person) for follow in page_obj]
+    return JsonResponse(
+        {
+            "users": [
+                {
+                    "username": u.username,
+                    "display_name": u.profile.display_name_or_username,
+                    "avatar_url": u.profile.avatar_url,
+                }
+                for u in users
+            ],
+            "has_next": page_obj.has_next(),
+        },
     )
 
 
