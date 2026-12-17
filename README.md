@@ -32,13 +32,9 @@ No celular:
 
 As imagens usam os dados de demonstração do projeto.
 
-## Equipe
+## Autor
 
-| Integrante | Módulo | Responsabilidade |
-|---|---|---|
-| Tallys Cesar Gurgel Batista | Núcleo e Contas (`config/`, `accounts`) | Configuração do projeto, cadastro, login, perfil, seguidores, autenticação JWT da API |
-| Paulo Kennedy | Indicações e Feed (`posts`) + Infraestrutura | Indicações, feed, curtidas, comentários, recomendações, dados de demonstração, Docker, CI e deploy |
-| Hector | Catálogo e Avaliações (`films`, `ratings`) | Integração com a TMDB, página do título, trailer, onde assistir, notas e rankings |
+Tallys Cesar Gurgel Batista
 
 ## Funcionalidades
 
@@ -301,7 +297,7 @@ curl -X POST http://localhost:8000/api/v1/auth/token/ \
 
 - `main`: versão estável, apresentada à banca.
 - `develop`: integração; toda branch nova sai daqui.
-- `feature/<nome>`, `fix/<nome>`, `docs/<nome>`, `chore/<nome>`: uma por tarefa, mesclada na `develop` por Pull Request revisado por outro integrante.
+- `feature/<nome>`, `fix/<nome>`, `docs/<nome>`, `chore/<nome>`: uma por tarefa, mesclada na `develop` por Pull Request depois do CI verde.
 - O CI (GitHub Actions) roda o pre-commit e os testes em todo PR e push para `develop` e `main`.
 
 ## Deploy

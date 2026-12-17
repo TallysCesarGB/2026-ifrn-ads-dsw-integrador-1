@@ -333,8 +333,7 @@ SPECTACULAR_SETTINGS = {
     "TITLE": "CineClub API",
     "DESCRIPTION": (
         "API REST do CineClub, rede social para cinéfilos. Projeto Integrador I "
-        "(ADS, IFRN Campus Pau dos Ferros) de Tallys Cesar Gurgel Batista, "
-        "Paulo Kennedy e Hector."
+        "(ADS, IFRN Campus Pau dos Ferros) de Tallys Cesar Gurgel Batista."
     ),
     "VERSION": "1.0.0",
     # Swagger aberto para a banca poder consultar sem login de admin
