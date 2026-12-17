@@ -71,6 +71,7 @@
       {% endif %}
       <a href="{% url 'films:detail' media_type=post.media_type tmdb_id=post.tmdb_id %}"
          class="post-action-link">{% icon "info" %} Ver filme</a>
+      {% include "watchlist/_save_button.html" with media_type=post.media_type tmdb_id=post.tmdb_id saved=post.is_saved %}
       {% if post.user_id == user.id %}
         <form method="post"
               action="{% url 'posts:delete_post' post_id=post.id %}"

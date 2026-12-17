@@ -14,6 +14,7 @@ from django.views.decorators.http import require_POST
 
 from forum.models import annotate_forum_count
 from ratings.models import Rating
+from watchlist.models import annotate_is_saved
 
 from .feed import feed_queryset
 from .forms import CommentForm
@@ -30,6 +31,7 @@ def _annotate_posts(qs, user):
         original_post=OuterRef("pk"),
         recommended_by=user,
     )
+    qs = annotate_is_saved(qs, user)
     return annotate_forum_count(
         qs.select_related("user", "user__profile")
         .with_counts()

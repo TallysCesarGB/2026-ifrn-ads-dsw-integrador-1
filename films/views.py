@@ -38,6 +38,9 @@ def film_detail(request, media_type, tmdb_id):
             "rating_average": average,
             "rating_total": total,
             "my_score": my_score,
+            "is_saved": request.user.watchlist.pending()
+            .filter(tmdb_id=tmdb_id, media_type=film["media_type"])
+            .exists(),
             "score_range": range(MIN_SCORE, MAX_SCORE + 1),
         },
     )

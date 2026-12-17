@@ -5,6 +5,10 @@
   <div class="navbar-actions">
     <a href="{% url 'posts:feed' %}"
        class="nav-btn nav-feed {% if request.resolver_match.url_name == 'feed' %}active{% endif %}">Feed</a>
+    <a href="{% url 'watchlist:list' %}"
+       class="nav-list {% if request.resolver_match.app_name == 'watchlist' %}active{% endif %}"
+       title="Minha lista"
+       aria-label="Minha lista">{% icon "bookmark" %}</a>
     <a href="{% url 'posts:new_post' %}"
        class="btn-gold"
        aria-label="Indicar filme">+<span class="nav-label"> Indicar</span></a>
