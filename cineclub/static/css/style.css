@@ -205,15 +205,27 @@ a { color: inherit; text-decoration: none; }
   border-radius: 50%; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center;
   font-size: 14px; font-weight: 900; color: var(--bg);
 }
-.post-actions { display: flex; gap: 2px; padding: 0 10px; }
+.post-actions { position: relative; display: flex; gap: 2px; padding: 0 10px; }
 .post-actions button, .post-actions .post-action-link {
   min-height: 44px;
   background: transparent; border: none; color: var(--muted); cursor: pointer;
   display: flex; align-items: center; gap: 4px; padding: 5px 8px; border-radius: 16px;
   font-family: 'DM Sans', sans-serif; font-size: 13px;
 }
-/* Celular estreito: sem espaço para tudo; o pôster já leva ao filme. */
-@media (max-width: 390px) { .post-actions .post-action-link { display: none; } }
+/* Celular: "Recomendar" e, nos mais estreitos, "Ver filme" mostram só o ícone.
+   O texto continua lá para leitores de tela. */
+@media (max-width: 480px) {
+  .post-actions { gap: 0; }
+  .post-actions .recommend-label {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  }
+}
+@media (max-width: 360px) { .post-actions button, .post-actions .post-action-link { padding: 5px; } }
+@media (max-width: 400px) {
+  .post-actions .label-ver {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  }
+}
 .post-actions button:hover, .post-actions .post-action-link:hover { color: var(--gold); }
 .post-actions button.liked { color: var(--danger); }
 .like-btn.liked .icon { fill: currentColor; }
@@ -419,8 +431,7 @@ button.profile-stat:hover .label { color: var(--gold); }
 .user-search-empty { color: var(--muted); font-size: 14px; text-align: center; padding: 12px 0; }
 
 /* ── Fórum do filme ───────────────────────────────────── */
-.forum-link { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 14px; border-top: 1px solid var(--border); font-size: 13px; font-weight: 600; color: var(--gold); }
-.forum-link.boxed { border: 1px solid rgba(226,185,110,0.3); border-radius: 12px; }
+.forum-link { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 14px; border: 1px solid rgba(226,185,110,0.3); border-radius: 12px; font-size: 13px; font-weight: 600; color: var(--gold); }
 .forum-link:hover { background: rgba(226,185,110,0.07); }
 .forum-link-count { margin-left: auto; font-size: 12px; font-weight: 400; color: var(--muted); }
 .forum { padding: 20px 16px 48px; }

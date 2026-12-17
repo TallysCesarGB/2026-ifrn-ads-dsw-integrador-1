@@ -175,6 +175,13 @@ class TestFeedLink:
         _message(user, parent=topic)
         _message(user, "", is_removed=True)
         response = auth_client.get(reverse("posts:feed"))
-        assert URL in response.content.decode()
+        html = response.content.decode()
+        # Na barra de ações, logo depois de "Ver filme".
+        forum_link = html.index(URL)
+        assert (
+            "Ver filme" in html[html.rindex("post-actions", 0, forum_link) : forum_link]
+        )
+        assert "post-body" in html[forum_link:]
+        assert html.count(URL) == 1
         counts = {p.media_type: p.forum_count for p in response.context["posts"]}
         assert counts == {"movie": 2, "tv": 0}

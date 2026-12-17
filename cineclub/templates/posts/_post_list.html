@@ -70,7 +70,13 @@
         </button>
       {% endif %}
       <a href="{% url 'films:detail' media_type=post.media_type tmdb_id=post.tmdb_id %}"
-         class="post-action-link">{% icon "info" %} Ver filme</a>
+         class="post-action-link"
+         title="Ver filme">{% icon "info" %} <span class="label-ver">Ver filme</span></a>
+      <a href="{% url 'forum:film' media_type=post.media_type tmdb_id=post.tmdb_id %}"
+         class="post-action-link"
+         title="Fórum, aberto a todos">
+        {% icon "messages-square" %} Fórum <span class="forum-count">{{ post.forum_count|default:"" }}</span>
+      </a>
       {% include "watchlist/_save_button.html" with media_type=post.media_type tmdb_id=post.tmdb_id saved=post.is_saved %}
       {% if post.user_id == user.id %}
         <form method="post"
@@ -97,17 +103,5 @@
         <button type="submit">Enviar</button>
       </form>
     </div>
-    <a href="{% url 'forum:film' media_type=post.media_type tmdb_id=post.tmdb_id %}"
-       class="forum-link">
-      {% icon "messages-square" %}
-      <span>Fórum {% if post.media_type == "tv" %}da série{% else %}do filme{% endif %}</span>
-      <span class="forum-link-count">
-        {% if post.forum_count %}
-          {{ post.forum_count }} mensage{{ post.forum_count|pluralize:"m,ns" }}
-        {% else %}
-          Comece a conversa
-        {% endif %}
-      </span>
-    </a>
   </div>
 {% endfor %}
