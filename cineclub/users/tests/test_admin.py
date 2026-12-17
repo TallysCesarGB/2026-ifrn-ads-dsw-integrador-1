@@ -1,5 +1,8 @@
+import re
 from http import HTTPStatus
+from pathlib import Path
 
+from django.contrib.staticfiles import finders
 from django.urls import reverse
 
 from cineclub.users.models import User
@@ -14,6 +17,12 @@ class TestAdminSite:
         html = admin_client.get("/admcc/").content.decode()
         assert "css/admin.css" in html
         assert "fonts.googleapis.com" not in html
+
+    def test_files_used_by_the_css_exist(self):
+        css = Path(finders.find("css/admin.css"))
+        urls = re.findall(r"url\('([^']+)'\)", css.read_text())
+        assert urls
+        assert [u for u in urls if not (css.parent / u).exists()] == []
 
 
 class TestUserAdmin:
