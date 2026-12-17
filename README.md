@@ -8,6 +8,30 @@ Rede social para cinéfilos: indique filmes e séries, siga outras pessoas, curt
 
 Projeto Integrador I do curso de **Análise e Desenvolvimento de Sistemas** do **IFRN — Campus Pau dos Ferros**.
 
+<p align="center">
+  <img src="docs/images/demo.gif" alt="Navegação pelo CineClub: feed, curtir, salvar, fórum do filme, lista e busca de pessoas" width="800">
+</p>
+
+## Telas
+
+| Feed | Página do título |
+|---|---|
+| ![Feed com os top 10 e as indicações de quem você segue](docs/images/feed.png) | ![Página do filme com nota da comunidade, trailer e onde assistir](docs/images/filme.png) |
+| **Fórum do filme** | **Minha lista** |
+| ![Fórum de um filme com mensagens e respostas](docs/images/forum.png) | ![Lista de títulos salvos para assistir](docs/images/lista.png) |
+| **Perfil** | **Top 10 em stories** |
+| ![Perfil com indicações, seguidores e botão de salvos](docs/images/perfil.png) | ![Ranking de filmes em formato de stories](docs/images/stories.png) |
+
+No celular:
+
+<p align="center">
+  <img src="docs/images/celular-feed.png" alt="Feed no celular" width="240">
+  <img src="docs/images/celular-filme.png" alt="Página do filme no celular" width="240">
+  <img src="docs/images/celular-lista.png" alt="Minha lista no celular" width="240">
+</p>
+
+As imagens usam os dados de demonstração do projeto.
+
 ## Equipe
 
 | Integrante | Módulo | Responsabilidade |
@@ -19,7 +43,7 @@ Projeto Integrador I do curso de **Análise e Desenvolvimento de Sistemas** do *
 ## Funcionalidades
 
 - Cadastro e login por e-mail e senha; perfil com foto, bio e contadores.
-- Seguir e deixar de seguir usuários; busca de usuários; lista de seguidores e seguindo em popup no perfil.
+- Seguir e deixar de seguir usuários; busca de pessoas na barra do topo, em todas as páginas; lista de seguidores e seguindo em popup no perfil.
 - Salvar títulos para assistir em "Minha lista", marcar como assistido e ver os assistidos (só você vê a sua).
 - Fórum por filme/série, aberto a todos os usuários (não só a quem se segue), com respostas.
 - Indicar filmes e séries (busca na TMDB) com comentário; título e pôster são confirmados no servidor pela TMDB.
@@ -44,6 +68,8 @@ flowchart LR
         POS[posts<br/>indicações e feed]
         RAT[ratings<br/>notas e médias]
         FIL[films<br/>catálogo TMDB]
+        FOR[forum<br/>discussão por título]
+        WAT[watchlist<br/>salvos e assistidos]
     end
 
     APP -- ORM --> DB[(PostgreSQL 19)]
@@ -66,7 +92,7 @@ Os dados de filmes e séries não são guardados no banco: são consultados na T
 
 | Camada | Tecnologia |
 |---|---|
-| Linguagem e framework | Python 3.14, Django 6.0 |
+| Linguagem e framework | Python 3.14, Django 6.1 |
 | Admin | django-jazzmin |
 | API | Django REST Framework, SimpleJWT, drf-spectacular |
 | Interface | Django Templates, CSS e JavaScript sem frameworks |
@@ -83,17 +109,20 @@ Os dados de filmes e séries não são guardados no banco: são consultados na T
 ├── cineclub/
 │   ├── users/               # modelo de usuário do template
 │   ├── templates/           # templates do site
-│   └── static/              # css/ e js/
+│   └── static/              # css/, js/, fontes e imagens
 ├── accounts/                # contas, perfis e seguidores
 ├── posts/                   # indicações e feed (+ comando seed_demo_data)
 ├── films/                   # integração com a TMDB
 ├── ratings/                 # avaliações
+├── forum/                   # fórum de cada filme/série
+├── watchlist/               # salvos para assistir e assistidos
+├── docs/                    # documentação Sphinx e imagens deste README
 ├── fixtures/demo_data.json  # dados de demonstração
 ├── compose/                 # Dockerfiles de desenvolvimento e produção
 ├── .envs/                   # variáveis de ambiente por ambiente
 ├── docker-compose.local.yml
 ├── docker-compose.production.yml
-├── justfile                 # atalhos de comandos
+├── Makefile / justfile      # atalhos de comandos
 ├── pyproject.toml / uv.lock # dependências
 ├── conftest.py              # fixtures de teste compartilhadas
 └── manage.py
@@ -102,6 +131,8 @@ Os dados de filmes e séries não são guardados no banco: são consultados na T
 ## Rodando localmente com Docker
 
 Pré-requisitos: Git, [Docker Desktop](https://docs.docker.com/get-docker/), [pre-commit](https://pre-commit.com/) e, opcionalmente, [just](https://just.systems/).
+
+Com a chave da TMDB configurada (passo 2), `make local` faz os passos 3 e 4 de uma vez. O passo a passo completo:
 
 ```bash
 # 1. Clonar e instalar os hooks de formatação
@@ -203,13 +234,13 @@ just pytest
 docker compose run --rm django pytest
 ```
 
-Os testes cobrem models, views e API dos quatro apps. As chamadas à TMDB são simuladas com `pytest-mock`, então a suíte roda sem internet e sem chave da TMDB.
+Os testes cobrem models, views e API de todos os apps. As chamadas à TMDB são simuladas com `pytest-mock`, então a suíte roda sem internet e sem chave da TMDB.
 
 ## Rotas do site
 
 | Rota | Descrição |
 |---|---|
-| `/` | Feed com stories e indicações |
+| `/` | Feed com os top 10 em stories e as indicações |
 | `/accounts/login/` | Login e criação de conta |
 | `/accounts/perfil/<username>/` | Perfil, indicações, editar perfil, seguir |
 | `/indicar/` | Nova indicação (busca na TMDB) |
