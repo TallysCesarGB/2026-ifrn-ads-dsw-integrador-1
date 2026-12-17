@@ -1,5 +1,6 @@
 from django.urls import path
 
+from . import converters  # noqa: F401 (registra o converter <follow_list:>)
 from . import views
 
 app_name = "accounts"
@@ -12,6 +13,11 @@ urlpatterns = [
         "perfil/<str:username>/mais/",
         views.profile_posts_more,
         name="profile_posts_more",
+    ),
+    path(
+        "perfil/<str:username>/<follow_list:kind>/",
+        views.follow_list,
+        name="follow_list",
     ),
     path("seguir/<int:user_id>/", views.toggle_follow, name="toggle_follow"),
     path("buscar/", views.search_users, name="search_users"),
