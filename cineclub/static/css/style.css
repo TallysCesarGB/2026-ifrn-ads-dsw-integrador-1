@@ -212,6 +212,8 @@ a { color: inherit; text-decoration: none; }
   display: flex; align-items: center; gap: 4px; padding: 5px 8px; border-radius: 16px;
   font-family: 'DM Sans', sans-serif; font-size: 13px;
 }
+/* Celular estreito: sem espaço para tudo; o pôster já leva ao filme. */
+@media (max-width: 390px) { .post-actions .post-action-link { display: none; } }
 .post-actions button:hover, .post-actions .post-action-link:hover { color: var(--gold); }
 .post-actions button.liked { color: var(--danger); }
 .like-btn.liked .icon { fill: currentColor; }
@@ -221,7 +223,10 @@ a { color: inherit; text-decoration: none; }
   padding: 8px 14px 0; font-size: 12px; color: var(--muted-2);
 }
 .post-recommended-by a { color: var(--muted); font-weight: 600; }
-.delete-post-form { margin-left: auto; display: flex; }
+.post-actions .save-btn { margin-left: auto; }
+.save-btn.saved { color: var(--gold); }
+.save-btn.saved .icon { fill: currentColor; }
+.delete-post-form { display: flex; }
 .post-actions .delete-post-btn:hover, .comment-delete-btn:hover { color: var(--danger); }
 .comment-delete-btn {
   background: transparent; border: none; color: var(--muted-2); cursor: pointer;
@@ -444,6 +449,32 @@ button.profile-stat:hover .label { color: var(--gold); }
 .forum-pages { display: flex; font-size: 13px; color: var(--gold); }
 .forum-pages a { display: inline-flex; align-items: center; min-height: 44px; }
 .forum-pages .next { margin-left: auto; }
+
+/* ── Minha lista ──────────────────────────────────────── */
+.nav-list { display: flex; align-items: center; justify-content: center; min-width: 32px; min-height: 44px; font-size: 18px; color: var(--muted); }
+.nav-list:hover, .nav-list.active { color: var(--gold); }
+.film-links { display: flex; flex-wrap: wrap; gap: 10px; padding: 16px 20px 0; }
+.film-links .forum-link { flex: 1; white-space: nowrap; }
+.film-links .save-btn {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 14px; cursor: pointer;
+  background: transparent; border: 1px solid rgba(255,255,255,0.15); border-radius: 12px; color: var(--muted);
+  font-family: inherit; font-size: 13px; font-weight: 600;
+}
+.film-links .save-btn:hover { color: var(--gold); }
+.film-links .save-btn.saved { color: var(--gold); border-color: rgba(226,185,110,0.3); }
+.watchlist-title { font-size: 24px; font-weight: 900; margin: 0; padding: 24px 20px 8px; }
+.watchlist-items { padding: 16px 16px 48px; }
+.watchlist-item { display: flex; align-items: center; gap: 12px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.07); border-radius: 12px; padding: 10px 14px 10px 10px; margin-bottom: 10px; }
+.watchlist-film { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; }
+.watchlist-film img, .watchlist-no-poster { width: 50px; height: 75px; border-radius: 6px; object-fit: cover; flex-shrink: 0; }
+.watchlist-no-poster { display: flex; align-items: center; justify-content: center; background: #111; color: #444; font-size: 22px; }
+.watchlist-name { display: block; font-weight: 700; font-size: 15px; color: var(--fg); }
+.watchlist-date { display: block; margin-top: 3px; font-size: 12px; color: var(--muted); }
+.watchlist-item form { display: flex; }
+.watchlist-action { width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 18px; background: transparent; border: 1px solid rgba(255,255,255,0.15); color: var(--muted); }
+.watchlist-action:hover { color: var(--gold); border-color: var(--gold); }
+.watchlist-action.check { border: 2px solid var(--gold); color: var(--gold); }
+.watchlist-action.check:hover { background: var(--gold); color: var(--bg); }
 
 /* ── Popup (<dialog>) ──────────────────────────────────── */
 .popup {

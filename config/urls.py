@@ -16,6 +16,7 @@ urlpatterns = [
     path("accounts/", include("accounts.urls")),
     path("filmes/", include("films.urls")),
     path("", include("forum.urls")),
+    path("lista/", include("watchlist.urls")),
     path("avaliacoes/", include("ratings.urls")),
     # Media files
     *static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT),

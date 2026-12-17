@@ -101,6 +101,7 @@ LOCAL_APPS = [
     "films",
     "ratings",
     "forum",
+    "watchlist",
 ]
 # https://docs.djangoproject.com/en/dev/ref/settings/\#installed-apps
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
@@ -383,6 +384,7 @@ JAZZMIN_SETTINGS = {
         "posts",
         "forum",
         "ratings",
+        "watchlist",
         "auth",
     ],
     "hide_apps": ["sites", "token_blacklist"],
@@ -399,6 +401,7 @@ JAZZMIN_SETTINGS = {
         "posts.Recommendation": "fas fa-retweet",
         "forum.ForumMessage": "fas fa-comments",
         "ratings.Rating": "fas fa-star",
+        "watchlist.WatchlistItem": "fas fa-bookmark",
     },
     "custom_css": "css/admin.css",
 }
