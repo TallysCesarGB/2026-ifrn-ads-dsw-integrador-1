@@ -1,5 +1,5 @@
 // static/js/user_search.js
-// Busca de usuários (página principal). Usa GET /accounts/buscar/?q=
+// Busca de usuários na navbar, em todas as páginas. Usa GET /accounts/buscar/?q=
 (function () {
   const input = document.getElementById("userSearchInput");
   const results = document.getElementById("userSearchResults");
@@ -9,6 +9,49 @@
   const DEBOUNCE_MS = 400;
   let debounceTimer = null;
   let lastQuery = "";
+
+  // ── Celular: a lupa abre a busca por cima da navbar ──
+  const box = document.getElementById("navSearch");
+  const openBtn = document.getElementById("navSearchOpen");
+
+  function toggleBox(open) {
+    box.classList.toggle("open", open);
+    openBtn.setAttribute("aria-expanded", String(open));
+  }
+
+  function clearResults() {
+    clearTimeout(debounceTimer);
+    lastQuery = ""; // descarta respostas que ainda estejam a caminho
+    results.replaceChildren();
+  }
+
+  openBtn.addEventListener("click", () => {
+    toggleBox(true);
+    input.focus();
+  });
+  document.getElementById("navSearchClose").addEventListener("click", () => {
+    input.value = "";
+    clearResults();
+    toggleBox(false);
+    openBtn.focus();
+  });
+  // Clique fora ou Esc fecham os resultados; focar de novo refaz a busca.
+  document.addEventListener("click", (e) => {
+    if (box.contains(e.target) || openBtn.contains(e.target)) return;
+    clearResults();
+    toggleBox(false);
+  });
+  box.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    clearResults();
+    if (box.classList.contains("open")) {
+      toggleBox(false);
+      openBtn.focus();
+    }
+  });
+  input.addEventListener("focus", () => {
+    if (!results.children.length) input.dispatchEvent(new Event("input"));
+  });
 
   input.addEventListener("input", () => {
     clearTimeout(debounceTimer);

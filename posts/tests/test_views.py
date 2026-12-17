@@ -89,10 +89,11 @@ class TestFeedView:
         assert "post-poster-bg" not in html
 
     def test_feed_has_user_search(self, auth_client):
-        """#41: a busca de usuários fica na página principal."""
+        """#41: a busca de usuários fica na navbar."""
         html = auth_client.get(reverse("posts:feed")).content.decode()
 
-        assert 'id="userSearchInput"' in html
+        assert html.count('id="userSearchInput"') == 1
+        assert html.index('id="userSearchInput"') < html.index("</nav>")
         assert 'id="userSearchResults"' in html
         assert "js/user_search.js" in html
 
