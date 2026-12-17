@@ -123,7 +123,7 @@
     <div class="film-links">
       {% include "watchlist/_save_button.html" with media_type=film.media_type tmdb_id=film.tmdb_id saved=is_saved label=True %}
       <a href="{% url 'forum:film' media_type=film.media_type tmdb_id=film.tmdb_id %}"
-         class="forum-link boxed">
+         class="forum-link">
         {% icon "messages-square" %}
         <span>Fórum {% if film.media_type == "tv" %}da série{% else %}do filme{% endif %}</span>
         <span class="forum-link-count">Aberto a todos</span>
