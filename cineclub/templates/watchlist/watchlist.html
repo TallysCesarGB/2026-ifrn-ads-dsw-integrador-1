@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+
+{% load icons %}
+
+{% block title %}Minha lista — CineClub{% endblock %}
+{% block content %}
+  <div class="container-medium">
+    <h1 class="serif watchlist-title">Minha lista</h1>
+    <nav class="profile-tabs" aria-label="Minha lista">
+      <a href="{% url 'watchlist:list' %}"
+         class="{% if active_tab == 'lista' %}active{% endif %}"
+         {% if active_tab == 'lista' %}aria-current="page"{% endif %}>Para assistir</a>
+      <a href="{% url 'watchlist:watched_list' %}"
+         class="{% if active_tab == 'assistidos' %}active{% endif %}"
+         {% if active_tab == 'assistidos' %}aria-current="page"{% endif %}>Assistidos</a>
+    </nav>
+    <div class="watchlist-items">
+      {% for item in page_obj %}
+        <div class="watchlist-item">
+          <a href="{% url 'films:detail' media_type=item.media_type tmdb_id=item.tmdb_id %}"
+             class="watchlist-film">
+            {% if item.poster_url %}
+              <img src="{{ item.poster_url }}" alt="" loading="lazy" />
+            {% else %}
+              <span class="watchlist-no-poster">{% icon "clapperboard" %}</span>
+            {% endif %}
+            <span>
+              <span class="watchlist-name">{{ item.title }}</span>
+              <span class="watchlist-date">
+                {{ item.get_media_type_display }} ·
+                {% if item.watched_at %}
+                  assistido em {{ item.watched_at|date:"d/m/Y" }}
+                {% else %}
+                  salvo em {{ item.created_at|date:"d/m/Y" }}
+                {% endif %}
+              </span>
+            </span>
+          </a>
+          {% if item.watched_at %}
+            <form method="post" action="{% url 'watchlist:back' item_id=item.id %}">
+              {% csrf_token %}
+              <button type="submit"
+                      class="watchlist-action"
+                      title="Voltar para a lista"
+                      aria-label="Voltar {{ item.title }} para a lista">{% icon "undo-2" %}</button>
+            </form>
+          {% else %}
+            <form method="post" action="{% url 'watchlist:watched' item_id=item.id %}">
+              {% csrf_token %}
+              <button type="submit"
+                      class="watchlist-action check"
+                      title="Já assisti"
+                      aria-label="Marcar {{ item.title }} como assistido">{% icon "check" %}</button>
+            </form>
+          {% endif %}
+        </div>
+      {% empty %}
+        <div class="empty-state">
+          <div class="empty-icon">{% icon "bookmark" %}</div>
+          {% if active_tab == "assistidos" %}
+            <h3>Nenhum título assistido ainda</h3>
+            <p>O que você marcar com o check aparece aqui.</p>
+          {% else %}
+            <h3>Sua lista está vazia</h3>
+            <p>Toque no marcador de uma indicação para guardar o título aqui.</p>
+          {% endif %}
+        </div>
+      {% endfor %}
+      {% if page_obj.has_other_pages %}
+        <nav class="forum-pages" aria-label="Páginas da lista">
+          {% if page_obj.has_previous %}
+            <a href="?page={{ page_obj.previous_page_number }}">{% icon "chevron-left" %} Anterior</a>
+          {% endif %}
+          {% if page_obj.has_next %}
+            <a href="?page={{ page_obj.next_page_number }}" class="next">Próxima {% icon "chevron-right" %}</a>
+          {% endif %}
+        </nav>
+      {% endif %}
+    </div>
+  </div>
+{% endblock %}

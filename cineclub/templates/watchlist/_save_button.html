@@ -1,0 +1,11 @@
+{% load icons %}
+
+<button type="button"
+        class="save-btn {% if saved %}saved{% endif %}"
+        data-save-url="{% url 'watchlist:toggle' media_type=media_type tmdb_id=tmdb_id %}"
+        aria-label="Salvar para assistir"
+        aria-pressed="{{ saved|yesno:'true,false' }}"
+        title="Salvar para assistir">
+  {% icon "bookmark" %}
+  {% if label %}<span>Quero assistir</span>{% endif %}
+</button>

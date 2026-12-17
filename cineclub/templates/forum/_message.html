@@ -1,0 +1,30 @@
+{% load icons humanize %}
+
+{% if message.is_removed %}
+  <p class="forum-removed">Mensagem excluída por quem escreveu.</p>
+{% else %}
+  <div class="forum-message" id="mensagem-{{ message.id }}">
+    <a href="{% url 'accounts:profile' username=message.user.username %}">
+      <img src="{{ message.user.profile.avatar_url }}" alt="" />
+    </a>
+    <div class="forum-message-body">
+      <div class="forum-message-head">
+        <a href="{% url 'accounts:profile' username=message.user.username %}"
+           class="who">@{{ message.user.username }}</a>
+        <time datetime="{{ message.created_at|date:'c' }}"
+              title="{{ message.created_at|date:'d/m/Y H:i' }}">{{ message.created_at|naturaltime }}</time>
+        {% if message.user_id == user.id %}
+          <form method="post"
+                action="{% url 'forum:delete' message_id=message.id %}"
+                onsubmit="return confirm('Excluir esta mensagem?')">
+            {% csrf_token %}
+            <button type="submit"
+                    class="comment-delete-btn"
+                    aria-label="Excluir mensagem">{% icon "trash-2" class="icon-sm" %}</button>
+          </form>
+        {% endif %}
+      </div>
+      <p>{{ message.content|linebreaksbr }}</p>
+    </div>
+  </div>
+{% endif %}

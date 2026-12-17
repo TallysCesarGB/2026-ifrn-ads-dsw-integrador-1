@@ -1,0 +1,107 @@
+{% load icons %}
+
+{% for post in posts %}
+  <div class="post-card" data-post-id="{{ post.id }}">
+    {% if post.recommended_by_username %}
+      <div class="post-recommended-by">
+        {% icon "repeat-2" class="icon-sm" %}
+        <a href="{% url 'accounts:profile' username=post.recommended_by_username %}">@{{ post.recommended_by_username }}</a> recomendou
+      </div>
+    {% endif %}
+    <div class="post-header">
+      <a href="{% url 'accounts:profile' username=post.user.username %}">
+        <img src="{{ post.user.profile.avatar_url }}"
+             alt="{{ post.user.username }}" />
+      </a>
+      <div style="flex:1;">
+        <a href="{% url 'accounts:profile' username=post.user.username %}"
+           class="username">@{{ post.user.username }}</a>
+      </div>
+      <span style="font-size:13px;color:var(--muted-2);display:flex;">
+        {% if post.media_type == "tv" %}
+          {% icon "tv" label="Série" %}
+        {% else %}
+          {% icon "clapperboard" label="Filme" %}
+        {% endif %}
+      </span>
+    </div>
+    <a href="{% url 'films:detail' media_type=post.media_type tmdb_id=post.tmdb_id %}"
+       class="post-poster-wrap">
+      {% if post.poster_url %}
+        <img src="{{ post.poster_url }}"
+             alt=""
+             class="post-poster-bg"
+             aria-hidden="true" />
+        <img src="{{ post.poster_url }}"
+             alt="{{ post.title }}"
+             class="post-poster"
+             loading="lazy" />
+      {% else %}
+        <div class="post-poster-empty">{% icon "clapperboard" %}</div>
+      {% endif %}
+      <div class="post-info-badge">{% icon "info" %}</div>
+    </a>
+    <div class="post-actions">
+      <button type="button"
+              class="like-btn {% if post.is_liked %}liked{% endif %}"
+              data-post-id="{{ post.id }}"
+              aria-label="Curtir"
+              aria-pressed="{{ post.is_liked|yesno:'true,false' }}">
+        {# coração em contorno; .liked preenche via CSS #}
+        {% icon "heart" %}
+        <span class="like-count">{{ post.likes_count|default_if_none:"" }}</span>
+      </button>
+      <button type="button"
+              class="comment-toggle-btn"
+              data-post-id="{{ post.id }}"
+              aria-label="Comentários">
+        {% icon "message-circle" %}
+        <span class="comment-count">{{ post.comments_count|default_if_none:"" }}</span>
+      </button>
+      {% if post.user_id != user.id %}
+        <button type="button"
+                class="recommend-btn {% if post.is_recommended %}recommended{% endif %}"
+                data-post-id="{{ post.id }}"
+                aria-pressed="{{ post.is_recommended|yesno:'true,false' }}"
+                title="Recomendar para quem segue você">
+          {% icon "repeat-2" %}
+          <span class="recommend-label">{{ post.is_recommended|yesno:"Recomendado,Recomendar" }}</span>
+          <span class="recommend-count">{{ post.recommendations_count|default:"" }}</span>
+        </button>
+      {% endif %}
+      <a href="{% url 'films:detail' media_type=post.media_type tmdb_id=post.tmdb_id %}"
+         class="post-action-link"
+         title="Ver filme">{% icon "info" %} <span class="label-ver">Ver filme</span></a>
+      <a href="{% url 'forum:film' media_type=post.media_type tmdb_id=post.tmdb_id %}"
+         class="post-action-link"
+         title="Fórum, aberto a todos">
+        {% icon "messages-square" %} Fórum <span class="forum-count">{{ post.forum_count|default:"" }}</span>
+      </a>
+      {% include "watchlist/_save_button.html" with media_type=post.media_type tmdb_id=post.tmdb_id saved=post.is_saved %}
+      {% if post.user_id == user.id %}
+        <form method="post"
+              action="{% url 'posts:delete_post' post_id=post.id %}"
+              class="delete-post-form">
+          {% csrf_token %}
+          <button type="submit" class="delete-post-btn" aria-label="Excluir indicação">{% icon "trash-2" %}</button>
+        </form>
+      {% endif %}
+    </div>
+    <div class="post-body">
+      <div class="post-title">{{ post.title }}</div>
+      {% if post.comment %}
+        <div class="post-comment"><span class="who">@{{ post.user.username }}</span> {{ post.comment }}</div>
+      {% endif %}
+    </div>
+    <div class="comments-box" id="comments-{{ post.id }}">
+      <div class="comments-list"></div>
+      <form class="comment-form" data-post-id="{{ post.id }}">
+        <input type="text"
+               name="content"
+               placeholder="Adicione um comentário…"
+               required />
+        <button type="submit">Enviar</button>
+      </form>
+    </div>
+  </div>
+{% endfor %}
