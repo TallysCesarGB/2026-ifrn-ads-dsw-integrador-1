@@ -1,0 +1,34 @@
+/* Identidade do CineClub no Django Admin (tema Jazzmin). */
+@font-face {
+  font-family: 'Playfair Display';
+  font-weight: 400 900;
+  font-display: swap;
+  src: url('../fonts/playfair-display.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'DM Sans';
+  font-weight: 300 700;
+  font-display: swap;
+  src: url('../fonts/dm-sans.woff2') format('woff2');
+}
+
+[data-bs-theme="dark"] {
+  --bs-body-font-family: 'DM Sans', sans-serif;
+  --bs-body-bg: #14141b;
+  --bs-body-color: #f0ece4;
+  --bs-secondary-bg: #0a0a0f;
+  --bs-tertiary-bg: #0a0a0f;
+  /* As classes bg-* do Bootstrap usam as versões -rgb. */
+  --bs-body-bg-rgb: 20, 20, 27;
+  --bs-secondary-bg-rgb: 10, 10, 15;
+  --bs-tertiary-bg-rgb: 10, 10, 15;
+  --bs-border-color: rgba(255, 255, 255, 0.1);
+}
+
+body { font-family: 'DM Sans', sans-serif; }
+
+h1, h3, .brand-text, .login-logo { font-family: 'Playfair Display', serif; }
+
+/* Texto escuro sobre o dourado: o branco padrão teria pouco contraste. */
+.btn-primary { --bs-btn-color: #0a0a0f; --bs-btn-hover-color: #0a0a0f; --bs-btn-active-color: #0a0a0f; }

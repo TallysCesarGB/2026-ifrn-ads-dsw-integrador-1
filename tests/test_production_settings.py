@@ -24,7 +24,7 @@ def _load_production_settings(**extra_env):
         **os.environ,
         "DJANGO_SETTINGS_MODULE": "config.settings.production",
         "DJANGO_SECRET_KEY": "x" * 50,
-        "DJANGO_ADMIN_URL": "admin/",
+        "DJANGO_ADMIN_URL": "admcc/",
         "DATABASE_URL": "postgres://u:p@localhost:5432/db",
         **extra_env,
     }

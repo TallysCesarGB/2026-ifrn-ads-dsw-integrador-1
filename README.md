@@ -35,7 +35,7 @@ O CineClub é um **monolito Django** gerado com o [cookiecutter-django](https://
 flowchart LR
     U[Usuário<br/>navegador] -- sessão --> APP
     C[Cliente externo<br/>app ou script] -- JWT --> APP
-    A[Administrador] -- /admin/ --> APP
+    A[Administrador] -- /admcc/ --> APP
 
     subgraph APP[Aplicação Django]
         ACC[accounts<br/>contas e seguidores]
@@ -63,6 +63,7 @@ Os dados de filmes e séries não são guardados no banco: são consultados na T
 | Camada | Tecnologia |
 |---|---|
 | Linguagem e framework | Python 3.14, Django 6.0 |
+| Admin | django-jazzmin |
 | API | Django REST Framework, SimpleJWT, drf-spectacular |
 | Interface | Django Templates, CSS e JavaScript sem frameworks |
 | Banco de dados | PostgreSQL 19 |
@@ -117,7 +118,7 @@ docker compose up -d
 docker compose run --rm django python manage.py migrate
 docker compose run --rm django python manage.py loaddata fixtures/demo_data.json
 
-# 5. (opcional) Criar um superusuário para o /admin/
+# 5. (opcional) Criar um superusuário para o /admcc/
 docker compose run --rm django python manage.py createsuperuser
 ```
 
@@ -209,7 +210,7 @@ Os testes cobrem models, views e API dos quatro apps. As chamadas à TMDB são s
 | `/accounts/perfil/<username>/` | Perfil, indicações, editar perfil, seguir |
 | `/indicar/` | Nova indicação (busca na TMDB) |
 | `/filmes/<media_type>/<tmdb_id>/` | Detalhes do filme/série, avaliar, onde assistir |
-| `/admin/` | Administração Django |
+| `/admcc/` | Administração Django |
 
 ## Cadastro e login
 
@@ -218,7 +219,7 @@ Há um único fluxo de conta, no app `accounts`:
 - **Site:** `/accounts/login/` tem as abas "Entrar" (e-mail + senha) e "Criar conta" (nome, username, e-mail e senha). A sessão é do Django; o logout é um `POST` em `/accounts/logout/`. Páginas que exigem login mandam para cá com `?next=` e voltam para a página pedida depois de entrar.
 - **API:** `POST /api/v1/auth/register/` cria a conta e `POST /api/v1/auth/token/` devolve o par JWT (detalhes abaixo).
 
-Os dois lados usam as mesmas regras: mesmos campos obrigatórios, e-mail e username únicos sem diferenciar maiúsculas, o mesmo limite de tentativas, e a variável `DJANGO_ACCOUNT_ALLOW_REGISTRATION=False` fecha o cadastro nos dois. Não há verificação de e-mail, recuperação de senha por e-mail nem login social. Contas de administração são criadas com `python manage.py createsuperuser` e entram em `/admin/`.
+Os dois lados usam as mesmas regras: mesmos campos obrigatórios, e-mail e username únicos sem diferenciar maiúsculas, o mesmo limite de tentativas, e a variável `DJANGO_ACCOUNT_ALLOW_REGISTRATION=False` fecha o cadastro nos dois. Não há verificação de e-mail, recuperação de senha por e-mail nem login social. Contas de administração são criadas com `python manage.py createsuperuser` e entram em `/admcc/`.
 
 As rotas de conta que vinham do cookiecutter (`/allauth/`, `/users/`, `/api/users/` e `/api/auth-token/`) foram removidas (#105).
 
