@@ -85,9 +85,12 @@
             </button>
           </div>
           {% if is_me %}
-            <button class="edit-btn"
-                    id="editProfileBtn"
-                    type="button">{% icon "pencil" class="icon-sm" %} Editar perfil</button>
+            <div class="profile-buttons">
+              <button class="edit-btn"
+                      id="editProfileBtn"
+                      type="button">{% icon "pencil" class="icon-sm" %} Editar perfil</button>
+              <a href="{% url 'watchlist:list' %}" class="edit-btn">{% icon "bookmark" class="icon-sm" %} Salvos</a>
+            </div>
           {% else %}
             <button type="button"
                     class="follow-btn {% if is_following %}following{% endif %}"

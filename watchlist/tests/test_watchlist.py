@@ -1,4 +1,4 @@
-"""Salvar para assistir, marcar como assistido e histórico."""
+"""Salvar para assistir, marcar como assistido e ver os assistidos."""
 
 from http import HTTPStatus
 
@@ -12,7 +12,7 @@ from watchlist.models import WatchlistItem
 
 TOGGLE_URL = "/lista/movie/603/salvar/"
 LIST_URL = "/lista/"
-HISTORY_URL = "/lista/historico/"
+WATCHED_URL = "/lista/assistidos/"
 
 
 @pytest.fixture(autouse=True)
@@ -75,19 +75,19 @@ class TestToggle:
         assert client.post(TOGGLE_URL).status_code == HTTPStatus.FOUND
         assert not WatchlistItem.objects.exists()
 
-    def test_saving_again_keeps_the_history(self, auth_client, user):
+    def test_saving_again_keeps_the_watched(self, auth_client, user):
         _item(user, watched_at=timezone.now())
         assert auth_client.post(TOGGLE_URL).json() == {"saved": True}
         assert user.watchlist.pending().count() == 1
         assert user.watchlist.watched().count() == 1
-        # Tirar da lista também não mexe no histórico.
+        # Tirar da lista também não mexe nos assistidos.
         auth_client.post(TOGGLE_URL)
         assert user.watchlist.watched().count() == 1
 
 
 @pytest.mark.django_db
 class TestWatched:
-    def test_check_moves_to_history_and_back(self, auth_client, user):
+    def test_check_moves_to_watched_and_back(self, auth_client, user):
         item = _item(user)
         assert "Matrix" in auth_client.get(LIST_URL).content.decode()
 
@@ -95,11 +95,11 @@ class TestWatched:
         item.refresh_from_db()
         assert item.watched_at is not None
         assert list(auth_client.get(LIST_URL).context["page_obj"]) == []
-        assert list(auth_client.get(HISTORY_URL).context["page_obj"]) == [item]
+        assert list(auth_client.get(WATCHED_URL).context["page_obj"]) == [item]
 
         auth_client.post(reverse("watchlist:back", args=[item.id]))
         assert list(auth_client.get(LIST_URL).context["page_obj"]) == [item]
-        assert list(auth_client.get(HISTORY_URL).context["page_obj"]) == []
+        assert list(auth_client.get(WATCHED_URL).context["page_obj"]) == []
 
     def test_back_when_already_saved_again(self, auth_client, user):
         watched = _item(user, watched_at=timezone.now())
@@ -113,7 +113,7 @@ class TestWatched:
         pending = _item(other_user, "Segredo")
         watched = _item(other_user, "Visto", 604, watched_at=timezone.now())
         assert "Segredo" not in auth_client.get(LIST_URL).content.decode()
-        assert "Visto" not in auth_client.get(HISTORY_URL).content.decode()
+        assert "Visto" not in auth_client.get(WATCHED_URL).content.decode()
         for name, item in (("watched", pending), ("back", watched)):
             response = auth_client.post(reverse(f"watchlist:{name}", args=[item.id]))
             assert response.status_code == HTTPStatus.NOT_FOUND

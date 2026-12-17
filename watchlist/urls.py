@@ -8,7 +8,7 @@ app_name = "watchlist"
 
 urlpatterns = [
     path("", views.watchlist, name="list"),
-    path("historico/", views.history, name="history"),
+    path("assistidos/", views.watched, name="watched_list"),
     path(
         "<media_type:media_type>/<int:tmdb_id>/salvar/",
         views.toggle_saved,

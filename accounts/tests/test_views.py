@@ -156,6 +156,13 @@ class TestProfileView:
         assert 'id="userSearchInput"' not in html
         assert "Buscar usuários" not in html
 
+    def test_saved_button_only_on_own_profile(self, auth_client, user, other_user):
+        """A lista é privada: o botão só aparece no próprio perfil."""
+        for person, expected in ((user, True), (other_user, False)):
+            url = reverse("accounts:profile", kwargs={"username": person.username})
+            html = auth_client.get(url).content.decode()
+            assert ("Salvos</a>" in html) is expected
+
     def test_profile_shows_users_posts(self, auth_client, user, post):
         url = reverse("accounts:profile", kwargs={"username": user.username})
         response = auth_client.get(url)

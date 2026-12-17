@@ -16,13 +16,13 @@ class WatchlistQuerySet(models.QuerySet):
         return self.filter(watched_at=None)
 
     def watched(self):
-        """Histórico, do mais recente para o mais antigo."""
+        """Assistidos, do mais recente para o mais antigo."""
         return self.exclude(watched_at=None).order_by("-watched_at", "-id")
 
 
 class WatchlistItem(models.Model):
     """Filme/série que a pessoa salvou para assistir. Ao marcar como assistido,
-    `watched_at` é preenchido: o título sai da lista e entra no histórico."""
+    `watched_at` é preenchido: o título sai da lista e entra nos assistidos."""
 
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -50,7 +50,7 @@ class WatchlistItem(models.Model):
         ordering = ["-created_at", "-id"]
         constraints = [
             # Só vale para o que está por assistir: quem salva de novo um título
-            # já visto mantém o registro anterior no histórico.
+            # já visto mantém o registro anterior nos assistidos.
             models.UniqueConstraint(
                 fields=["user", "tmdb_id", "media_type"],
                 condition=Q(watched_at=None),

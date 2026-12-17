@@ -10,9 +10,9 @@
       <a href="{% url 'watchlist:list' %}"
          class="{% if active_tab == 'lista' %}active{% endif %}"
          {% if active_tab == 'lista' %}aria-current="page"{% endif %}>Para assistir</a>
-      <a href="{% url 'watchlist:history' %}"
-         class="{% if active_tab == 'historico' %}active{% endif %}"
-         {% if active_tab == 'historico' %}aria-current="page"{% endif %}>Histórico</a>
+      <a href="{% url 'watchlist:watched_list' %}"
+         class="{% if active_tab == 'assistidos' %}active{% endif %}"
+         {% if active_tab == 'assistidos' %}aria-current="page"{% endif %}>Assistidos</a>
     </nav>
     <div class="watchlist-items">
       {% for item in page_obj %}
@@ -57,9 +57,9 @@
       {% empty %}
         <div class="empty-state">
           <div class="empty-icon">{% icon "bookmark" %}</div>
-          {% if active_tab == "historico" %}
-            <h3>Nada no histórico ainda</h3>
-            <p>Os títulos que você marcar como assistidos aparecem aqui.</p>
+          {% if active_tab == "assistidos" %}
+            <h3>Nenhum título assistido ainda</h3>
+            <p>O que você marcar com o check aparece aqui.</p>
           {% else %}
             <h3>Sua lista está vazia</h3>
             <p>Toque no marcador de uma indicação para guardar o título aqui.</p>

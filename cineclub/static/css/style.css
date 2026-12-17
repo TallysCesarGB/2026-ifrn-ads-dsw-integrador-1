@@ -398,10 +398,12 @@ button.profile-stat:hover .label { color: var(--gold); }
 .follow-btn { padding: 8px 22px; border-radius: 20px; border: none; cursor: pointer; font-size: 13px; font-weight: 700; background: linear-gradient(90deg, var(--gold), var(--gold-light)); color: var(--bg); font-family: 'DM Sans', sans-serif; }
 .follow-btn.following { background: rgba(255,255,255,0.07); color: #888; }
 .edit-btn { display: inline-flex; align-items: center; gap: 6px; padding: 7px 18px; border-radius: 20px; border: 1px solid rgba(255,255,255,0.15); background: transparent; color: #888; cursor: pointer; font-size: 13px; }
+.profile-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.edit-btn:hover { color: var(--gold); border-color: var(--gold); }
 .profile-tabs { display: flex; border-bottom: 1px solid var(--border); }
-.profile-tabs a { flex: 1; min-height: 44px; display: flex; align-items: center; justify-content: center; padding: 12px 0; font-size: 13px; font-weight: 600; color: var(--muted-2); border-bottom: 2px solid transparent; }
+.profile-tabs a { flex: 1; min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 12px 0; font-size: 13px; font-weight: 600; color: var(--muted-2); border-bottom: 2px solid transparent; }
 .profile-tabs a.active { color: var(--gold); border-bottom-color: var(--gold); }
-.profile-tabs .tab-count { font-weight: 400; margin-left: 4px; }
+.profile-tabs .tab-count { font-weight: 400; }
 .post-grid-badge { position: absolute; top: 6px; right: 6px; font-size: 14px; line-height: 1; color: #fff; display: flex; filter: drop-shadow(0 1px 2px rgba(0,0,0,0.8)); }
 .post-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; padding: 12px; }
 .post-grid-item { position: relative; aspect-ratio: 2/3; cursor: pointer; overflow: hidden; border-radius: 4px; }
