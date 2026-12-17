@@ -12,6 +12,7 @@ from django.template.loader import render_to_string
 from django.views.decorators.http import require_GET
 from django.views.decorators.http import require_POST
 
+from forum.models import annotate_forum_count
 from ratings.models import Rating
 
 from .feed import feed_queryset
@@ -29,13 +30,13 @@ def _annotate_posts(qs, user):
         original_post=OuterRef("pk"),
         recommended_by=user,
     )
-    return (
+    return annotate_forum_count(
         qs.select_related("user", "user__profile")
         .with_counts()
         .annotate(
             is_liked=Exists(liked_subquery),
             is_recommended=Exists(recommended_subquery),
-        )
+        ),
     )
 
 

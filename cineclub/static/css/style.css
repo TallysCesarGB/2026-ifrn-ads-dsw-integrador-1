@@ -413,6 +413,38 @@ button.profile-stat:hover .label { color: var(--gold); }
 .user-search-stats { font-size: 11px; color: var(--muted); text-align: right; }
 .user-search-empty { color: var(--muted); font-size: 14px; text-align: center; padding: 12px 0; }
 
+/* ── Fórum do filme ───────────────────────────────────── */
+.forum-link { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 14px; border-top: 1px solid var(--border); font-size: 13px; font-weight: 600; color: var(--gold); }
+.forum-link.boxed { border: 1px solid rgba(226,185,110,0.3); border-radius: 12px; }
+.forum-link:hover { background: rgba(226,185,110,0.07); }
+.forum-link-count { margin-left: auto; font-size: 12px; font-weight: 400; color: var(--muted); }
+.forum { padding: 20px 16px 48px; }
+.forum-header { display: flex; align-items: center; gap: 14px; margin-bottom: 20px; }
+.forum-header h1 { font-size: 22px; font-weight: 900; line-height: 1.2; margin: 2px 0 4px; }
+.forum-header p { margin: 0; font-size: 12px; color: var(--muted); }
+.forum-kicker { font-size: 12px; font-weight: 600; color: var(--gold); }
+.forum-poster { display: block; width: 60px; height: 90px; object-fit: cover; border-radius: 8px; border: 2px solid var(--gold); }
+.forum-form { margin-bottom: 24px; text-align: right; }
+.forum-topic { background: rgba(255,255,255,0.025); border: 1px solid var(--border); border-radius: 16px; padding: 14px; margin-bottom: 14px; }
+.forum-message { display: flex; gap: 10px; scroll-margin-top: 70px; }
+.forum-message:target .forum-message-body { box-shadow: -2px 0 0 var(--gold); padding-left: 8px; }
+.forum-message img { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; border: 2px solid var(--gold); }
+.forum-message-body { flex: 1; min-width: 0; }
+.forum-message-head { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; font-size: 13px; }
+.forum-message-head .who { color: var(--gold); font-weight: 600; }
+.forum-message-head time { font-size: 12px; color: var(--muted); }
+.forum-message-head form { display: flex; margin-left: auto; }
+.forum-message-body p { margin: 4px 0 0; font-size: 14px; line-height: 1.55; color: #ccc; overflow-wrap: anywhere; }
+.forum-removed { margin: 0; font-size: 13px; font-style: italic; color: var(--muted); }
+.forum-replies { margin: 10px 0 0 42px; display: flex; flex-direction: column; gap: 12px; }
+.forum-reply summary { display: inline-flex; align-items: center; min-height: 32px; cursor: pointer; font-size: 13px; color: var(--muted); list-style: none; }
+.forum-reply summary::-webkit-details-marker { display: none; }
+.forum-reply summary:hover { color: var(--gold); }
+.forum-reply form { text-align: right; }
+.forum-pages { display: flex; font-size: 13px; color: var(--gold); }
+.forum-pages a { display: inline-flex; align-items: center; min-height: 44px; }
+.forum-pages .next { margin-left: auto; }
+
 /* ── Popup (<dialog>) ──────────────────────────────────── */
 .popup {
   width: min(400px, calc(100vw - 32px)); max-height: min(560px, calc(100vh - 64px)); padding: 0;

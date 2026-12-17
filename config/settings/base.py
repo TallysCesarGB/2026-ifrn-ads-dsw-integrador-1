@@ -100,6 +100,7 @@ LOCAL_APPS = [
     "posts",
     "films",
     "ratings",
+    "forum",
 ]
 # https://docs.djangoproject.com/en/dev/ref/settings/\#installed-apps
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
@@ -376,7 +377,14 @@ JAZZMIN_SETTINGS = {
         "posts.Comment",
         "ratings.Rating",
     ],
-    "order_with_respect_to": ["users", "accounts", "posts", "ratings", "auth"],
+    "order_with_respect_to": [
+        "users",
+        "accounts",
+        "posts",
+        "forum",
+        "ratings",
+        "auth",
+    ],
     "hide_apps": ["sites", "token_blacklist"],
     "icons": {
         "auth": "fas fa-shield-halved",
@@ -389,6 +397,7 @@ JAZZMIN_SETTINGS = {
         "posts.Comment": "fas fa-comment",
         "posts.Like": "fas fa-heart",
         "posts.Recommendation": "fas fa-retweet",
+        "forum.ForumMessage": "fas fa-comments",
         "ratings.Rating": "fas fa-star",
     },
     "custom_css": "css/admin.css",
