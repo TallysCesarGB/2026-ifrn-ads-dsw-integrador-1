@@ -120,6 +120,14 @@
                   color:var(--gold);
                   margin-top:6px">{% if my_score %}Sua avaliação: {{ my_score }}/10{% endif %}</div>
     </div>
+    <div style="padding:16px 20px 0;">
+      <a href="{% url 'forum:film' media_type=film.media_type tmdb_id=film.tmdb_id %}"
+         class="forum-link boxed">
+        {% icon "messages-square" %}
+        <span>Fórum {% if film.media_type == "tv" %}da série{% else %}do filme{% endif %}</span>
+        <span class="forum-link-count">Aberto a todos</span>
+      </a>
+    </div>
     <div class="tabs-row">
       <button type="button" class="tab-btn active" data-tab="info">Sinopse</button>
       <button type="button" class="tab-btn" data-tab="cast">Elenco</button>

@@ -20,6 +20,7 @@ Projeto Integrador I do curso de **Análise e Desenvolvimento de Sistemas** do *
 
 - Cadastro e login por e-mail e senha; perfil com foto, bio e contadores.
 - Seguir e deixar de seguir usuários; busca de usuários; lista de seguidores e seguindo em popup no perfil.
+- Fórum por filme/série, aberto a todos os usuários (não só a quem se segue), com respostas.
 - Indicar filmes e séries (busca na TMDB) com comentário; título e pôster são confirmados no servidor pela TMDB.
 - Feed das pessoas seguidas, com curtidas, comentários e recomendações: o post que alguém que você segue recomenda aparece no seu feed com "@fulano recomendou".
 - Página do título com sinopse, elenco, trailer e onde assistir no Brasil.
@@ -53,6 +54,7 @@ flowchart LR
 | `accounts` | Perfil (`Profile`), seguir (`Follow`), login, cadastro e API de usuários | `Profile`, `Follow` |
 | `posts` | Indicações, curtidas, comentários, recomendações, feed | `Post`, `Like`, `Comment`, `Recommendation` |
 | `films` | Camada de serviço da TMDB (busca, detalhes, trailer, streaming, rankings) com cache | nenhuma |
+| `forum` | Fórum de cada filme/série, com respostas | `ForumMessage` |
 | `ratings` | Notas dos usuários por título | `Rating` |
 | `cineclub.users` | Modelo de usuário do template (`users.User`) | `User` |
 
@@ -210,6 +212,7 @@ Os testes cobrem models, views e API dos quatro apps. As chamadas à TMDB são s
 | `/accounts/perfil/<username>/` | Perfil, indicações, editar perfil, seguir |
 | `/indicar/` | Nova indicação (busca na TMDB) |
 | `/filmes/<media_type>/<tmdb_id>/` | Detalhes do filme/série, avaliar, onde assistir |
+| `/filmes/<media_type>/<tmdb_id>/forum/` | Fórum do filme/série |
 | `/admcc/` | Administração Django |
 
 ## Cadastro e login

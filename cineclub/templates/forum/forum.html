@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+
+{% load icons %}
+
+{% block title %}Fórum: {{ film.title }} — CineClub{% endblock %}
+{% block content %}
+  {% url 'films:detail' media_type=media_type tmdb_id=tmdb_id as film_url %}
+  <div class="container-medium forum">
+    <div class="forum-header">
+      <a href="{{ film_url }}" class="back-btn" aria-label="Voltar ao filme">{% icon "arrow-left" %}</a>
+      {% if film.poster_url %}
+        <a href="{{ film_url }}">
+          <img src="{{ film.poster_url }}" alt="" class="forum-poster" />
+        </a>
+      {% endif %}
+      <div>
+        <div class="forum-kicker">{% icon "messages-square" class="icon-sm" %} Fórum</div>
+        <h1 class="serif">{{ film.title }}</h1>
+        <p>{{ total }} mensage{{ total|pluralize:"m,ns" }} · aberto a todo o CineClub</p>
+      </div>
+    </div>
+    <form method="post" class="forum-form" action="{{ request.path }}">
+      {% csrf_token %}
+      <div class="field">{{ form.content }}</div>
+      <button type="submit" class="btn-gold">Publicar</button>
+    </form>
+    {% for topic in page_obj %}
+      <article class="forum-topic">
+        {% include "forum/_message.html" with message=topic %}
+        <div class="forum-replies">
+          {% for reply in topic.replies.all %}
+            {% include "forum/_message.html" with message=reply %}
+          {% endfor %}
+          {% if not topic.is_removed %}
+            <details class="forum-reply">
+              <summary>Responder</summary>
+              <form method="post" action="{{ request.path }}?page={{ page_obj.number }}">
+                {% csrf_token %}
+                <input type="hidden" name="parent" value="{{ topic.id }}" />
+                <div class="field">
+                  <textarea name="content"
+                            rows="2"
+                            maxlength="{{ form.fields.content.max_length }}"
+                            required
+                            aria-label="Resposta para @{{ topic.user.username }}"
+                            placeholder="Responder a @{{ topic.user.username }}…"></textarea>
+                </div>
+                <button type="submit" class="btn-gold">Responder</button>
+              </form>
+            </details>
+          {% endif %}
+        </div>
+      </article>
+    {% empty %}
+      <div class="empty-state">
+        <div class="empty-icon">{% icon "messages-square" %}</div>
+        <h3>Ninguém comentou ainda</h3>
+        <p>Comece a conversa sobre este título.</p>
+      </div>
+    {% endfor %}
+    {% if page_obj.has_other_pages %}
+      <nav class="forum-pages" aria-label="Páginas do fórum">
+        {% if page_obj.has_previous %}
+          <a href="?page={{ page_obj.previous_page_number }}">{% icon "chevron-left" %} Mais recentes</a>
+        {% endif %}
+        {% if page_obj.has_next %}
+          <a href="?page={{ page_obj.next_page_number }}" class="next">Mais antigas {% icon "chevron-right" %}</a>
+        {% endif %}
+      </nav>
+    {% endif %}
+  </div>
+{% endblock %}
