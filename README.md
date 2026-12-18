@@ -1,291 +1,293 @@
 # 🎬 CineClub
 
-Rede social para cinéfilos: indique filmes e séries, siga outras pessoas, curta, comente e avalie títulos, com dados do catálogo vindos da [TMDB](https://www.themoviedb.org/).
+**English** | [Português](README.pt-BR.md)
+
+A social network for movie lovers: recommend movies and TV shows, follow other people, like, comment on and rate titles, with catalog data from [TMDB](https://www.themoviedb.org/).
 
 [![CI](https://github.com/TallysCesarGB/2026-ifrn-ads-dsw-integrador-1/actions/workflows/ci.yml/badge.svg)](https://github.com/TallysCesarGB/2026-ifrn-ads-dsw-integrador-1/actions)
 [![Built with Cookiecutter Django](https://img.shields.io/badge/built%20with-Cookiecutter%20Django-ff69b4.svg?logo=cookiecutter)](https://github.com/cookiecutter/cookiecutter-django/)
 [![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
 
-Projeto Integrador I do curso de **Análise e Desenvolvimento de Sistemas** do **IFRN — Campus Pau dos Ferros**.
+Capstone Project I (Projeto Integrador I) of the **Systems Analysis and Development** program at **IFRN — Pau dos Ferros Campus**.
 
 <p align="center">
-  <img src="docs/images/demo.gif" alt="Navegação pelo CineClub: feed, curtir, salvar, fórum do filme, lista e busca de pessoas" width="800">
+  <img src="docs/images/demo.gif" alt="Browsing CineClub: feed, like, save, movie forum, watchlist and people search" width="800">
 </p>
 
-## Telas
+## Screenshots
 
-| Feed | Página do título |
+| Feed | Title page |
 |---|---|
-| ![Feed com os top 10 e as indicações de quem você segue](docs/images/feed.png) | ![Página do filme com nota da comunidade, trailer e onde assistir](docs/images/filme.png) |
-| **Fórum do filme** | **Minha lista** |
-| ![Fórum de um filme com mensagens e respostas](docs/images/forum.png) | ![Lista de títulos salvos para assistir](docs/images/lista.png) |
-| **Perfil** | **Top 10 em stories** |
-| ![Perfil com indicações, seguidores e botão de salvos](docs/images/perfil.png) | ![Ranking de filmes em formato de stories](docs/images/stories.png) |
+| ![Feed with the top 10 and recommendations from people you follow](docs/images/feed.png) | ![Movie page with community score, trailer and where to watch](docs/images/filme.png) |
+| **Movie forum** | **My list** |
+| ![Movie forum with messages and replies](docs/images/forum.png) | ![List of titles saved to watch](docs/images/lista.png) |
+| **Profile** | **Top 10 as stories** |
+| ![Profile with recommendations, followers and saved button](docs/images/perfil.png) | ![Movie ranking in stories format](docs/images/stories.png) |
 
-No celular:
+On mobile:
 
 <p align="center">
-  <img src="docs/images/celular-feed.png" alt="Feed no celular" width="240">
-  <img src="docs/images/celular-filme.png" alt="Página do filme no celular" width="240">
-  <img src="docs/images/celular-lista.png" alt="Minha lista no celular" width="240">
+  <img src="docs/images/celular-feed.png" alt="Feed on mobile" width="240">
+  <img src="docs/images/celular-filme.png" alt="Movie page on mobile" width="240">
+  <img src="docs/images/celular-lista.png" alt="My list on mobile" width="240">
 </p>
 
-As imagens usam os dados de demonstração do projeto.
+The screenshots use the project's demo data. The interface itself is in Brazilian Portuguese.
 
-## Autor
+## Author
 
 Tallys Cesar Gurgel Batista
 
-## Funcionalidades
+## Features
 
-- Cadastro e login por e-mail e senha; perfil com foto, bio e contadores.
-- Seguir e deixar de seguir usuários; busca de pessoas na barra do topo, em todas as páginas; lista de seguidores e seguindo em popup no perfil.
-- Salvar títulos para assistir em "Minha lista", marcar como assistido e ver os assistidos (só você vê a sua).
-- Fórum por filme/série, aberto a todos os usuários (não só a quem se segue), com respostas.
-- Indicar filmes e séries (busca na TMDB) com comentário; título e pôster são confirmados no servidor pela TMDB.
-- Feed das pessoas seguidas, com curtidas, comentários e recomendações: o post que alguém que você segue recomenda aparece no seu feed com "@fulano recomendou".
-- Página do título com sinopse, elenco, trailer e onde assistir no Brasil.
-- Notas de 0 a 10 e média da comunidade.
-- Rankings em formato de *stories*: em alta no Brasil e no mundo, lançamentos, mais indicados e mais bem avaliados no CineClub.
-- API REST com JWT e documentação OpenAPI (Swagger e Redoc).
+- Sign up and log in with email and password; profile with photo, bio and counters.
+- Follow and unfollow users; people search in the top bar on every page; followers and following lists in a popup on the profile.
+- Save titles to watch in "My list", mark them as watched and see the watched ones (only you see yours).
+- Forum for each movie/show, open to every user (not only the people you follow), with replies.
+- Recommend movies and shows (TMDB search) with a comment; title and poster are confirmed on the server through TMDB.
+- Feed from the people you follow, with likes, comments and reshares: a post that someone you follow reshares shows up in your feed with "@someone recommended".
+- Title page with synopsis, cast, trailer and where to watch in Brazil.
+- Ratings from 0 to 10 and a community average.
+- Rankings in *stories* format: trending in Brazil and worldwide, upcoming releases, most recommended and best rated on CineClub.
+- REST API with JWT and OpenAPI documentation (Swagger and Redoc).
 
-## Arquitetura
+## Architecture
 
-O CineClub é um **monolito Django** gerado com o [cookiecutter-django](https://github.com/cookiecutter/cookiecutter-django). Uma única aplicação atende o site (Django Templates + JavaScript sem frameworks, autenticado por sessão) e a API REST (Django REST Framework, autenticada por JWT).
+CineClub is a **Django monolith** generated with [cookiecutter-django](https://github.com/cookiecutter/cookiecutter-django). A single application serves the website (Django Templates + framework-free JavaScript, session authentication) and the REST API (Django REST Framework, JWT authentication).
 
 ```mermaid
 flowchart LR
-    U[Usuário<br/>navegador] -- sessão --> APP
-    C[Cliente externo<br/>app ou script] -- JWT --> APP
-    A[Administrador] -- /admcc/ --> APP
+    U[User<br/>browser] -- session --> APP
+    C[External client<br/>app or script] -- JWT --> APP
+    A[Administrator] -- /admcc/ --> APP
 
-    subgraph APP[Aplicação Django]
-        ACC[accounts<br/>contas e seguidores]
-        POS[posts<br/>indicações e feed]
-        RAT[ratings<br/>notas e médias]
-        FIL[films<br/>catálogo TMDB]
-        FOR[forum<br/>discussão por título]
-        WAT[watchlist<br/>salvos e assistidos]
+    subgraph APP[Django application]
+        ACC[accounts<br/>accounts and followers]
+        POS[posts<br/>recommendations and feed]
+        RAT[ratings<br/>scores and averages]
+        FIL[films<br/>TMDB catalog]
+        FOR[forum<br/>discussion per title]
+        WAT[watchlist<br/>saved and watched]
     end
 
     APP -- ORM --> DB[(PostgreSQL 19)]
-    FIL -- HTTP + cache --> TMDB[API da TMDB]
+    FIL -- HTTP + cache --> TMDB[TMDB API]
 ```
 
-| App | Responsabilidade | Tabelas |
+| App | Responsibility | Models |
 |---|---|---|
-| `accounts` | Perfil (`Profile`), seguir (`Follow`), login, cadastro e API de usuários | `Profile`, `Follow` |
-| `posts` | Indicações, curtidas, comentários, recomendações, feed | `Post`, `Like`, `Comment`, `Recommendation` |
-| `films` | Camada de serviço da TMDB (busca, detalhes, trailer, streaming, rankings) com cache | nenhuma |
-| `forum` | Fórum de cada filme/série, com respostas | `ForumMessage` |
-| `watchlist` | Lista para assistir e assistidos | `WatchlistItem` |
-| `ratings` | Notas dos usuários por título | `Rating` |
-| `cineclub.users` | Modelo de usuário do template (`users.User`) | `User` |
+| `accounts` | Profile (`Profile`), following (`Follow`), login, sign-up and users API | `Profile`, `Follow` |
+| `posts` | Recommendations, likes, comments, reshares, feed | `Post`, `Like`, `Comment`, `Recommendation` |
+| `films` | TMDB service layer (search, details, trailer, streaming, rankings) with caching | none |
+| `forum` | Forum for each movie/show, with replies | `ForumMessage` |
+| `watchlist` | Watch list and watched titles | `WatchlistItem` |
+| `ratings` | User scores per title | `Rating` |
+| `cineclub.users` | The template's user model (`users.User`) | `User` |
 
-Os dados de filmes e séries não são guardados no banco: são consultados na TMDB e mantidos em cache.
+Movie and show data is not stored in the database: it is fetched from TMDB and cached.
 
 ## Stack
 
-| Camada | Tecnologia |
+| Layer | Technology |
 |---|---|
-| Linguagem e framework | Python 3.14, Django 6.1 |
+| Language and framework | Python 3.14, Django 6.1 |
 | Admin | django-jazzmin |
 | API | Django REST Framework, SimpleJWT, drf-spectacular |
-| Interface | Django Templates, CSS e JavaScript sem frameworks |
-| Banco de dados | PostgreSQL 19 |
-| Ambiente | Docker Compose, uv, WhiteNoise, Gunicorn (produção) |
-| Qualidade | pytest, pytest-django, pytest-mock, pre-commit (ruff, djLint), GitHub Actions |
-| Dados externos | API v3 da TMDB |
+| Interface | Django Templates, framework-free CSS and JavaScript |
+| Database | PostgreSQL 19 |
+| Environment | Docker Compose, uv, WhiteNoise, Gunicorn (production) |
+| Quality | pytest, pytest-django, pytest-mock, pre-commit (ruff, djLint), GitHub Actions |
+| External data | TMDB API v3 |
 
-## Estrutura do repositório
+## Repository layout
 
 ```text
 .
-├── config/                  # settings (base, local, production, test) e urls.py
+├── config/                  # settings (base, local, production, test) and urls.py
 ├── cineclub/
-│   ├── users/               # modelo de usuário do template
-│   ├── templates/           # templates do site
-│   └── static/              # css/, js/, fontes e imagens
-├── accounts/                # contas, perfis e seguidores
-├── posts/                   # indicações e feed (+ comando seed_demo_data)
-├── films/                   # integração com a TMDB
-├── ratings/                 # avaliações
-├── forum/                   # fórum de cada filme/série
-├── watchlist/               # salvos para assistir e assistidos
-├── docs/                    # documentação Sphinx e imagens deste README
-├── fixtures/demo_data.json  # dados de demonstração
-├── compose/                 # Dockerfiles de desenvolvimento e produção
-├── .envs/                   # variáveis de ambiente por ambiente
+│   ├── users/               # the template's user model
+│   ├── templates/           # site templates
+│   └── static/              # css/, js/, fonts and images
+├── accounts/                # accounts, profiles and followers
+├── posts/                   # recommendations and feed (+ seed_demo_data command)
+├── films/                   # TMDB integration
+├── ratings/                 # ratings
+├── forum/                   # forum for each movie/show
+├── watchlist/               # saved to watch and watched
+├── docs/                    # Sphinx documentation and the images in this README
+├── fixtures/demo_data.json  # demo data
+├── compose/                 # development and production Dockerfiles
+├── .envs/                   # environment variables per environment
 ├── docker-compose.local.yml
 ├── docker-compose.production.yml
-├── Makefile / justfile      # atalhos de comandos
-├── pyproject.toml / uv.lock # dependências
-├── conftest.py              # fixtures de teste compartilhadas
+├── Makefile / justfile      # command shortcuts
+├── pyproject.toml / uv.lock # dependencies
+├── conftest.py              # shared test fixtures
 └── manage.py
 ```
 
-## Rodando localmente com Docker
+## Running locally with Docker
 
-Pré-requisitos: Git, [Docker Desktop](https://docs.docker.com/get-docker/), [pre-commit](https://pre-commit.com/) e, opcionalmente, [just](https://just.systems/).
+Requirements: Git, [Docker Desktop](https://docs.docker.com/get-docker/), [pre-commit](https://pre-commit.com/) and, optionally, [just](https://just.systems/).
 
-Com a chave da TMDB configurada (passo 2), `make local` faz os passos 3 e 4 de uma vez. O passo a passo completo:
+Once the TMDB key is set up (step 2), `make local` runs steps 3 and 4 in one go. The full walkthrough:
 
 ```bash
-# 1. Clonar e instalar os hooks de formatação
+# 1. Clone and install the formatting hooks
 git clone https://github.com/TallysCesarGB/2026-ifrn-ads-dsw-integrador-1.git cineclub
 cd cineclub
 pre-commit install
 
-# 2. Configurar a chave da TMDB (gratuita em https://www.themoviedb.org/settings/api)
+# 2. Set up the TMDB key (free at https://www.themoviedb.org/settings/api)
 cp .envs/.local/.tmdb.example .envs/.local/.tmdb
-# edite .envs/.local/.tmdb e preencha TMDB_READ_ACCESS_TOKEN (ou, como alternativa, TMDB_API_KEY)
+# edit .envs/.local/.tmdb and fill in TMDB_READ_ACCESS_TOKEN (or, alternatively, TMDB_API_KEY)
 
-# 3. Buildar e subir Django + PostgreSQL
+# 3. Build and start Django + PostgreSQL
 export COMPOSE_FILE=docker-compose.local.yml
 docker compose build
 docker compose up -d
 
-# 4. Criar as tabelas e carregar os dados de demonstração
+# 4. Create the tables and load the demo data
 docker compose run --rm django python manage.py migrate
 docker compose run --rm django python manage.py loaddata fixtures/demo_data.json
 
-# 5. (opcional) Criar um superusuário para o /admcc/
+# 5. (optional) Create a superuser for /admcc/
 docker compose run --rm django python manage.py createsuperuser
 ```
 
-Acesse **http://localhost:8000**. Usuário de demonstração: **demo@cineclub.com** / **cineclub123** (os demais usuários da fixture usam a senha `senha123456`).
+Open **http://localhost:8000**. Demo user: **demo@cineclub.com** / **cineclub123** (the other users in the fixture use the password `senha123456`).
 
-> ⚠️ A chave da TMDB fica só em `.envs/.local/.tmdb`, que está no `.gitignore`. Nunca a coloque em `.envs/.local/.django`, que é versionado.
+> ⚠️ The TMDB key lives only in `.envs/.local/.tmdb`, which is in `.gitignore`. Never put it in `.envs/.local/.django`, which is version-controlled.
 
-> Se alternar entre branches, mantenha uma cópia local de `.envs/.local/.tmdb` fora do repositório enquanto alguma branch ainda versionar esse caminho. O Git pode remover ou substituir o arquivo ao trocar de branch; depois, restaure a cópia em `.envs/.local/.tmdb`.
+> If you switch between branches, keep a local copy of `.envs/.local/.tmdb` outside the repository while any branch still tracks that path. Git may remove or replace the file when switching branches; afterwards, restore the copy to `.envs/.local/.tmdb`.
 
-### Problemas comuns
+### Troubleshooting
 
-**Django tenta conectar em `localhost:5432`.** O `config/settings/base.py` usa `DATABASE_URL` sempre que essa variável existe, e ela tem prioridade sobre `POSTGRES_HOST=postgres`. Não defina `DATABASE_URL` em nenhum arquivo de `.envs/.local/`. O `docker-compose.local.yml` já força `DATABASE_URL` vazia no container django para evitar isso.
+**Django tries to connect to `localhost:5432`.** `config/settings/base.py` uses `DATABASE_URL` whenever that variable exists, and it takes precedence over `POSTGRES_HOST=postgres`. Do not set `DATABASE_URL` in any file under `.envs/.local/`. `docker-compose.local.yml` already forces an empty `DATABASE_URL` in the django container to prevent this.
 
-**Postgres não sobe: "in 18+, these Docker images are configured to store database data in a format..."** O volume foi criado com uma versão maior anterior do PostgreSQL (16 ou 18) e a imagem agora é a 19. Uma versão maior não abre os dados de outra: é preciso fazer um dump com a versão antiga e restaurar na nova. O log da 19 mostra onde estão os dados antigos:
+**Postgres does not start: "in 18+, these Docker images are configured to store database data in a format..."** The volume was created with an earlier major version of PostgreSQL (16 or 18) and the image is now 19. A major version cannot open another one's data: you need to dump with the old version and restore into the new one. The 19 log shows where the old data is:
 
-- `there appears to be PostgreSQL data in: /var/lib/postgresql/18/docker`: o volume é da **18**;
-- sem essa linha (dados direto em `/var/lib/postgresql`): o volume é da **16**.
+- `there appears to be PostgreSQL data in: /var/lib/postgresql/18/docker`: the volume is from **18**;
+- without that line (data directly in `/var/lib/postgresql`): the volume is from **16**.
 
-Para migrar mantendo os dados:
+To migrate while keeping the data:
 
 ```bash
 export COMPOSE_FILE=docker-compose.local.yml
 VOLUME=cineclub_cineclub_local_postgres_data
 docker compose down
-# 1. Dump com um Postgres temporário da versão antiga sobre o volume antigo
-#    Volume da 18:
+# 1. Dump with a temporary Postgres of the old version over the old volume
+#    Volume from 18:
 docker run -d --name pg_dump_antigo --env-file .envs/.local/.postgres \
   -v $VOLUME:/var/lib/postgresql postgres:18
-#    Volume da 16 (use este no lugar do comando acima):
+#    Volume from 16 (use this one instead of the command above):
 # docker run -d --name pg_dump_antigo --env-file .envs/.local/.postgres \
 #   -e PGDATA=/var/lib/postgresql -v $VOLUME:/var/lib/postgresql postgres:16
-docker exec pg_dump_antigo pg_isready   # repita até responder "accepting connections"
+docker exec pg_dump_antigo pg_isready   # repeat until it answers "accepting connections"
 docker exec pg_dump_antigo pg_dumpall -U <POSTGRES_USER> > backup_pg.sql
 docker rm -f pg_dump_antigo
-# 2. Recriar só o volume do banco (apaga os dados antigos; confira o backup antes)
+# 2. Recreate only the database volume (deletes the old data; check the backup first)
 docker volume rm $VOLUME
 docker compose up -d postgres
-# 3. Restaurar antes de subir o Django (erros de "already exists" são esperados)
+# 3. Restore before starting Django ("already exists" errors are expected)
 docker compose exec -T postgres psql -U <POSTGRES_USER> -d postgres < backup_pg.sql
 docker compose up -d
 ```
 
-Se não precisar dos dados, basta `docker compose down -v`, depois `up -d` e o `migrate`.
+If you don't need the data, just run `docker compose down -v`, then `up -d` and `migrate`.
 
-Em produção, o procedimento é o mesmo, com `COMPOSE_FILE=docker-compose.production.yml`, `.envs/.production/.postgres` e o volume `cineclub_production_postgres_data` (confira o nome com `docker volume ls`). Faça antes um backup com `docker compose exec postgres backup`.
+In production the procedure is the same, with `COMPOSE_FILE=docker-compose.production.yml`, `.envs/.production/.postgres` and the `cineclub_production_postgres_data` volume (check the name with `docker volume ls`). Take a backup first with `docker compose exec postgres backup`.
 
-O Dependabot não propõe mais saltos de versão maior do Postgres (veja `.github/dependabot.yml`). Para atualizar, mude a versão em `compose/production/postgres/Dockerfile` à mão e siga os passos acima.
+Dependabot no longer proposes major Postgres version bumps (see `.github/dependabot.yml`). To upgrade, change the version in `compose/production/postgres/Dockerfile` by hand and follow the steps above.
 
-### Atalhos com `make`
+### `make` shortcuts
 
-O `make` já vem no macOS e no Linux, sem instalar nada. Na raiz do projeto:
+`make` ships with macOS and Linux, nothing to install. From the project root:
 
 ```bash
-make local              # checa Docker e TMDB, builda, sobe, migra e carrega a demo se o banco estiver vazio
-make                    # lista todos os comandos
-make logs s=django      # logs de um serviço
-make down               # derruba os containers (mantém o banco)
-make test a="films -x"  # testes com argumentos do pytest
+make local              # checks Docker and TMDB, builds, starts, migrates and loads the demo if the database is empty
+make                    # lists every command
+make logs s=django      # logs for one service
+make down               # stops the containers (keeps the database)
+make test a="films -x"  # tests with pytest arguments
 make manage a=createsuperuser
 ```
 
-### Atalhos com `just`
+### `just` shortcuts
 
 ```bash
-just build              # builda as imagens
-just up                 # sobe os containers em segundo plano
-just down               # derruba os containers
-just logs               # logs em tempo real
-just manage <comando>   # qualquer comando do manage.py (ex.: just manage migrate)
-just pytest             # roda os testes
+just build              # builds the images
+just up                 # starts the containers in the background
+just down               # stops the containers
+just logs               # live logs
+just manage <command>   # any manage.py command (e.g. just manage migrate)
+just pytest             # runs the tests
 ```
 
-## Testes
+## Tests
 
 ```bash
 just pytest
-# ou
+# or
 docker compose run --rm django pytest
 ```
 
-Os testes cobrem models, views e API de todos os apps. As chamadas à TMDB são simuladas com `pytest-mock`, então a suíte roda sem internet e sem chave da TMDB.
+The tests cover models, views and the API of every app. TMDB calls are mocked with `pytest-mock`, so the suite runs without internet access and without a TMDB key.
 
-## Rotas do site
+## Site routes
 
-| Rota | Descrição |
+| Route | Description |
 |---|---|
-| `/` | Feed com os top 10 em stories e as indicações |
-| `/accounts/login/` | Login e criação de conta |
-| `/accounts/perfil/<username>/` | Perfil, indicações, editar perfil, seguir |
-| `/indicar/` | Nova indicação (busca na TMDB) |
-| `/filmes/<media_type>/<tmdb_id>/` | Detalhes do filme/série, avaliar, onde assistir |
-| `/filmes/<media_type>/<tmdb_id>/forum/` | Fórum do filme/série |
-| `/lista/` e `/lista/assistidos/` | Títulos para assistir e já assistidos |
-| `/admcc/` | Administração Django |
+| `/` | Feed with the top 10 as stories and the recommendations |
+| `/accounts/login/` | Log in and sign up |
+| `/accounts/perfil/<username>/` | Profile, recommendations, edit profile, follow |
+| `/indicar/` | New recommendation (TMDB search) |
+| `/filmes/<media_type>/<tmdb_id>/` | Movie/show details, rating, where to watch |
+| `/filmes/<media_type>/<tmdb_id>/forum/` | Movie/show forum |
+| `/lista/` and `/lista/assistidos/` | Titles to watch and already watched |
+| `/admcc/` | Django admin |
 
-## Cadastro e login
+## Sign-up and login
 
-Há um único fluxo de conta, no app `accounts`:
+There is a single account flow, in the `accounts` app:
 
-- **Site:** `/accounts/login/` tem as abas "Entrar" (e-mail + senha) e "Criar conta" (nome, username, e-mail e senha). A sessão é do Django; o logout é um `POST` em `/accounts/logout/`. Páginas que exigem login mandam para cá com `?next=` e voltam para a página pedida depois de entrar.
-- **API:** `POST /api/v1/auth/register/` cria a conta e `POST /api/v1/auth/token/` devolve o par JWT (detalhes abaixo).
+- **Site:** `/accounts/login/` has the "Entrar" (email + password) and "Criar conta" (name, username, email and password) tabs. The session is Django's; logout is a `POST` to `/accounts/logout/`. Pages that require login redirect here with `?next=` and return to the requested page after logging in.
+- **API:** `POST /api/v1/auth/register/` creates the account and `POST /api/v1/auth/token/` returns the JWT pair (details below).
 
-Os dois lados usam as mesmas regras: mesmos campos obrigatórios, e-mail e username únicos sem diferenciar maiúsculas, o mesmo limite de tentativas, e a variável `DJANGO_ACCOUNT_ALLOW_REGISTRATION=False` fecha o cadastro nos dois. Não há verificação de e-mail, recuperação de senha por e-mail nem login social. Contas de administração são criadas com `python manage.py createsuperuser` e entram em `/admcc/`.
+Both sides follow the same rules: same required fields, email and username unique regardless of case, the same rate limit, and the `DJANGO_ACCOUNT_ALLOW_REGISTRATION=False` variable closes sign-up on both. There is no email verification, no password recovery by email and no social login. Admin accounts are created with `python manage.py createsuperuser` and log in at `/admcc/`.
 
-As rotas de conta que vinham do cookiecutter (`/allauth/`, `/users/`, `/api/users/` e `/api/auth-token/`) foram removidas (#105).
+The account routes that came with cookiecutter (`/allauth/`, `/users/`, `/api/users/` and `/api/auth-token/`) were removed (#105).
 
-## API REST
+## REST API
 
-Autenticação por JWT: faça login em `/api/v1/auth/token/` e envie `Authorization: Bearer <access>` nas demais chamadas.
+JWT authentication: log in at `/api/v1/auth/token/` and send `Authorization: Bearer <access>` on the other calls.
 
-Login e cadastro têm limite de tentativas por IP (`429 Too Many Requests`): 10 logins por minuto, 10 cadastros por hora e bloqueio de 15 minutos depois de 5 senhas erradas para o mesmo e-mail. O login do site segue as mesmas regras. Os valores mudam pelas variáveis `DJANGO_THROTTLE_LOGIN`, `DJANGO_THROTTLE_REGISTER`, `DJANGO_LOGIN_FAILURE_LIMIT` e `DJANGO_LOGIN_FAILURE_WINDOW`.
+Login and sign-up are rate-limited per IP (`429 Too Many Requests`): 10 logins per minute, 10 sign-ups per hour, and a 15-minute lockout after 5 wrong passwords for the same email. Site login follows the same rules. The values can be changed through the `DJANGO_THROTTLE_LOGIN`, `DJANGO_THROTTLE_REGISTER`, `DJANGO_LOGIN_FAILURE_LIMIT` and `DJANGO_LOGIN_FAILURE_WINDOW` variables.
 
-| Rota | Descrição |
+| Route | Description |
 |---|---|
-| `POST /api/v1/auth/register/` | Criar conta |
-| `POST /api/v1/auth/token/` | Login (e-mail + senha) → par de tokens JWT |
-| `POST /api/v1/auth/token/refresh/` | Renovar o token de acesso (o refresh antigo é invalidado) |
-| `POST /api/v1/auth/logout/` | Logout: invalida o refresh token enviado em `{"refresh": ...}` |
-| `GET /api/v1/auth/me/` | Dados do usuário autenticado (inclui o e-mail) |
-| `GET /api/v1/users/search/?q=` | Buscar usuários (sem e-mail) |
-| `GET /api/v1/users/<username>/` | Perfil público (sem e-mail) |
-| `POST/DELETE /api/v1/users/id/<id>/follow/` | Seguir / deixar de seguir |
-| `GET/POST /api/v1/posts/` | Linha do tempo pública / criar indicação (`tmdb_id`, `media_type` e `comment` de até 1000 caracteres; título e pôster vêm da TMDB) |
-| `GET /api/v1/feed/` | Feed do usuário autenticado (posts de quem segue e os que essas pessoas recomendaram, com `recommended_by`) |
-| `POST /api/v1/posts/<id>/like/` | Curtir / descurtir |
-| `POST /api/v1/posts/<id>/recommend/` | Recomendar / desfazer (toggle; o próprio post responde 400) |
-| `GET/POST /api/v1/posts/<id>/comments/` | Comentários |
-| `GET /api/v1/films/search/?q=&type=` | Buscar filme/série na TMDB |
-| `GET /api/v1/films/<media_type>/<id>/` | Detalhes do título |
-| `GET /api/v1/films/rankings/<categoria>/` | Rankings (`movies`, `series`, `world`, `upcoming`, `app`, `rated`) |
-| `GET /api/v1/streaming/<media_type>/<id>/` | Onde assistir |
-| `POST /api/v1/ratings/` | Avaliar |
-| `GET /api/v1/ratings/<id>/` | Nota média |
-| `GET /api/v1/ratings/<id>/me/` | Minha nota |
+| `POST /api/v1/auth/register/` | Create an account |
+| `POST /api/v1/auth/token/` | Log in (email + password) → JWT token pair |
+| `POST /api/v1/auth/token/refresh/` | Refresh the access token (the old refresh token is invalidated) |
+| `POST /api/v1/auth/logout/` | Log out: invalidates the refresh token sent in `{"refresh": ...}` |
+| `GET /api/v1/auth/me/` | Authenticated user's data (includes the email) |
+| `GET /api/v1/users/search/?q=` | Search users (no email) |
+| `GET /api/v1/users/<username>/` | Public profile (no email) |
+| `POST/DELETE /api/v1/users/id/<id>/follow/` | Follow / unfollow |
+| `GET/POST /api/v1/posts/` | Public timeline / create a recommendation (`tmdb_id`, `media_type` and a `comment` of up to 1000 characters; title and poster come from TMDB) |
+| `GET /api/v1/feed/` | Authenticated user's feed (posts from people they follow and the ones those people reshared, with `recommended_by`) |
+| `POST /api/v1/posts/<id>/like/` | Like / unlike |
+| `POST /api/v1/posts/<id>/recommend/` | Reshare / undo (toggle; your own post returns 400) |
+| `GET/POST /api/v1/posts/<id>/comments/` | Comments |
+| `GET /api/v1/films/search/?q=&type=` | Search movies/shows on TMDB |
+| `GET /api/v1/films/<media_type>/<id>/` | Title details |
+| `GET /api/v1/films/rankings/<category>/` | Rankings (`movies`, `series`, `world`, `upcoming`, `app`, `rated`) |
+| `GET /api/v1/streaming/<media_type>/<id>/` | Where to watch |
+| `POST /api/v1/ratings/` | Rate |
+| `GET /api/v1/ratings/<id>/` | Average score |
+| `GET /api/v1/ratings/<id>/me/` | My score |
 
-Documentação interativa: **Swagger** em `/api/docs/` e **Redoc** em `/api/redoc/`.
+Interactive documentation: **Swagger** at `/api/docs/` and **Redoc** at `/api/redoc/`.
 
 ```bash
 curl -X POST http://localhost:8000/api/v1/auth/token/ \
@@ -293,17 +295,17 @@ curl -X POST http://localhost:8000/api/v1/auth/token/ \
   -d '{"email": "demo@cineclub.com", "password": "cineclub123"}'
 ```
 
-## Fluxo de trabalho (Git)
+## Git workflow
 
-- `main`: versão estável, apresentada à banca.
-- `develop`: integração; toda branch nova sai daqui.
-- `feature/<nome>`, `fix/<nome>`, `docs/<nome>`, `chore/<nome>`: uma por tarefa, mesclada na `develop` por Pull Request depois do CI verde.
-- O CI (GitHub Actions) roda o pre-commit e os testes em todo PR e push para `develop` e `main`.
+- `main`: stable version, presented to the evaluation panel.
+- `develop`: integration; every new branch starts here.
+- `feature/<name>`, `fix/<name>`, `docs/<name>`, `chore/<name>`: one per task, merged into `develop` through a Pull Request after CI passes.
+- CI (GitHub Actions) runs pre-commit and the tests on every PR and push to `develop` and `main`.
 
-## Deploy
+## Deployment
 
-Planejado para a **AWS**, em uma instância EC2 com `docker-compose.production.yml` (Django com Gunicorn, PostgreSQL e Traefik com HTTPS, gerados pelo template). Antes de publicar, preencha `.envs/.production/` (nunca versionado) com uma `DJANGO_SECRET_KEY` nova, o domínio em `DJANGO_ALLOWED_HOSTS` e o `TMDB_READ_ACCESS_TOKEN` (read access token v4 da TMDB, preferível à `TMDB_API_KEY`).
+Planned for **AWS**, on an EC2 instance with `docker-compose.production.yml` (Django with Gunicorn, PostgreSQL and Traefik with HTTPS, generated by the template). Before publishing, fill in `.envs/.production/` (never version-controlled) with a new `DJANGO_SECRET_KEY`, the domain in `DJANGO_ALLOWED_HOSTS` and `TMDB_READ_ACCESS_TOKEN` (TMDB v4 read access token, preferred over `TMDB_API_KEY`).
 
-## Licença
+## License
 
-MIT. Dados de filmes e séries fornecidos pela TMDB; este produto usa a API da TMDB, mas não é endossado nem certificado por ela.
+MIT. Movie and show data provided by TMDB; this product uses the TMDB API but is not endorsed or certified by TMDB.
