@@ -58,6 +58,13 @@ TMDB_PROVIDERS = {
     "results": {"BR": {"flatrate": [{"provider_id": 8, "logo_path": "/netflix.png"}]}},
 }
 
+# Resposta de /{tipo}/{id}?append_to_response=watch/providers (get_streaming)
+TMDB_DETAILS_WITH_PROVIDERS = {
+    "id": 603,
+    "title": "Matrix",
+    "watch/providers": TMDB_PROVIDERS,
+}
+
 TMDB_VIDEOS = {
     "results": [{"site": "YouTube", "type": "Trailer", "key": "abc123"}],
 }
@@ -130,7 +137,7 @@ class TestIconsInsteadOfEmoji:
 
     def test_streaming_link_uses_tmdb_logo_without_emoji(self):
         br = {"flatrate": [{"provider_id": 8, "logo_path": "/netflix.png"}]}
-        link = services._build_streaming(br, 603)["stream"][0]
+        link = services._build_streaming(br, "Matrix")["stream"][0]
 
         assert "emoji" not in link
         assert link["logo_url"] == "https://image.tmdb.org/t/p/original/netflix.png"
@@ -454,7 +461,7 @@ class TestBuildStreaming:
                 {"provider_id": 8, "logo_path": "/netflix.png"},
             ],
         }
-        streaming = services._build_streaming(br, 603)
+        streaming = services._build_streaming(br, "Matrix")
 
         assert [p["name"] for p in streaming["stream"]] == ["Netflix"]
         assert streaming["rent"] == []
@@ -465,7 +472,7 @@ class TestBuildStreaming:
             "rent": [{"provider_id": 119, "logo_path": "/prime.png"}],
             "buy": [{"provider_id": 350}],
         }
-        streaming = services._build_streaming(br, 603)
+        streaming = services._build_streaming(br, "Matrix")
 
         assert streaming["rent"] == [
             {
@@ -473,11 +480,58 @@ class TestBuildStreaming:
                 "name": "Prime Video",
                 "kind": "rent",
                 "logo_url": "https://image.tmdb.org/t/p/original/prime.png",
-                "web_link": "https://www.primevideo.com/search?phrase=603",
+                "web_link": "https://www.primevideo.com/search?phrase=Matrix",
             },
         ]
         assert streaming["buy"][0]["kind"] == "buy"
         assert streaming["buy"][0]["logo_url"] is None
+
+    @pytest.mark.parametrize(
+        ("provider_id", "expected"),
+        [
+            (8, "https://www.netflix.com/search?q=Cidade%20de%20Deus"),
+            (119, "https://www.primevideo.com/search?phrase=Cidade%20de%20Deus"),
+            (337, "https://www.disneyplus.com/search/Cidade%20de%20Deus"),
+            (1899, "https://play.hbomax.com/search?q=Cidade%20de%20Deus"),
+            (531, "https://www.paramountplus.com/search/Cidade%20de%20Deus"),
+            (350, "https://tv.apple.com/search?term=Cidade%20de%20Deus"),
+            (167, "https://mubi.com/search/films?query=Cidade%20de%20Deus"),
+        ],
+    )
+    def test_links_search_the_title_not_the_tmdb_id(self, provider_id, expected):
+        """#146: o ID da TMDB não é termo de busca nem slug nas plataformas."""
+        br = {"flatrate": [{"provider_id": provider_id}]}
+        link = services._build_streaming(br, "Cidade de Deus")["stream"][0]
+        assert link["web_link"] == expected
+
+    def test_title_is_url_encoded(self):
+        br = {"flatrate": [{"provider_id": 8}]}
+        link = services._build_streaming(br, "Amor & Ódio/2: o retorno?")
+        assert link["stream"][0]["web_link"] == (
+            "https://www.netflix.com/search?q="
+            "Amor%20%26%20%C3%93dio%2F2%3A%20o%20retorno%3F"
+        )
+
+    def test_star_plus_was_removed(self):
+        """#146: o Star+ foi descontinuado e incorporado ao Disney+."""
+        assert 619 not in services.PLATFORMS
+        br = {"flatrate": [{"provider_id": 619}]}
+        assert services._build_streaming(br, "Matrix")["stream"] == []
+
+    def test_get_detail_links_use_the_title(self, mocker):
+        def fake_get(path, params=None):
+            if path.endswith("/credits"):
+                return TMDB_CREDITS
+            if path.endswith("/watch/providers"):
+                return TMDB_PROVIDERS
+            if path.endswith("/videos"):
+                return TMDB_VIDEOS
+            return TMDB_MOVIE_DETAILS
+
+        mocker.patch("films.services._tmdb_get", side_effect=fake_get)
+        film = services.get_detail("movie", 603)
+        link = film["streaming"]["stream"][0]["web_link"]
+        assert link == f"https://www.netflix.com/search?q={TMDB_MOVIE_DETAILS['title']}"
 
 
 class TestGetStreaming:
@@ -488,17 +542,43 @@ class TestGetStreaming:
     def test_normalizes_media_type(self, mocker, media_type, expected):
         mocked = mocker.patch(
             "films.services._tmdb_get",
-            return_value=TMDB_PROVIDERS,
+            return_value=TMDB_DETAILS_WITH_PROVIDERS,
         )
         streaming = services.get_streaming(media_type, 603)
 
-        mocked.assert_called_once_with(f"/{expected}/603/watch/providers")
+        # Uma chamada só, com o título e os provedores (#146).
+        mocked.assert_called_once_with(
+            f"/{expected}/603",
+            {"append_to_response": "watch/providers"},
+        )
         assert streaming["stream"][0]["name"] == "Netflix"
+        assert streaming["stream"][0]["web_link"] == (
+            "https://www.netflix.com/search?q=Matrix"
+        )
+
+    def test_tv_title_comes_from_name(self, mocker):
+        mocker.patch(
+            "films.services._tmdb_get",
+            return_value={
+                "id": 1399,
+                "name": "Game of Thrones",
+                "watch/providers": TMDB_PROVIDERS,
+            },
+        )
+        streaming = services.get_streaming("tv", 1399)
+        assert streaming["stream"][0]["web_link"] == (
+            "https://www.netflix.com/search?q=Game%20of%20Thrones"
+        )
 
     def test_without_br_providers_returns_empty_lists(self, mocker):
         mocker.patch(
             "films.services._tmdb_get",
-            return_value={"results": {"US": {"flatrate": [{"provider_id": 8}]}}},
+            return_value={
+                "title": "Matrix",
+                "watch/providers": {
+                    "results": {"US": {"flatrate": [{"provider_id": 8}]}},
+                },
+            },
         )
         assert services.get_streaming("movie", 603) == {
             "stream": [],
@@ -509,7 +589,7 @@ class TestGetStreaming:
     def test_is_cached(self, mocker):
         mocked = mocker.patch(
             "films.services._tmdb_get",
-            return_value=TMDB_PROVIDERS,
+            return_value=TMDB_DETAILS_WITH_PROVIDERS,
         )
         services.get_streaming("movie", 603)
         services.get_streaming("movie", 603)
