@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import logging
 from datetime import timedelta
+from urllib.parse import quote
 
 import requests
 from django.conf import settings
@@ -55,35 +56,37 @@ def search_params_error(query: str, media_type: str) -> tuple[str, str] | None:
     return None
 
 
+# Provedores exibidos em "Onde assistir". `web` recebe o título já codificado
+# para URL (`quote`) e monta a busca da plataforma: o ID da TMDB não serve
+# como termo de busca nem como slug em nenhuma delas (#146).
 PLATFORMS = {
     8: {
         "name": "Netflix",
-        "web": lambda i: f"https://www.netflix.com/search?q={i}",
+        "web": lambda q: f"https://www.netflix.com/search?q={q}",
     },
     119: {
         "name": "Prime Video",
-        "web": lambda i: f"https://www.primevideo.com/search?phrase={i}",
+        "web": lambda q: f"https://www.primevideo.com/search?phrase={q}",
     },
     337: {
         "name": "Disney+",
-        "web": lambda i: f"https://www.disneyplus.com/search/{i}",
+        "web": lambda q: f"https://www.disneyplus.com/search/{q}",
     },
     1899: {
-        "name": "Max",
-        "web": lambda i: f"https://play.max.com/search?q={i}",
+        "name": "HBO Max",
+        "web": lambda q: f"https://play.hbomax.com/search?q={q}",
     },
     531: {
         "name": "Paramount+",
-        "web": lambda i: f"https://www.paramountplus.com/search/{i}",
+        "web": lambda q: f"https://www.paramountplus.com/search/{q}",
     },
     350: {
         "name": "Apple TV+",
-        "web": lambda i: f"https://tv.apple.com/search?term={i}",
+        "web": lambda q: f"https://tv.apple.com/search?term={q}",
     },
-    619: {"name": "Star+", "web": lambda i: "https://www.starplus.com"},
     167: {
         "name": "Mubi",
-        "web": lambda i: f"https://mubi.com/films/{i}",
+        "web": lambda q: f"https://mubi.com/search/films?query={q}",
     },
 }
 
@@ -217,7 +220,9 @@ def get_trailer(media_type: str, tmdb_id: int) -> dict | None:
     }
 
 
-def _build_streaming(br_providers: dict, tmdb_id: int) -> dict:
+def _build_streaming(br_providers: dict, title: str | None) -> dict:
+    query = quote(title or "", safe="")
+
     def to_link(kind):
         def inner(p):
             info = PLATFORMS.get(p.get("provider_id"))
@@ -228,7 +233,7 @@ def _build_streaming(br_providers: dict, tmdb_id: int) -> dict:
                 "name": info["name"],
                 "kind": kind,
                 "logo_url": _poster(p.get("logo_path"), "original"),
-                "web_link": info["web"](tmdb_id),
+                "web_link": info["web"](query),
             }
 
         return inner
@@ -289,7 +294,10 @@ def get_detail(
                 for c in (credits_data.get("crew") or [])
                 if c.get("job") == "Director"
             ][:3],
-            "streaming": _build_streaming(br_providers, tmdb_id),
+            "streaming": _build_streaming(
+                br_providers,
+                details.get("title") or details.get("name"),
+            ),
         }
 
     return _cached(cache_key, CACHE_TTL, fetch)
@@ -300,9 +308,14 @@ def get_streaming(media_type: str, tmdb_id: int) -> dict:
     cache_key = f"streaming:{media_type}:{tmdb_id}"
 
     def fetch():
-        providers = _tmdb_get(f"/{media_type}/{tmdb_id}/watch/providers")
+        # Uma chamada só traz o título (para os links) e os provedores.
+        details = _tmdb_get(
+            f"/{media_type}/{tmdb_id}",
+            {"append_to_response": "watch/providers"},
+        )
+        providers = details.get("watch/providers") or {}
         br = (providers.get("results") or {}).get("BR", {})
-        return _build_streaming(br, tmdb_id)
+        return _build_streaming(br, details.get("title") or details.get("name"))
 
     return _cached(cache_key, 60 * 60 * 12, fetch)
 
