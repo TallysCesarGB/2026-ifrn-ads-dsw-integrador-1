@@ -11,6 +11,8 @@ import time
 from channels.db import database_sync_to_async
 from channels.generic.websocket import AsyncJsonWebsocketConsumer
 
+from observability.metrics import WEBSOCKET_CONNECTIONS
+
 from .counts import unread_counts
 from .publish import EVENT_HANDLER
 from .publish import user_group
@@ -36,10 +38,15 @@ class UserConsumer(AsyncJsonWebsocketConsumer):
         self.last_typing: dict[int, float] = {}
         await self.channel_layer.group_add(self.group, self.channel_name)
         await self.accept()
+        # Só depois do accept: o disconnect desconta quem foi contado.
+        self.counted = True
+        WEBSOCKET_CONNECTIONS.inc()
         counts = await database_sync_to_async(unread_counts)(self.user_id)
         await self.send_json({"type": "hello", "unread": counts})
 
     async def disconnect(self, code):
+        if getattr(self, "counted", False):
+            WEBSOCKET_CONNECTIONS.dec()
         group = getattr(self, "group", None)
         if group:
             await self.channel_layer.group_discard(group, self.channel_name)

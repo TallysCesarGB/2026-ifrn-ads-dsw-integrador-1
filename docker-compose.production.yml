@@ -8,6 +8,12 @@ volumes:
 # instância, e só sobem depois que aquilo de que dependem está saudável (#150).
 x-restart: &restart
   restart: unless-stopped
+  # Sem limite, o log de cada container cresce até encher o disco.
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: '5'
 
 services:
   django:

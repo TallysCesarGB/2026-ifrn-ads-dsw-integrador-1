@@ -32,3 +32,20 @@ h1, h3, .brand-text, .login-logo { font-family: 'Playfair Display', serif; }
 
 /* Texto escuro sobre o dourado: o branco padrão teria pouco contraste. */
 .btn-primary { --bs-btn-color: #0a0a0f; --bs-btn-hover-color: #0a0a0f; --bs-btn-active-color: #0a0a0f; }
+
+/* Painel de monitoramento */
+.monitoring section { margin-bottom: 2.5rem; }
+.monitoring-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.monitoring-charts { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 32px 28px; }
+.monitoring-tables { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 8px 28px; }
+.monitoring-chart { margin: 0; min-width: 0; }
+.monitoring-chart figcaption { display: flex; justify-content: space-between; align-items: baseline; }
+.monitoring-chart figcaption strong { font-size: 1.5rem; }
+.monitoring-chart svg { display: block; width: 100%; height: auto; }
+.monitoring-axis { stroke: var(--bs-border-color); stroke-width: 1; }
+.monitoring-fill { fill: #8a6420; }
+[data-bs-theme="dark"] .monitoring-fill { fill: #e2b96e; }
+.monitoring-hit { fill: transparent; }
+.monitoring-bar:hover .monitoring-hit { fill: var(--bs-border-color); }
+.monitoring-range { display: flex; justify-content: space-between; font-size: .8rem; color: var(--bs-secondary-color); }
+.monitoring-chart details { font-size: .85rem; margin-top: 4px; }

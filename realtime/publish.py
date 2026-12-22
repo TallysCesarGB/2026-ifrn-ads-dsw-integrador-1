@@ -18,6 +18,8 @@ from asgiref.sync import async_to_sync
 from channels.layers import get_channel_layer
 from django.db import transaction
 
+from observability.metrics import REALTIME_FAILURES
+
 if TYPE_CHECKING:
     from collections.abc import Callable
     from collections.abc import Iterable
@@ -60,6 +62,7 @@ def send_to_users(
                     {"type": EVENT_HANDLER, "payload": data},
                 )
             except Exception:
+                REALTIME_FAILURES.inc()
                 logger.exception("Falha ao publicar evento em tempo real")
 
     transaction.on_commit(_send)

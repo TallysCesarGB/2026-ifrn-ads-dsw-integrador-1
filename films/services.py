@@ -12,6 +12,7 @@ from __future__ import annotations
 import logging
 import time
 from datetime import timedelta
+from http import HTTPStatus
 from typing import TYPE_CHECKING
 from typing import TypedDict
 from urllib.parse import quote
@@ -28,6 +29,8 @@ from django.db.models import Value
 from django.db.models import When
 from django.utils import timezone
 
+from observability.metrics import TMDB_CACHE
+from observability.metrics import TMDB_DURATION
 from posts.models import Post
 from ratings.models import Rating
 
@@ -51,6 +54,8 @@ MIN_RATINGS_FOR_RANKING = 3
 # (conexão, leitura) em segundos. Com 8 s numa chamada só, uma TMDB lenta
 # prendia o worker por tempo demais (#149).
 TMDB_TIMEOUT = (3.05, 5)
+TMDB_FAILURE_KEY = "tmdb:last-failure"
+TMDB_FAILURE_TTL = 60 * 60 * 24
 # Uma sessão por processo: reaproveita a conexão TLS com a TMDB (#149).
 _session = requests.Session()
 
@@ -128,18 +133,34 @@ def _tmdb_auth() -> tuple[dict, dict]:
     return {}, {"api_key": settings.TMDB_API_KEY}
 
 
+def _report_tmdb(started: float, result: int | str) -> None:
+    """Mede a chamada e guarda a última falha, mostrada no painel. Um 404 é
+    resposta normal: o título não existe."""
+    ok = isinstance(result, int) and (
+        result < HTTPStatus.BAD_REQUEST or result == HTTPStatus.NOT_FOUND
+    )
+    TMDB_DURATION.labels("ok" if ok else "error").observe(time.perf_counter() - started)
+    if not ok:
+        logger.warning("Falha na TMDB: %s", result)
+        failure = {"at": timezone.now(), "reason": str(result)}
+        cache.set(TMDB_FAILURE_KEY, failure, TMDB_FAILURE_TTL)
+
+
 def _tmdb_get(path: str, params: dict | None = None) -> dict:
     params = params or {}
     url = f"{TMDB_BASE}{path}"
     headers, auth_query = _tmdb_auth()
     query = {**auth_query, "language": LANG, **params}
+    started = time.perf_counter()
     try:
         res = _session.get(url, params=query, headers=headers, timeout=TMDB_TIMEOUT)
     except requests.RequestException as exc:
+        _report_tmdb(started, type(exc).__name__)
         # Não repassa str(exc) nem encadeia a exceção: a mensagem do
         # `requests` traz a URL completa e, com ela, a `api_key` (#96).
         msg = f"TMDB indisponível: {path} ({type(exc).__name__})"
         raise TMDBError(msg) from None
+    _report_tmdb(started, res.status_code)
     if res.status_code == requests.codes.not_found:
         raise TMDBNotFoundError(f"TMDB 404: {path}")
     if not res.ok:
@@ -150,7 +171,9 @@ def _tmdb_get(path: str, params: dict | None = None) -> dict:
 def _cached(key: str, ttl: int, fn):
     hit = cache.get(key)
     if hit is not None:
+        TMDB_CACHE.labels("hit").inc()
         return hit
+    TMDB_CACHE.labels("miss").inc()
     data = fn()
     cache.set(key, data, ttl)
     return data
@@ -172,6 +195,7 @@ def _cached_once(key: str, ttl: int, fn):
     também (#149)."""
     hit = cache.get(key)
     if hit is not None:
+        TMDB_CACHE.labels("hit").inc()
         return hit
     lock_key = f"{key}:lock"
     if not cache.add(lock_key, 1, FETCH_LOCK_TTL):
