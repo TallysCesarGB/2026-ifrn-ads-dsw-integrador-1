@@ -66,7 +66,7 @@
     </div>
     <script src="{% static 'js/base.js' %}"></script>
     {% if user.is_authenticated %}
-      {% include "conversas/_share_dialog.html" %}
+      {% include "chat/_share_dialog.html" %}
       <div class="toast-stack" id="toastStack" aria-live="polite"></div>
       <script src="{% static 'js/user_search.js' %}"></script>
       <script src="{% static 'js/realtime.js' %}"></script>

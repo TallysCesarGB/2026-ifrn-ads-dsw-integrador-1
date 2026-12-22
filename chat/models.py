@@ -41,7 +41,7 @@ class Conversation(models.Model):
         return f"Conversa {self.pk}"
 
     def get_absolute_url(self):
-        return reverse("conversas:detail", kwargs={"conversation_id": self.pk})
+        return reverse("chat:detail", kwargs={"conversation_id": self.pk})
 
 
 class ConversationMember(models.Model):

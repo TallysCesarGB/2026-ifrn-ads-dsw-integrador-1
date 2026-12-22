@@ -32,8 +32,8 @@
        class="nav-list {% if request.resolver_match.app_name == 'watchlist' %}active{% endif %}"
        title="Minha lista"
        aria-label="Minha lista">{% icon "bookmark" %}</a>
-    <a href="{% url 'conversas:inbox' %}"
-       class="nav-list nav-icon {% if request.resolver_match.app_name == 'conversas' %}active{% endif %}"
+    <a href="{% url 'chat:inbox' %}"
+       class="nav-list nav-icon {% if request.resolver_match.app_name == 'chat' %}active{% endif %}"
        title="Mensagens"
        aria-label="Mensagens{% if unread.messages %}: {{ unread.messages }} conversa{{ unread.messages|pluralize }} com mensagem nova{% endif %}"
        data-unread-link="messages">

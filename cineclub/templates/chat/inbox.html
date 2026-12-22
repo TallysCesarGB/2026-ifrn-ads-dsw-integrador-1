@@ -24,7 +24,7 @@
           {% with peer=c.conversation.others.0.user last=c.conversation.last_message %}
             <li class="chat-list-item {% if c.unread %}unread{% endif %} {% if c.conversation_id == active_id %}active{% endif %}"
                 data-conversation-id="{{ c.conversation_id }}">
-              <a href="{% url 'conversas:detail' conversation_id=c.conversation_id %}"
+              <a href="{% url 'chat:detail' conversation_id=c.conversation_id %}"
                  {% if c.conversation_id == active_id %}aria-current="page"{% endif %}>
                 <img src="{{ peer.profile.avatar_url }}"
                      alt=""
@@ -55,7 +55,7 @@
     <section class="chat-pane" aria-label="Conversa">
       {% if other %}
         <header class="chat-header">
-          <a href="{% url 'conversas:inbox' %}"
+          <a href="{% url 'chat:inbox' %}"
              class="chat-back"
              aria-label="Voltar às conversas">{% icon "arrow-left" %}</a>
           <a href="{% url 'accounts:profile' username=other.username %}"
@@ -80,7 +80,7 @@
             <button type="button" class="chat-load-older" id="chatLoadOlder">Carregar mensagens anteriores</button>
           {% endif %}
           {% for m in chat_messages %}
-            {% include "conversas/_message.html" %}
+            {% include "chat/_message.html" %}
           {% empty %}
             <p class="chat-empty" id="chatEmpty">
               {% if draft %}

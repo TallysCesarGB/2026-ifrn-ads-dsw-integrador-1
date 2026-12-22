@@ -12,8 +12,8 @@ from django.db.models.functions import Coalesce
 
 
 def unread_counts(user_id: int) -> dict[str, int]:
-    from conversas.models import ConversationMember  # noqa: PLC0415
-    from conversas.services import _unread_messages  # noqa: PLC0415
+    from chat.models import ConversationMember  # noqa: PLC0415
+    from chat.services import _unread_messages  # noqa: PLC0415
     from notifications.models import Notification  # noqa: PLC0415
 
     notifications = (

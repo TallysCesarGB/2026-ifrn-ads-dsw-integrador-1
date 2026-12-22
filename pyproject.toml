@@ -196,9 +196,9 @@ python_files = [
 # ==== Coverage ====
 run.source = [
   "accounts",
+  "chat",
   "cineclub",
   "config",
-  "conversas",
   "films",
   "forum",
   "notifications",

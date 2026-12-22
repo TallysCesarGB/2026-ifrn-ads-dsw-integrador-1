@@ -2,7 +2,7 @@ import pytest
 from django.urls import reverse
 
 from accounts.blocking import block_user
-from conversas import services
+from chat import services
 
 pytestmark = pytest.mark.django_db
 
@@ -19,7 +19,7 @@ def conversation(friends):
 
 
 def test_inbox_lists_conversations(auth_client, conversation):
-    html = auth_client.get(reverse("conversas:inbox")).content.decode()
+    html = auth_client.get(reverse("chat:inbox")).content.decode()
     assert "Maria" in html
     assert "Oi, &lt;b&gt;tudo&lt;/b&gt;?" in html
 
@@ -54,15 +54,15 @@ def test_blocked_conversation_has_no_composer(
 
 
 def test_start_redirects_to_existing(auth_client, conversation):
-    response = auth_client.get(reverse("conversas:start", kwargs={"username": "maria"}))
+    response = auth_client.get(reverse("chat:start", kwargs={"username": "maria"}))
     assert response.status_code == 302
     assert response.url == conversation.get_absolute_url()
 
 
 def test_start_shows_draft_without_creating(auth_client, friends):
-    from conversas.models import Conversation  # noqa: PLC0415
+    from chat.models import Conversation  # noqa: PLC0415
 
-    response = auth_client.get(reverse("conversas:start", kwargs={"username": "maria"}))
+    response = auth_client.get(reverse("chat:start", kwargs={"username": "maria"}))
     assert response.status_code == 200
     assert "Comece a conversa com @maria" in response.content.decode()
     assert not Conversation.objects.exists()
@@ -70,7 +70,7 @@ def test_start_shows_draft_without_creating(auth_client, friends):
 
 def test_start_refused_goes_back_to_profile(auth_client, other_user):
     response = auth_client.get(
-        reverse("conversas:start", kwargs={"username": "maria"}),
+        reverse("chat:start", kwargs={"username": "maria"}),
         follow=True,
     )
     assert response.redirect_chain[-1][0] == reverse(
@@ -88,7 +88,7 @@ def test_navbar_shows_unread_messages(auth_client, conversation):
 
 def test_profile_message_button_follows_privacy(auth_client, user, other_user):
     url = reverse("accounts:profile", kwargs={"username": "maria"})
-    start = reverse("conversas:start", kwargs={"username": "maria"})
+    start = reverse("chat:start", kwargs={"username": "maria"})
     assert start not in auth_client.get(url).content.decode()
     other_user.profile.message_privacy = "everyone"
     other_user.profile.save()

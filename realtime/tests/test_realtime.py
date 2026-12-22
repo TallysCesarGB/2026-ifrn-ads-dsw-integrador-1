@@ -10,7 +10,7 @@ from django.contrib.auth.models import AnonymousUser
 from django.urls import reverse
 
 from accounts.models import Follow
-from conversas import services as chat
+from chat import services as chat_services
 from realtime import publish
 from realtime.auth import RealtimeAuthMiddlewareStack
 from realtime.consumers import CLOSE_UNAUTHENTICATED
@@ -108,7 +108,7 @@ class TestConsumer:
 
     def test_typing_reaches_the_other_member_once_per_interval(self, user, other_user):
         Follow.objects.create(follower=other_user, followed=user)
-        conversation, _ = chat.get_or_create_direct(user, other_user)
+        conversation, _ = chat_services.get_or_create_direct(user, other_user)
 
         async def scenario():
             sender = communicator(user)
@@ -265,8 +265,8 @@ class TestPublish:
         django_capture_on_commit_callbacks,
     ):
         Follow.objects.create(follower=other_user, followed=user)
-        conversation, _ = chat.get_or_create_direct(user, other_user)
-        member = chat.membership(user, conversation.pk)
+        conversation, _ = chat_services.get_or_create_direct(user, other_user)
+        member = chat_services.membership(user, conversation.pk)
 
         async def scenario():
             receiver = communicator(other_user)
@@ -275,7 +275,7 @@ class TestPublish:
 
             def send():
                 with django_capture_on_commit_callbacks(execute=True):
-                    chat.send_message(member, content="Assiste Duna!")
+                    chat_services.send_message(member, content="Assiste Duna!")
 
             from channels.db import database_sync_to_async  # noqa: PLC0415
 

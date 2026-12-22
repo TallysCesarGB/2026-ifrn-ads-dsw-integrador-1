@@ -18,7 +18,7 @@ urlpatterns = [
     path("", include("forum.urls")),
     path("lista/", include("watchlist.urls")),
     path("avaliacoes/", include("ratings.urls")),
-    path("mensagens/", include("conversas.urls")),
+    path("mensagens/", include("chat.urls")),
     path("notificacoes/", include("notifications.urls")),
     # Media files
     *static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT),
@@ -32,7 +32,7 @@ urlpatterns += [
     path("api/v1/", include("posts.api_urls")),
     path("api/v1/", include("films.api_urls")),
     path("api/v1/", include("ratings.api_urls")),
-    path("api/v1/", include("conversas.api_urls")),
+    path("api/v1/", include("chat.api_urls")),
     path("api/v1/", include("notifications.api_urls")),
     path("api/v1/", include("realtime.api_urls")),
     path("api/schema/", SpectacularAPIView.as_view(), name="api-schema"),

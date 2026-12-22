@@ -17,7 +17,7 @@ from .api import MESSAGES_PAGE_SIZE
 
 User = get_user_model()
 
-TEMPLATE = "conversas/inbox.html"
+TEMPLATE = "chat/inbox.html"
 
 
 def _inbox(user):

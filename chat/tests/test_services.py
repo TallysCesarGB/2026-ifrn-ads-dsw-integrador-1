@@ -4,9 +4,9 @@ import pytest
 
 from accounts.blocking import block_user
 from accounts.models import Follow
-from conversas import services
-from conversas.models import Conversation
-from conversas.models import Message
+from chat import services
+from chat.models import Conversation
+from chat.models import Message
 from posts.models import Post
 
 from .conftest import EVERYONE
