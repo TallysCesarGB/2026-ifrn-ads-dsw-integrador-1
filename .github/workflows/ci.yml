@@ -70,6 +70,25 @@ jobs:
       - name: Run pre-commit
         run: pre-commit run --all-files --show-diff-on-failure
 
+  # Vulnerabilidades conhecidas nas dependências travadas no uv.lock.
+  pip-audit:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout Code Repository
+        uses: actions/checkout@v7
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v10
+
+      - name: Audit dependencies
+        # CVE-2026-137940 (Pillow): só afeta ImageMath com divisor -1, que o
+        # projeto não usa, e ainda não tem versão corrigida. Remover quando sair.
+        run: |
+          uv export --frozen --all-groups --no-hashes --no-emit-project > requirements-audit.txt
+          uvx pip-audit -r requirements-audit.txt --no-deps --disable-pip --ignore-vuln CVE-2026-137940
+
   # With no caching at all the entire ci process takes 3m to complete!
   pytest:
     runs-on: ubuntu-latest
