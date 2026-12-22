@@ -262,6 +262,10 @@ The account routes that came with cookiecutter (`/allauth/`, `/users/`, `/api/us
 
 JWT authentication: log in at `/api/v1/auth/token/` and send `Authorization: Bearer <access>` on the other calls.
 
+As on the site, users, posts and comments are only shown to logged-in users (`401` without a token). Only the movie routes (TMDB data) and the average score stay open.
+
+The whole API is rate limited (`429`): 60/min per IP when logged out and 300/min per user. Routes that call TMDB (search, details, streaming and rankings) allow 30/min; creating a recommendation, comment or forum message, 20/min; liking, resharing, rating, saving and following, 60/min. The site uses the same rates. Variables: `DJANGO_THROTTLE_ANON`, `DJANGO_THROTTLE_USER`, `DJANGO_THROTTLE_TMDB`, `DJANGO_THROTTLE_CONTENT` and `DJANGO_THROTTLE_ACTIONS`.
+
 Login and sign-up are rate-limited per IP (`429 Too Many Requests`): 10 logins per minute, 10 sign-ups per hour, and a 15-minute lockout after 5 wrong passwords for the same email. Site login follows the same rules. The values can be changed through the `DJANGO_THROTTLE_LOGIN`, `DJANGO_THROTTLE_REGISTER`, `DJANGO_LOGIN_FAILURE_LIMIT` and `DJANGO_LOGIN_FAILURE_WINDOW` variables.
 
 | Route | Description |
@@ -272,9 +276,9 @@ Login and sign-up are rate-limited per IP (`429 Too Many Requests`): 10 logins p
 | `POST /api/v1/auth/logout/` | Log out: invalidates the refresh token sent in `{"refresh": ...}` |
 | `GET /api/v1/auth/me/` | Authenticated user's data (includes the email) |
 | `GET /api/v1/users/search/?q=` | Search users (no email) |
-| `GET /api/v1/users/<username>/` | Public profile (no email) |
+| `GET /api/v1/users/<username>/` | A user's profile (no email) |
 | `POST/DELETE /api/v1/users/id/<id>/follow/` | Follow / unfollow |
-| `GET/POST /api/v1/posts/` | Public timeline / create a recommendation (`tmdb_id`, `media_type` and a `comment` of up to 1000 characters; title and poster come from TMDB) |
+| `GET/POST /api/v1/posts/` | Everyone's timeline / create a recommendation (`tmdb_id`, `media_type` and a `comment` of up to 1000 characters; title and poster come from TMDB) |
 | `GET /api/v1/feed/` | Authenticated user's feed (posts from people they follow and the ones those people reshared, with `recommended_by`) |
 | `POST /api/v1/posts/<id>/like/` | Like / unlike |
 | `POST /api/v1/posts/<id>/recommend/` | Reshare / undo (toggle; your own post returns 400) |

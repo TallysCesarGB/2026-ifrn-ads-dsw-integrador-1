@@ -83,9 +83,9 @@ class TestAPITMDBScope:
 
 @pytest.mark.django_db
 class TestAPIGlobalLimits:
-    def test_anonymous_limit(self, api_client, rates):
+    def test_anonymous_limit(self, api_client, rates, tmdb_mocks):
         rates(anon=2)
-        url = reverse("api-posts")
+        url = reverse("api-film-rankings", kwargs={"category": "movies"})
         assert _statuses(lambda: api_client.get(url), 3) == [200, 200, 429]
 
     def test_authenticated_limit(self, api_auth_client, rates):

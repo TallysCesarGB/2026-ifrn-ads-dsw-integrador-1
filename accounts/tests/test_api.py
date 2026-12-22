@@ -116,9 +116,9 @@ class TestFollowAPI:
 
 @pytest.mark.django_db
 class TestUserSearchAPI:
-    def test_search_users(self, api_client, other_user):
+    def test_search_users(self, api_auth_client, other_user):
         url = reverse("api-user-search") + "?q=maria"
-        response = api_client.get(url)
+        response = api_auth_client.get(url)
         assert response.status_code == 200
         usernames = [u["username"] for u in response.data["results"]]
         assert "maria" in usernames
@@ -126,17 +126,26 @@ class TestUserSearchAPI:
 
 @pytest.mark.django_db
 class TestPublicUserPrivacy:
-    def test_user_detail_hides_email(self, api_client, other_user):
+    def test_user_detail_hides_email(self, api_auth_client, other_user):
         url = reverse("api-user-detail", kwargs={"username": other_user.username})
-        response = api_client.get(url)
+        response = api_auth_client.get(url)
         assert response.status_code == 200
         assert "email" not in response.data
 
-    def test_user_search_hides_email(self, api_client, other_user):
-        response = api_client.get(reverse("api-user-search") + "?q=maria")
+    def test_user_search_hides_email(self, api_auth_client, other_user):
+        response = api_auth_client.get(reverse("api-user-search") + "?q=maria")
         assert response.status_code == 200
         assert response.data["results"]
         assert all("email" not in u for u in response.data["results"])
+
+    @pytest.mark.parametrize("route", ["detail", "search"])
+    def test_user_routes_require_login(self, api_client, other_user, route):
+        """#152: anônimos não listam usuários nem veem perfis pela API."""
+        if route == "detail":
+            url = reverse("api-user-detail", kwargs={"username": other_user.username})
+        else:
+            url = reverse("api-user-search") + "?q=maria"
+        assert api_client.get(url).status_code == 401
 
     def test_me_still_returns_own_email(self, api_auth_client, user):
         response = api_auth_client.get(reverse("api-me"))

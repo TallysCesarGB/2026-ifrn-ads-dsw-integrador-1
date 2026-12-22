@@ -262,6 +262,10 @@ As rotas de conta que vinham do cookiecutter (`/allauth/`, `/users/`, `/api/user
 
 Autenticação por JWT: faça login em `/api/v1/auth/token/` e envie `Authorization: Bearer <access>` nas demais chamadas.
 
+Como no site, usuários, posts e comentários só aparecem para quem está logado (`401` sem token). Ficam abertas só as rotas de filmes (dados da TMDB) e a nota média.
+
+Toda a API tem limite de requisições (`429`): 60/min por IP sem login e 300/min por usuário. Rotas que consultam a TMDB (busca, detalhe, streaming e rankings) têm 30/min; criar indicação, comentário ou mensagem no fórum, 20/min; curtir, recomendar, avaliar, salvar e seguir, 60/min. O site usa as mesmas taxas. Variáveis: `DJANGO_THROTTLE_ANON`, `DJANGO_THROTTLE_USER`, `DJANGO_THROTTLE_TMDB`, `DJANGO_THROTTLE_CONTENT` e `DJANGO_THROTTLE_ACTIONS`.
+
 Login e cadastro têm limite de tentativas por IP (`429 Too Many Requests`): 10 logins por minuto, 10 cadastros por hora e bloqueio de 15 minutos depois de 5 senhas erradas para o mesmo e-mail. O login do site segue as mesmas regras. Os valores mudam pelas variáveis `DJANGO_THROTTLE_LOGIN`, `DJANGO_THROTTLE_REGISTER`, `DJANGO_LOGIN_FAILURE_LIMIT` e `DJANGO_LOGIN_FAILURE_WINDOW`.
 
 | Rota | Descrição |
@@ -272,9 +276,9 @@ Login e cadastro têm limite de tentativas por IP (`429 Too Many Requests`): 10 
 | `POST /api/v1/auth/logout/` | Logout: invalida o refresh token enviado em `{"refresh": ...}` |
 | `GET /api/v1/auth/me/` | Dados do usuário autenticado (inclui o e-mail) |
 | `GET /api/v1/users/search/?q=` | Buscar usuários (sem e-mail) |
-| `GET /api/v1/users/<username>/` | Perfil público (sem e-mail) |
+| `GET /api/v1/users/<username>/` | Perfil de um usuário (sem e-mail) |
 | `POST/DELETE /api/v1/users/id/<id>/follow/` | Seguir / deixar de seguir |
-| `GET/POST /api/v1/posts/` | Linha do tempo pública / criar indicação (`tmdb_id`, `media_type` e `comment` de até 1000 caracteres; título e pôster vêm da TMDB) |
+| `GET/POST /api/v1/posts/` | Linha do tempo de todos / criar indicação (`tmdb_id`, `media_type` e `comment` de até 1000 caracteres; título e pôster vêm da TMDB) |
 | `GET /api/v1/feed/` | Feed do usuário autenticado (posts de quem segue e os que essas pessoas recomendaram, com `recommended_by`) |
 | `POST /api/v1/posts/<id>/like/` | Curtir / descurtir |
 | `POST /api/v1/posts/<id>/recommend/` | Recomendar / desfazer (toggle; o próprio post responde 400) |

@@ -18,9 +18,12 @@ def tmdb_detail(mocker):
 
 @pytest.mark.django_db
 class TestPostListCreateAPI:
-    def test_list_is_public(self, api_client, post):
-        response = api_client.get(reverse("api-posts"))
-        assert response.status_code == 200
+    def test_list_requires_login(self, api_client, post):
+        """#152: o site exige login; a API não lista posts a anônimos."""
+        assert api_client.get(reverse("api-posts")).status_code == 401
+
+    def test_list_authenticated(self, api_auth_client, post):
+        assert api_auth_client.get(reverse("api-posts")).status_code == 200
 
     def test_create_requires_auth(self, api_client):
         response = api_client.post(

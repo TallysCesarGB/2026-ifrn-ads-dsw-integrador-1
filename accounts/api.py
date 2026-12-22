@@ -144,14 +144,15 @@ class UserDetailView(generics.RetrieveAPIView):
     queryset = annotate_profile_counts(User.objects.select_related("profile"))
     serializer_class = PublicUserSerializer
     lookup_field = "username"
-    permission_classes = [permissions.AllowAny]
+    # O site exige login para ver perfis; a API segue a mesma regra (#152).
+    permission_classes = [permissions.IsAuthenticated]
 
 
 class UserSearchView(generics.ListAPIView):
     """GET /api/v1/users/search/?q=tallys"""
 
     serializer_class = PublicUserSerializer
-    permission_classes = [permissions.AllowAny]
+    permission_classes = [permissions.IsAuthenticated]
 
     def get_queryset(self):
         q = self.request.query_params.get("q", "").strip().lstrip("@")

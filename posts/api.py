@@ -40,7 +40,8 @@ class PostListCreateView(generics.ListCreateAPIView):
     """GET /api/v1/posts/ — timeline pública · POST cria uma nova indicação."""
 
     serializer_class = PostSerializer
-    permission_classes = [permissions.IsAuthenticatedOrReadOnly]
+    # O site exige login para tudo; a API não lista posts a anônimos (#152).
+    permission_classes = [permissions.IsAuthenticated]
     write_throttle_scope = "content"
 
     def get_queryset(self):
@@ -54,7 +55,7 @@ class PostDetailView(generics.RetrieveDestroyAPIView):
     """GET /api/v1/posts/{id}/ · DELETE exclui a própria indicação (#47)."""
 
     serializer_class = PostSerializer
-    permission_classes = [permissions.IsAuthenticatedOrReadOnly, IsOwnerOrReadOnly]
+    permission_classes = [permissions.IsAuthenticated, IsOwnerOrReadOnly]
     lookup_url_kwarg = "post_id"
 
     def get_queryset(self):
@@ -126,7 +127,7 @@ class PostCommentsView(generics.ListCreateAPIView):
     """GET/POST /api/v1/posts/{id}/comments/"""
 
     serializer_class = CommentSerializer
-    permission_classes = [permissions.IsAuthenticatedOrReadOnly]
+    permission_classes = [permissions.IsAuthenticated]
     write_throttle_scope = "content"
 
     def get_queryset(self):
@@ -146,7 +147,7 @@ class CommentDetailView(generics.RetrieveDestroyAPIView):
 
     serializer_class = CommentSerializer
     permission_classes = [
-        permissions.IsAuthenticatedOrReadOnly,
+        permissions.IsAuthenticated,
         IsCommentAuthorOrPostOwnerOrReadOnly,
     ]
     lookup_url_kwarg = "comment_id"

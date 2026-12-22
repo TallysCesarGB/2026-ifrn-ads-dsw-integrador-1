@@ -238,7 +238,11 @@ def _pick_trailer(videos: list[dict]) -> dict | None:
     # nenhum JS controla o player, e esse modo exigiria também o parâmetro `origin`.
     return {
         "key": trailer["key"],
-        "url": f"https://www.youtube.com/embed/{trailer['key']}?rel=0&autoplay=1&mute=1",
+        # youtube-nocookie: o YouTube só grava cookies quando o vídeo toca (#152).
+        "url": (
+            f"https://www.youtube-nocookie.com/embed/{trailer['key']}"
+            "?rel=0&autoplay=1&mute=1"
+        ),
     }
 
 

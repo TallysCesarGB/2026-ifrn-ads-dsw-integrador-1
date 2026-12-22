@@ -6,8 +6,12 @@ Se passar, vira um WebP quadrado de `AVATAR_SIZE` px com nome aleatório, sem
 o nome original nem os metadados (EXIF) da foto.
 """
 
+import hashlib
+import re
 import uuid
+from html import escape
 from io import BytesIO
+from urllib.parse import quote
 
 from django.core.exceptions import ValidationError
 from django.core.files.base import ContentFile
@@ -59,3 +63,25 @@ def process_avatar(upload):
         msg = "Envie uma imagem válida (JPG, PNG, WebP ou GIF)."
         raise ValidationError(msg) from exc
     return ContentFile(buffer.getvalue(), name=f"{uuid.uuid4().hex}.webp")
+
+
+def initials_avatar(name: str, seed: str | None = None) -> str:
+    """Avatar padrão: SVG com as iniciais de `name`, como data URI (#152).
+
+    Gerado aqui mesmo, sem serviço externo: o navegador não manda o nome de
+    ninguém nem o IP de quem vê para terceiros. A cor vem de `seed` (ou do
+    próprio nome), então a mesma pessoa tem sempre a mesma cor. Tudo é
+    codificado com `quote(..., safe="")`: o resultado não tem aspas nem `<`
+    e pode ir direto num atributo HTML ou numa string em JS."""
+    words = [w for w in re.split(r"[\s._@+-]+", name or "") if w]
+    initials = "".join(w[0] for w in words[:2]).upper() or "?"
+    digest = hashlib.sha256((seed or name or "").encode()).digest()
+    hue = int.from_bytes(digest[:2]) % 360
+    svg = (
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">'
+        f'<rect width="64" height="64" fill="hsl({hue},40%,30%)"/>'
+        '<text x="32" y="32" dy=".35em" text-anchor="middle" '
+        'font-family="Inter,Arial,sans-serif" font-size="26" font-weight="600" '
+        f'fill="#f4efe3">{escape(initials)}</text></svg>'
+    )
+    return "data:image/svg+xml," + quote(svg, safe="")

@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% load static icons %}
+{% load static icons avatars %}
 
 {% block title %}{{ film.title }} — CineClub{% endblock %}
 {% block content %}
@@ -148,8 +148,7 @@
               {% if actor.photo_url %}
                 <img src="{{ actor.photo_url }}" alt="{{ actor.name }}" />
               {% else %}
-                <img src="https://api.dicebear.com/7.x/avataaars/svg?seed={{ actor.name|urlencode }}"
-                     alt="{{ actor.name }}" />
+                <img src="{{ actor.name|initials_avatar }}" alt="{{ actor.name }}" />
               {% endif %}
               <div class="cast-name">{{ actor.name|truncatechars:14 }}</div>
               <div class="cast-character">{{ actor.character|default:""|truncatechars:16 }}</div>

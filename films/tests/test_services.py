@@ -256,7 +256,7 @@ class TestGetTrailer:
 
         assert trailer == {
             "key": "abc123",
-            "url": "https://www.youtube.com/embed/abc123?rel=0&autoplay=1&mute=1",
+            "url": "https://www.youtube-nocookie.com/embed/abc123?rel=0&autoplay=1&mute=1",
         }
 
     def test_prefers_trailer_over_teaser(self, mocker):
