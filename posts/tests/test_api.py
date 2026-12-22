@@ -57,7 +57,7 @@ class TestPostListCreateAPI:
 
     def test_unknown_tmdb_id_returns_400(self, api_auth_client, mocker):
         response_404 = mocker.Mock(ok=False, status_code=404)
-        mocker.patch("films.services.requests.get", return_value=response_404)
+        mocker.patch("films.services._session.get", return_value=response_404)
         response = api_auth_client.post(
             reverse("api-posts"),
             {"tmdb_id": 999999999, "media_type": "movie"},

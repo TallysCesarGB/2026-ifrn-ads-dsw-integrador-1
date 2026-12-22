@@ -16,7 +16,7 @@ MAX_QUERIES = 10
 
 @pytest.fixture(autouse=True)
 def _tmdb(monkeypatch):
-    def get_detail(media_type, tmdb_id, request_user_id=None):
+    def get_detail(media_type, tmdb_id):
         return {
             "tmdb_id": tmdb_id,
             "media_type": media_type,

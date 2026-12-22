@@ -1,6 +1,8 @@
 import pytest
 import requests
 from django.core.cache import cache
+from django.db import connection
+from django.urls import resolve
 from django.urls import reverse
 
 from films import services
@@ -101,7 +103,7 @@ class TestFilmDetailView:
     def test_503_when_requests_times_out(self, auth_client, mocker):
         cache.clear()
         mocker.patch(
-            "films.services.requests.get",
+            "films.services._session.get",
             side_effect=requests.Timeout("timeout"),
         )
         response = auth_client.get(
@@ -156,3 +158,14 @@ class TestRankingsJSON:
             reverse("films:rankings_json", kwargs={"category": "invalida"}),
         )
         assert response.status_code == 404
+
+
+@pytest.mark.parametrize(
+    "url_name",
+    ["films:detail", "api-film-detail", "api-streaming"],
+)
+def test_film_views_do_not_hold_a_transaction(url_name):
+    """#149: com ATOMIC_REQUESTS, a transação ficaria aberta durante as
+    chamadas à TMDB. As views do título só leem, então ficam de fora."""
+    match = resolve(reverse(url_name, kwargs={"media_type": "movie", "tmdb_id": 603}))
+    assert connection.alias in getattr(match.func, "_non_atomic_requests", set())

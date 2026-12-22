@@ -1,4 +1,5 @@
 from django.contrib.auth.decorators import login_required
+from django.db import transaction
 from django.http import Http404
 from django.http import JsonResponse
 from django.shortcuts import render
@@ -11,11 +12,13 @@ from ratings.models import Rating
 from . import services
 
 
+# Só leitura: sem transação aberta enquanto espera a TMDB (#149).
+@transaction.non_atomic_requests
 @login_required
 def film_detail(request, media_type, tmdb_id):
     """Página de detalhes do filme/série — equivalente à FilmDetail.jsx."""
     try:
-        film = services.get_detail(media_type, tmdb_id, request_user_id=request.user.id)
+        film = services.get_detail(media_type, tmdb_id)
     except services.TMDBNotFoundError as exc:
         raise Http404("Filme/série não encontrado na TMDB.") from exc
     except services.TMDBError:

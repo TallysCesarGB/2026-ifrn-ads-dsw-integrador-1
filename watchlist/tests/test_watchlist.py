@@ -20,7 +20,7 @@ def _tmdb(monkeypatch):
     monkeypatch.setattr(
         services,
         "get_detail",
-        lambda media_type, tmdb_id, request_user_id=None: {
+        lambda media_type, tmdb_id: {
             "title": "Matrix",
             "poster_url": "https://image.tmdb.org/t/p/w500/matrix.jpg",
         },
