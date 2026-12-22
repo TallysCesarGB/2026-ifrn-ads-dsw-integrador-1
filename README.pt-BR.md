@@ -300,7 +300,7 @@ O CineClub registra acessos, mudanças de conta e de permissão, exclusões, rec
 Detalhes em [docs/monitoramento.md](docs/monitoramento.md).
 
 - **Painel** em `/admcc/monitoramento/`: estado do banco, cache, tempo real e TMDB, migrations pendentes, logins, falhas, recusas e conferência da auditoria. Pede a permissão de ver a auditoria.
-- **Logs** em JSON na produção, uma linha por requisição, com o `X-Request-ID`, a duração e o número de consultas ao banco. Guardam o padrão da rota, nunca o caminho com tokens.
+- **Logs** em JSON na produção, uma linha por requisição, com o `X-Request-ID`, a duração e o número de consultas ao banco. O log de acesso guarda o padrão da rota, e não o caminho, que pode ter tokens.
 - **Métricas** em `/metrics`, no formato do Prometheus. Pede `DJANGO_METRICS_TOKEN`; sem ele, responde `404`.
 - **Saúde**: `/healthz/` diz se o container está vivo; `/readyz/`, se banco, cache e tempo real respondem.
 - **Prometheus e Grafana**, opcionais, com alertas e um painel pronto: `make monitoring` e <http://localhost:3000/d/cineclub>.

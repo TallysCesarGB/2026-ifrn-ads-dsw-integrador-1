@@ -300,7 +300,7 @@ CineClub records logins, account and permission changes, deletions, refusals (`4
 Details in [docs/monitoramento.md](docs/monitoramento.md) (in Portuguese).
 
 - **Panel** at `/admcc/monitoramento/`: state of the database, cache, real time and TMDB, pending migrations, logins, failures, refusals and the audit check. It requires the permission to view the audit trail.
-- **Logs** in JSON in production, one line per request, with the `X-Request-ID`, the duration and the number of database queries. They keep the route pattern, never a path with tokens.
+- **Logs** in JSON in production, one line per request, with the `X-Request-ID`, the duration and the number of database queries. The access log keeps the route pattern instead of the path, which may contain tokens.
 - **Metrics** at `/metrics`, in Prometheus format. They require `DJANGO_METRICS_TOKEN`; without it, the answer is `404`.
 - **Health**: `/healthz/` tells whether the container is alive; `/readyz/`, whether the database, cache and real time respond.
 - **Prometheus and Grafana**, optional, with alerts and a ready-made dashboard: `make monitoring` and <http://localhost:3000/d/cineclub>.

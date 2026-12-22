@@ -23,7 +23,7 @@ docker compose -f docker-compose.production.yml logs --no-log-prefix django | gr
 docker compose -f docker-compose.production.yml logs --no-log-prefix django | grep <request_id>
 ```
 
-- O log de acesso do Gunicorn e o do Uvicorn estão desligados: eles gravam o caminho completo, com o token do link de recuperação de senha e o ticket do WebSocket.
+- O log de acesso do Gunicorn e o do Uvicorn estão desligados: eles gravam o caminho completo, com o token do link de recuperação de senha e o ticket do WebSocket. O nosso grava só o padrão da rota. Exceção: num erro 500, o Django ainda escreve o caminho real no log de erros (`django.request`).
 - Uma requisição a partir de `DJANGO_SLOW_REQUEST_MS` (1000 ms) sai como `WARNING`.
 - Cada container guarda no máximo 5 arquivos de 10 MB. Para guardar por mais tempo, envie o log a outro lugar.
 
