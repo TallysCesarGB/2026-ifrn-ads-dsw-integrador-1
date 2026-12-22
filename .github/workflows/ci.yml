@@ -14,6 +14,11 @@ on:
     branches: ['main', 'develop']
     paths-ignore: ['docs/**']
 
+# O token de cada job só lê o repositório; quem precisa de mais (o linter, que
+# faz push das correções) pede no próprio job (#156).
+permissions:
+  contents: read
+
 concurrency:
   group: ${{ github.head_ref || github.run_id }}
   cancel-in-progress: true
@@ -69,6 +74,22 @@ jobs:
       # Falha se sobrar algo que só se corrige à mão (ou, fora de PR, qualquer erro).
       - name: Run pre-commit
         run: pre-commit run --all-files --show-diff-on-failure
+
+  # Tipos: o mypy (com os plugins de Django e DRF) precisa passar sem erros (#156).
+  mypy:
+    runs-on: ubuntu-latest
+    env:
+      # O plugin do Django carrega config.settings.test; não conecta no banco.
+      DATABASE_URL: postgres://ci:ci@localhost:5432/ci
+    steps:
+      - name: Checkout Code Repository
+        uses: actions/checkout@v7
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v10.4.2
+
+      - name: Run mypy
+        run: uv run mypy .
 
   # Vulnerabilidades conhecidas nas dependências travadas no uv.lock.
   pip-audit:
@@ -155,24 +176,15 @@ jobs:
             postgres.cache-from=type=gha,scope=postgres-cached-tests
             postgres.cache-to=type=gha,scope=postgres-cached-tests,mode=max
 
-      - name: Build and cache docs
-        uses: docker/bake-action@v7
-        with:
-          push: false
-          load: true
-          files: docker-compose.docs.yml
-          set: |
-            docs.cache-from=type=gha,scope=cached-docs
-            docs.cache-to=type=gha,scope=cached-docs,mode=max
-
       - name: Check DB Migrations
         run: docker compose -f docker-compose.local.yml run --rm django python manage.py makemigrations --check
 
       - name: Run DB Migrations
         run: docker compose -f docker-compose.local.yml run --rm django python manage.py migrate
 
-      - name: Run Django Tests
-        run: docker compose -f docker-compose.local.yml run django pytest
+      # Cobertura com piso (report.fail_under no pyproject.toml) (#156).
+      - name: Run Django Tests with coverage
+        run: docker compose -f docker-compose.local.yml run --rm django sh -c "coverage run -m pytest && coverage report"
 
       - name: Tear down the Stack
         run: docker compose -f docker-compose.local.yml down

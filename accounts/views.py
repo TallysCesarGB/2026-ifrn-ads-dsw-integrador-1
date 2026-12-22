@@ -172,7 +172,7 @@ def profile_view(request, username):
             return redirect("accounts:profile", username=username)
         for error in edit_form.errors.get("avatar", []):
             # O campo do avatar fica escondido: o erro aparece como aviso.
-            messages.error(request, error)
+            messages.error(request, str(error))
 
     return render(
         request,

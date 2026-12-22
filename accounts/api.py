@@ -1,7 +1,11 @@
+from typing import TYPE_CHECKING
+from typing import cast
+
 from django.conf import settings
 from django.contrib.auth import authenticate
 from django.contrib.auth import get_user_model
 from django.shortcuts import get_object_or_404
+from django.utils.datastructures import MultiValueDict
 from drf_spectacular.utils import extend_schema
 from rest_framework import generics
 from rest_framework import permissions
@@ -34,6 +38,9 @@ from .throttling import clear_login_failures
 from .throttling import login_locked
 from .throttling import register_login_failure
 from .tokens import revoke_refresh_tokens
+
+if TYPE_CHECKING:
+    from rest_framework_simplejwt.tokens import RefreshToken
 
 User = get_user_model()
 
@@ -70,7 +77,7 @@ class EmailTokenObtainPairSerializer(TokenObtainPairSerializer):
             raise AuthenticationFailed("Credenciais inválidas.", "no_active_account")
 
         self.user = user
-        refresh = self.get_token(self.user)
+        refresh = cast("RefreshToken", self.get_token(self.user))
         return {
             "refresh": str(refresh),
             "access": str(refresh.access_token),
@@ -153,14 +160,16 @@ class MeView(APIView):
             "display_name": request.data.get("display_name", profile.display_name),
             "bio": request.data.get("bio", profile.bio),
         }
-        files = {}
+        files: MultiValueDict = MultiValueDict()
         if "avatar" in request.FILES:
             files["avatar"] = request.FILES["avatar"]
         elif "avatar" in request.data and request.data.get("avatar") in (None, ""):
             data["avatar-clear"] = "on"
         form = ProfileEditForm(data, files, instance=profile)
         if not form.is_valid():
-            raise ValidationError({k: list(v) for k, v in form.errors.items()})
+            raise ValidationError(
+                {field: [str(m) for m in msgs] for field, msgs in form.errors.items()},
+            )
         form.save()
         return Response(UserSerializer(request.user).data)
 

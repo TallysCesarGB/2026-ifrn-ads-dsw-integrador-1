@@ -73,7 +73,7 @@ def forum(request, media_type, tmdb_id):
             return redirect(
                 f"{message.get_absolute_url()}{query}#mensagem-{message.id}",
             )
-        messages.error(request, next(iter(form.errors.values()))[0])
+        messages.error(request, str(next(iter(form.errors.values()))[0]))
 
     replies = ForumMessage.objects.select_related("user__profile").order_by(
         "created_at",

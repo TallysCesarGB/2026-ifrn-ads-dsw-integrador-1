@@ -12,6 +12,7 @@ Uso:
 """
 
 import random
+from typing import TypedDict
 
 from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand
@@ -26,9 +27,17 @@ from ratings.models import Rating
 
 User = get_user_model()
 
+
 # Filmes/séries reais (tmdb_id + pôster real da TMDB) usados para o seed,
 # sem precisar chamar a API durante a geração dos dados de demonstração.
-DEMO_TITLES = [
+class DemoTitle(TypedDict):
+    tmdb_id: int
+    media_type: str
+    title: str
+    poster_url: str
+
+
+DEMO_TITLES: list[DemoTitle] = [
     {
         "tmdb_id": 278,
         "media_type": "movie",

@@ -192,6 +192,22 @@ python_files = [
 
 [tool.coverage]
 # ==== Coverage ====
-run.source = [ "accounts", "cineclub", "config", "films", "posts", "ratings" ]
-run.omit = [ "*/migrations/*", "*/tests/*" ]
+run.source = [ "accounts", "cineclub", "config", "films", "forum", "posts", "ratings", "watchlist" ]
+run.omit = [
+  "*/migrations/*",
+  "*/tests/*",
+  # Só rodam fora dos testes: no servidor (produção é testada por subprocesso
+  # em tests/test_production_settings.py) ou no ambiente local.
+  "config/gunicorn_conf.py",
+  "config/settings/local.py",
+  "config/settings/production.py",
+  "config/wsgi.py",
+]
 run.plugins = [ "django_coverage_plugin" ]
+# O núcleo padrão no Python 3.14 (sysmon) não aceita o plugin de templates,
+# que ficavam todos com 0% (#156).
+run.core = "ctrace"
+# Piso da cobertura no CI (medida em 97% quando entrou, #156).
+report.fail_under = 96
+report.skip_covered = true
+report.show_missing = true

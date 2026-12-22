@@ -12,6 +12,8 @@ from __future__ import annotations
 import logging
 import time
 from datetime import timedelta
+from typing import TYPE_CHECKING
+from typing import TypedDict
 from urllib.parse import quote
 
 import requests
@@ -28,6 +30,9 @@ from django.utils import timezone
 
 from posts.models import Post
 from ratings.models import Rating
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 logger = logging.getLogger(__name__)
 
@@ -65,7 +70,12 @@ def search_params_error(query: str, media_type: str) -> tuple[str, str] | None:
 # Provedores exibidos em "Onde assistir". `web` recebe o título já codificado
 # para URL (`quote`) e monta a busca da plataforma: o ID da TMDB não serve
 # como termo de busca nem como slug em nenhuma delas (#146).
-PLATFORMS = {
+class Platform(TypedDict):
+    name: str
+    web: Callable[[str], str]
+
+
+PLATFORMS: dict[int, Platform] = {
     8: {
         "name": "Netflix",
         "web": lambda q: f"https://www.netflix.com/search?q={q}",
