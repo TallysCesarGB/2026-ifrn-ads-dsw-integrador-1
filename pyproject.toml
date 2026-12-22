@@ -14,15 +14,10 @@ classifiers = [
 ]
 dependencies = [
   "argon2-cffi==25.1.0",
-  "crispy-bootstrap5==2026.9",
   "django==6.1.4",
-  "django-anymail==15.3",
   "django-cors-headers==4.9.0",
-  "django-crispy-forms==2.7",
   "django-environ==0.14.0",
-  "django-filter==26.2",
   "django-jazzmin==4.4.0",
-  "django-model-utils==5.0.0",
   "django-redis==7.0.0",
   "djangorestframework==3.18.3",
   "djangorestframework-simplejwt==5.5.1",
@@ -31,7 +26,6 @@ dependencies = [
   "hiredis==3.5.0",
   "pillow==13.0.0",
   "psycopg[c]==3.3.10",
-  "python-slugify==9.2.1",
   "redis==8.2.1",
   "requests==2.34.2",
   "whitenoise==6.12.0",
