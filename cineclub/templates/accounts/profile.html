@@ -34,6 +34,11 @@
                 <button type="submit" class="btn-gold">Salvar</button>
                 <button type="button" class="trade-btn" id="cancelEditBtn">Cancelar</button>
               </div>
+              {# Configurações da conta (#151) #}
+              <div class="account-links">
+                <a href="{% url 'accounts:password_change' %}">Trocar senha</a>
+                <a href="{% url 'accounts:delete_account' %}" class="danger-link">Excluir conta</a>
+              </div>
             </form>
             <div id="profileView">
               <h2 class="serif profile-name">{{ profile.display_name_or_username }}</h2>

@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+
+{% load icons %}
+
+{% block title %}{{ page_title }} — CineClub{% endblock %}
+{% block content %}
+  <div class="auth-shell">
+    <div class="auth-box">
+      <div class="auth-logo">
+        <span class="brand">{% icon "clapperboard" %}CineClub</span>
+      </div>
+      <div class="auth-card">
+        <h1 class="account-heading">{{ heading }}</h1>
+        {% if validlink == False %}
+          <p class="account-intro">{{ invalid_text }}</p>
+        {% else %}
+          {% if intro %}<p class="account-intro">{{ intro }}</p>{% endif %}
+          <form method="post">
+            {% csrf_token %}
+            {% for field in form %}
+              <div class="field">
+                <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {{ field.errors }}
+              </div>
+            {% endfor %}
+            {% if form.non_field_errors %}
+              <div class="field">{{ form.non_field_errors }}</div>
+            {% endif %}
+            <button type="submit"
+                    class="submit-btn {% if danger %}submit-btn-danger{% endif %}">{{ submit_label }}</button>
+          </form>
+        {% endif %}
+        {% if back_url %}
+          <p class="account-back">
+            <a href="{{ back_url }}">{{ back_label }}</a>
+          </p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+{% endblock %}

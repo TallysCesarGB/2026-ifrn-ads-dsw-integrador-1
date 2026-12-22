@@ -66,6 +66,9 @@
             {% endif %}
             <button type="submit" class="submit-btn">Entrar</button>
           </form>
+          <p class="auth-forgot">
+            <a href="{% url 'accounts:password_reset' %}">Esqueci minha senha</a>
+          </p>
         {% endif %}
       </div>
     </div>

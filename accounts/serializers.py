@@ -107,3 +107,37 @@ class RegisterSerializer(serializers.ModelSerializer):
 class FollowActionSerializer(serializers.Serializer):
     following = serializers.BooleanField(read_only=True)
     followers_count = serializers.IntegerField(read_only=True)
+
+
+class ProfileUpdateSerializer(serializers.Serializer):
+    """Corpo do `PATCH /api/v1/auth/me/` (só documentação: a validação é a do
+    `ProfileEditForm`, a mesma do site, com o processamento do avatar do
+    #106). Todos os campos são opcionais; `avatar` vazio ou nulo remove a
+    foto (#151)."""
+
+    display_name = serializers.CharField(required=False, allow_blank=True)
+    bio = serializers.CharField(required=False, allow_blank=True)
+    avatar = serializers.ImageField(required=False, allow_null=True)
+
+
+class PasswordChangeSerializer(serializers.Serializer):
+    old_password = serializers.CharField(write_only=True, trim_whitespace=False)
+    new_password = serializers.CharField(write_only=True, trim_whitespace=False)
+
+    def validate_old_password(self, value):
+        if not self.context["request"].user.check_password(value):
+            raise serializers.ValidationError("Senha atual incorreta.")
+        return value
+
+    def validate_new_password(self, value):
+        validate_password(value, self.context["request"].user)
+        return value
+
+
+class DeleteAccountSerializer(serializers.Serializer):
+    password = serializers.CharField(write_only=True, trim_whitespace=False)
+
+    def validate_password(self, value):
+        if not self.context["request"].user.check_password(value):
+            raise serializers.ValidationError("Senha incorreta.")
+        return value

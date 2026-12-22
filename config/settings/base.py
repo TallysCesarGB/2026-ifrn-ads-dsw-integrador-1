@@ -341,6 +341,9 @@ REST_FRAMEWORK = {
         "tmdb": env("DJANGO_THROTTLE_TMDB", default="30/min"),
         "content": env("DJANGO_THROTTLE_CONTENT", default="20/min"),
         "actions": env("DJANGO_THROTTLE_ACTIONS", default="60/min"),
+        # Trocar senha, editar perfil e excluir conta; pedir link de nova senha (#151)
+        "account": env("DJANGO_THROTTLE_ACCOUNT", default="10/min"),
+        "password_reset": env("DJANGO_THROTTLE_PASSWORD_RESET", default="5/hour"),
     },
 }
 

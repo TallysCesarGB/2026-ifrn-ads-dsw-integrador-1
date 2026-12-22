@@ -9,6 +9,7 @@ from rest_framework import serializers
 from rest_framework import status
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.exceptions import Throttled
+from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
@@ -17,10 +18,14 @@ from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from rest_framework_simplejwt.views import TokenBlacklistView
 from rest_framework_simplejwt.views import TokenObtainPairView
 
+from .forms import ProfileEditForm
 from .models import Follow
 from .models import annotate_profile_counts
 from .models import username_for_email_login
+from .serializers import DeleteAccountSerializer
 from .serializers import FollowActionSerializer
+from .serializers import PasswordChangeSerializer
+from .serializers import ProfileUpdateSerializer
 from .serializers import PublicUserSerializer
 from .serializers import RegisterSerializer
 from .serializers import UserSerializer
@@ -28,6 +33,7 @@ from .throttling import LOCKOUT_MESSAGE
 from .throttling import clear_login_failures
 from .throttling import login_locked
 from .throttling import register_login_failure
+from .tokens import revoke_refresh_tokens
 
 User = get_user_model()
 
@@ -129,13 +135,66 @@ class RegisterView(generics.CreateAPIView):
 
 
 class MeView(APIView):
-    """GET /api/v1/auth/me/ — dados do usuário autenticado."""
+    """GET/PATCH/DELETE /api/v1/auth/me/ — dados do usuário autenticado,
+    edição do perfil e exclusão da conta (#151)."""
 
     permission_classes = [permissions.IsAuthenticated]
+    write_throttle_scope = "account"
 
     @extend_schema(responses=UserSerializer)
     def get(self, request):
         return Response(UserSerializer(request.user).data)
+
+    @extend_schema(request=ProfileUpdateSerializer, responses=UserSerializer)
+    def patch(self, request):
+        """Edita nome, bio e foto com a mesma validação do site (#106)."""
+        profile = request.user.profile
+        data = {
+            "display_name": request.data.get("display_name", profile.display_name),
+            "bio": request.data.get("bio", profile.bio),
+        }
+        files = {}
+        if "avatar" in request.FILES:
+            files["avatar"] = request.FILES["avatar"]
+        elif "avatar" in request.data and request.data.get("avatar") in (None, ""):
+            data["avatar-clear"] = "on"
+        form = ProfileEditForm(data, files, instance=profile)
+        if not form.is_valid():
+            raise ValidationError({k: list(v) for k, v in form.errors.items()})
+        form.save()
+        return Response(UserSerializer(request.user).data)
+
+    @extend_schema(request=DeleteAccountSerializer, responses={204: None})
+    def delete(self, request):
+        """Exclui a conta e os dados dela; exige a senha (LGPD, art. 18)."""
+        serializer = DeleteAccountSerializer(
+            data=request.data,
+            context={"request": request},
+        )
+        serializer.is_valid(raise_exception=True)
+        revoke_refresh_tokens(request.user)
+        request.user.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class PasswordChangeView(APIView):
+    """POST /api/v1/auth/password/ — troca a senha. Todos os refresh tokens
+    da conta deixam de valer: os aparelhos precisam entrar de novo (#151)."""
+
+    permission_classes = [permissions.IsAuthenticated]
+    throttle_scope = "account"
+
+    @extend_schema(request=PasswordChangeSerializer, responses={204: None})
+    def post(self, request):
+        serializer = PasswordChangeSerializer(
+            data=request.data,
+            context={"request": request},
+        )
+        serializer.is_valid(raise_exception=True)
+        request.user.set_password(serializer.validated_data["new_password"])
+        request.user.save(update_fields=["password"])
+        revoke_refresh_tokens(request.user)
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class UserDetailView(generics.RetrieveAPIView):

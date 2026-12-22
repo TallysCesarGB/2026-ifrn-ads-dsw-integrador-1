@@ -11,4 +11,5 @@ urlpatterns = [
     path("token/verify/", TokenVerifyView.as_view(), name="api-token-verify"),
     path("logout/", api.LogoutView.as_view(), name="api-logout"),
     path("me/", api.MeView.as_view(), name="api-me"),
+    path("password/", api.PasswordChangeView.as_view(), name="api-password-change"),
 ]

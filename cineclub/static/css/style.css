@@ -590,6 +590,19 @@ button.profile-stat:hover .label { color: var(--gold); }
 .profile-handle { font-size: 13px; color: var(--muted-2); margin-bottom: 6px; }
 .profile-bio { font-size: 13px; color: #999; line-height: 1.5; margin-bottom: 10px; }
 
+/* Telas de conta: trocar/recuperar senha e excluir conta (#151) */
+.account-heading { font-family: 'Playfair Display', serif; font-size: 22px; font-weight: 900; color: var(--fg); margin: 0 0 10px; }
+.account-intro { color: var(--muted-2); font-size: 14px; line-height: 1.6; margin: 0 0 20px; }
+.account-back { margin: 18px 0 0; text-align: center; font-size: 13px; }
+.account-back a, .account-links a { color: var(--gold); }
+.account-links { margin-top: 14px; font-size: 13px; color: var(--muted-2); display: flex; gap: 16px; flex-wrap: wrap; }
+.account-links a.danger-link { color: var(--danger); }
+.submit-btn.submit-btn-danger { background: var(--danger); color: #fff; }
+.submit-btn.account-link-btn { display: block; text-align: center; }
+.auth-forgot { margin: 12px 0 0; text-align: center; font-size: 13px; }
+.auth-forgot a { color: var(--muted-2); }
+.auth-forgot a:hover { color: var(--gold); }
+
 /* Escondido até o JS mostrar (el.style.display = "block" vence a classe).
    O seletor duplo ganha de regras de um classe só, como .film-back. */
 .is-hidden, .is-hidden[class] { display: none; }

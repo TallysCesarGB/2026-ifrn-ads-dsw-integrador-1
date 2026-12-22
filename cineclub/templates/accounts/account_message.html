@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+
+{% load icons %}
+
+{% block title %}{{ page_title }} — CineClub{% endblock %}
+{% block content %}
+  <div class="auth-shell">
+    <div class="auth-box">
+      <div class="auth-logo">
+        <span class="brand">{% icon "clapperboard" %}CineClub</span>
+      </div>
+      <div class="auth-card">
+        <h1 class="account-heading">{{ heading }}</h1>
+        <p class="account-intro">{{ text }}</p>
+        <a href="{{ link_url }}" class="submit-btn account-link-btn">{{ link_label }}</a>
+      </div>
+    </div>
+  </div>
+{% endblock %}
