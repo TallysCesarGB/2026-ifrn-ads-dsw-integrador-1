@@ -171,6 +171,7 @@ class FollowToggleView(APIView):
     """POST /api/v1/users/{user_id}/follow/ e DELETE para deixar de seguir."""
 
     permission_classes = [permissions.IsAuthenticated]
+    throttle_scope = "actions"
     serializer_class = FollowActionSerializer
 
     @extend_schema(request=None, responses=FollowActionSerializer)

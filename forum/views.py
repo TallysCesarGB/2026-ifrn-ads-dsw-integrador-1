@@ -9,6 +9,7 @@ from django.shortcuts import redirect
 from django.shortcuts import render
 from django.views.decorators.http import require_POST
 
+from accounts.throttling import rate_limited
 from films import services as tmdb
 from posts.models import Post
 
@@ -41,6 +42,7 @@ def _film_or_404(media_type, tmdb_id):
 
 
 @login_required
+@rate_limited("content", ajax=False)
 def forum(request, media_type, tmdb_id):
     """Fórum de um filme/série: GET lista, POST publica mensagem ou resposta."""
     film = _film_or_404(media_type, tmdb_id)

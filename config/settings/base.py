@@ -292,11 +292,23 @@ REST_FRAMEWORK = {
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.LimitOffsetPagination",
     "PAGE_SIZE": 20,
-    # Limites por IP das rotas de autenticação (#99). Só valem nas views que
-    # declaram `throttle_scope`; o login do site usa as mesmas taxas.
+    # Limite geral por IP (anônimos) e por usuário, mais os escopos das views
+    # que declaram `throttle_scope`/`write_throttle_scope` (#99, #148). O
+    # site usa as mesmas taxas (accounts.throttling.rate_limited).
+    "DEFAULT_THROTTLE_CLASSES": (
+        "rest_framework.throttling.AnonRateThrottle",
+        "rest_framework.throttling.UserRateThrottle",
+        "rest_framework.throttling.ScopedRateThrottle",
+        "accounts.throttling.WriteRateThrottle",
+    ),
     "DEFAULT_THROTTLE_RATES": {
+        "anon": env("DJANGO_THROTTLE_ANON", default="60/min"),
+        "user": env("DJANGO_THROTTLE_USER", default="300/min"),
         "login": env("DJANGO_THROTTLE_LOGIN", default="10/min"),
         "register": env("DJANGO_THROTTLE_REGISTER", default="10/hour"),
+        "tmdb": env("DJANGO_THROTTLE_TMDB", default="30/min"),
+        "content": env("DJANGO_THROTTLE_CONTENT", default="20/min"),
+        "actions": env("DJANGO_THROTTLE_ACTIONS", default="60/min"),
     },
 }
 

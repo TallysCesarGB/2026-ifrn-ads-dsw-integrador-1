@@ -22,6 +22,7 @@ class RatingCreateView(APIView):
     """POST /api/v1/ratings/ — cria ou atualiza a nota do usuário autenticado."""
 
     permission_classes = [permissions.IsAuthenticated]
+    throttle_scope = "actions"
 
     @extend_schema(request=RatingCreateSerializer, responses=RatingSummarySerializer)
     def post(self, request):

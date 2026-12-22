@@ -1,4 +1,4 @@
-"""Limite de tentativas de login e cadastro, no site e na API (#99).
+"""Limites de requisições, no site e na API (#99, #148).
 
 Duas camadas, as duas guardadas no cache (Redis em produção):
 
@@ -9,19 +9,39 @@ Duas camadas, as duas guardadas no cache (Redis em produção):
 - Bloqueio por senha errada: depois de `LOGIN_FAILURE_LIMIT` falhas do mesmo
   IP para o mesmo e-mail, o login fica bloqueado por
   `LOGIN_FAILURE_WINDOW` segundos. O login certo zera a contagem.
+
+Além do login e do cadastro (#148):
+
+- Toda a API tem `AnonRateThrottle` e `UserRateThrottle` por padrão.
+- `tmdb`: rotas que chamam a TMDB com a chave do projeto (busca, detalhe,
+  streaming e rankings).
+- `content`: criar conteúdo (indicação, comentário, mensagem no fórum).
+- `actions`: curtir, recomendar, avaliar, salvar e seguir.
+
+Na API, `throttle_scope` vale para todos os métodos e `write_throttle_scope`
+só para os de escrita (o GET da mesma rota fica livre). No site, as views
+usam o decorator `rate_limited`.
 """
 
 import hashlib
+from functools import wraps
 from types import SimpleNamespace
 
 from django.conf import settings
+from django.contrib import messages
 from django.core.cache import cache
+from django.http import JsonResponse
+from django.shortcuts import redirect
+from rest_framework.permissions import SAFE_METHODS
 from rest_framework.throttling import BaseThrottle
 from rest_framework.throttling import ScopedRateThrottle
 
 LOCKOUT_MESSAGE = "Muitas tentativas de login. Tente de novo em alguns minutos."
 REGISTER_LIMIT_MESSAGE = (
     "Muitas tentativas de cadastro a partir desta rede. Tente de novo mais tarde."
+)
+RATE_LIMIT_MESSAGE = (
+    "Muitas requisições em pouco tempo. Espere um pouco e tente de novo."
 )
 
 
@@ -33,6 +53,42 @@ def throttle_allows(request, scope):
     """
     throttle = ScopedRateThrottle()
     return throttle.allow_request(request, SimpleNamespace(throttle_scope=scope))
+
+
+class WriteRateThrottle(ScopedRateThrottle):
+    """`ScopedRateThrottle` que só conta os métodos de escrita, com o escopo
+    em `write_throttle_scope`. Para rotas que listam (GET) e criam (POST)."""
+
+    scope_attr = "write_throttle_scope"
+
+    def allow_request(self, request, view):
+        if request.method in SAFE_METHODS:
+            return True
+        return super().allow_request(request, view)
+
+
+def rate_limited(scope, *, methods=("POST",), ajax=True):
+    """Aplica o escopo `scope` a uma view do site nos `methods` dados.
+
+    Acima do limite, views AJAX (`ajax=True`) respondem 429 em JSON; as de
+    formulário voltam para a mesma página com a mensagem de erro."""
+
+    def decorator(view):
+        @wraps(view)
+        def wrapper(request, *args, **kwargs):
+            if request.method in methods and not throttle_allows(request, scope):
+                if ajax:
+                    return JsonResponse(
+                        {"error": RATE_LIMIT_MESSAGE, "detail": RATE_LIMIT_MESSAGE},
+                        status=429,
+                    )
+                messages.error(request, RATE_LIMIT_MESSAGE)
+                return redirect(request.get_full_path())
+            return view(request, *args, **kwargs)
+
+        return wrapper
+
+    return decorator
 
 
 def _failure_key(request, email):

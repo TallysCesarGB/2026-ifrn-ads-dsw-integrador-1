@@ -12,6 +12,7 @@ from django.template.loader import render_to_string
 from django.views.decorators.http import require_GET
 from django.views.decorators.http import require_POST
 
+from accounts.throttling import rate_limited
 from forum.models import annotate_forum_count
 from ratings.models import Rating
 from watchlist.models import annotate_is_saved
@@ -70,6 +71,7 @@ def feed_more(request):
 
 
 @login_required
+@rate_limited("content", ajax=False)
 def new_post(request):
     form = NewPostForm(request.POST or None)
     if request.method == "POST":
@@ -87,6 +89,7 @@ def new_post(request):
 
 @login_required
 @require_POST
+@rate_limited("actions")
 def toggle_like(request, post_id):
     post = get_object_or_404(Post, id=post_id)
     like, created = Like.objects.get_or_create(user=request.user, post=post)
@@ -100,6 +103,7 @@ def toggle_like(request, post_id):
 
 @login_required
 @require_POST
+@rate_limited("actions")
 def recommend_post(request, post_id):
     """Recomenda/desfaz (toggle) a indicação de outra pessoa (#45)."""
     post = get_object_or_404(Post, id=post_id)
@@ -148,6 +152,7 @@ def list_comments(request, post_id):
 
 @login_required
 @require_POST
+@rate_limited("content")
 def create_comment(request, post_id):
     post = get_object_or_404(Post, id=post_id)
     form = CommentForm(request.POST)
