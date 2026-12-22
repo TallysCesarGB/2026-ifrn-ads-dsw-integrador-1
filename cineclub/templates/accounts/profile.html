@@ -80,15 +80,41 @@
                       id="editProfileBtn"
                       type="button">{% icon "pencil" class="icon-sm" %} Editar perfil</button>
               <a href="{% url 'watchlist:list' %}" class="edit-btn">{% icon "bookmark" class="icon-sm" %} Salvos</a>
+              <a href="{% url 'accounts:privacy' %}" class="edit-btn">Privacidade</a>
             </div>
           {% else %}
-            <button type="button"
-                    class="follow-btn {% if is_following %}following{% endif %}"
-                    id="followBtn"
-                    data-user-id="{{ profile_user.id }}"
-                    data-following="{{ is_following|yesno:'true,false' }}">
-              {% if is_following %}Deixar de seguir{% else %}+ Seguir{% endif %}
-            </button>
+            {% if blocked_by_me %}
+              <form method="post"
+                    action="{% url 'accounts:toggle_block' user_id=profile_user.id %}">
+                {% csrf_token %}
+                <button type="submit" class="edit-btn">{% icon "ban" class="icon-sm" %} Desbloquear</button>
+              </form>
+            {% else %}
+              <div class="profile-buttons">
+                {% if not blocked %}
+                  <button type="button"
+                          class="follow-btn {% if is_following %}following{% endif %}"
+                          id="followBtn"
+                          data-user-id="{{ profile_user.id }}"
+                          data-following="{{ is_following|yesno:'true,false' }}">
+                    {% if is_following %}Deixar de seguir{% else %}+ Seguir{% endif %}
+                  </button>
+                {% endif %}
+                {% if can_message %}
+                  <a href="{% url 'conversas:start' username=profile_user.username %}"
+                     class="edit-btn">{% icon "send" class="icon-sm" %} Mensagem</a>
+                {% endif %}
+                <form method="post"
+                      action="{% url 'accounts:toggle_block' user_id=profile_user.id %}"
+                      data-confirm="Bloquear @{{ profile_user.username }}? Vocês deixam de se seguir e não podem trocar mensagens.">
+                  {% csrf_token %}
+                  <button type="submit"
+                          class="edit-btn icon-only"
+                          title="Bloquear"
+                          aria-label="Bloquear @{{ profile_user.username }}">{% icon "ban" class="icon-sm" %}</button>
+                </form>
+              </div>
+            {% endif %}
           {% endif %}
         </div>
       </div>

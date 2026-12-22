@@ -20,9 +20,13 @@ from django.views.decorators.http import require_POST
 
 from posts.models import Post
 
+from .blocking import block_user
+from .blocking import is_blocked
+from .blocking import unblock_user
 from .forms import LoginForm
 from .forms import ProfileEditForm
 from .forms import RegisterForm
+from .models import Block
 from .models import Follow
 from .models import annotate_profile_counts
 from .throttling import LOCKOUT_MESSAGE
@@ -141,6 +145,9 @@ def _profile_posts_page(request, profile_user):
     return active_tab, paginator.get_page(request.GET.get("page", 1))
 
 
+BLOCKED_FOLLOW_MESSAGE = "Não é possível seguir este perfil."
+
+
 @login_required
 def profile_view(request, username):
     """Perfil público — posts do usuário em grade + edição inline se for o dono."""
@@ -148,11 +155,18 @@ def profile_view(request, username):
     profile = profile_user.profile
     is_me = profile_user == request.user
     is_following = False
+    blocked_by_me = blocked = can_message = False
     if not is_me:
         is_following = Follow.objects.filter(
             follower=request.user,
             followed=profile_user,
         ).exists()
+        blocked_by_me = Block.objects.filter(
+            blocker=request.user,
+            blocked=profile_user,
+        ).exists()
+        blocked = blocked_by_me or is_blocked(request.user, profile_user)
+        can_message = not blocked and _can_message(request.user, profile_user)
 
     user_posts = Post.objects.filter(user=profile_user)
     counts = user_posts.aggregate(
@@ -186,6 +200,9 @@ def profile_view(request, username):
             "tab_counts": counts,
             "is_me": is_me,
             "is_following": is_following,
+            "blocked_by_me": blocked_by_me,
+            "blocked": blocked,
+            "can_message": can_message,
             "edit_form": edit_form,
         },
     )
@@ -212,6 +229,8 @@ def toggle_follow(request, user_id):
     target = get_object_or_404(User, id=user_id)
     if target == request.user:
         return JsonResponse({"error": "Você não pode seguir a si mesmo."}, status=400)
+    if is_blocked(request.user, target):
+        return JsonResponse({"error": BLOCKED_FOLLOW_MESSAGE}, status=403)
 
     follow, created = Follow.objects.get_or_create(
         follower=request.user,
@@ -288,3 +307,37 @@ def search_users(request):
             for u in users
         ]
     return JsonResponse(results, safe=False)
+
+
+@login_required
+@require_POST
+@rate_limited("actions", ajax=False)
+def toggle_block(request, user_id):
+    """Bloqueia ou desbloqueia (formulário no perfil e na página de privacidade)."""
+    target = get_object_or_404(User, id=user_id)
+    if target == request.user:
+        messages.error(request, "Você não pode bloquear a si mesmo.")
+    elif Block.objects.filter(blocker=request.user, blocked=target).exists():
+        unblock_user(request.user, target)
+        messages.success(request, f"@{target.username} foi desbloqueado.")
+    else:
+        block_user(request.user, target)
+        messages.success(
+            request,
+            f"@{target.username} foi bloqueado: vocês não podem mais se seguir "
+            "nem trocar mensagens.",
+        )
+    next_url = request.POST.get("next", "")
+    if url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}):
+        return redirect(next_url)
+    return redirect("accounts:profile", username=target.username)
+
+
+def _can_message(user, target):
+    """Mostra o botão "Mensagem" se já existe conversa ou se a privacidade de
+    `target` permite começar uma."""
+    from conversas import services as chat  # noqa: PLC0415
+
+    if chat.find_direct(user, target) is not None:
+        return True
+    return chat.start_conversation_error(user, target) is None

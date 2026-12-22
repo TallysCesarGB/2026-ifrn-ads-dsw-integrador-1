@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+
+{% load icons %}
+
+{% block title %}Privacidade — CineClub{% endblock %}
+{% block content %}
+  <div class="auth-shell">
+    <div class="auth-box">
+      <div class="auth-card">
+        <h1 class="account-heading">Privacidade</h1>
+        <form method="post" class="privacy-form">
+          {% csrf_token %}
+          <fieldset class="field">
+            <legend>{{ form.message_privacy.label|capfirst }}</legend>
+            {% for radio in form.message_privacy %}
+              <label class="radio-option">
+                {{ radio.tag }}
+                <span>{{ radio.choice_label }}</span>
+              </label>
+            {% endfor %}
+            {{ form.message_privacy.errors }}
+          </fieldset>
+          <p class="account-intro">
+            Quem você bloquear não consegue mandar mensagem, seguir você nem gerar notificações, qualquer que seja a opção acima.
+          </p>
+          <button type="submit" class="submit-btn">Salvar</button>
+        </form>
+        <h2 class="privacy-subheading">Bloqueados</h2>
+        {% if blocked %}
+          <ul class="blocked-list">
+            {% for block in blocked %}
+              <li>
+                <a href="{{ block.blocked.profile.get_absolute_url }}"
+                   class="blocked-user">
+                  <img src="{{ block.blocked.profile.avatar_url }}"
+                       alt=""
+                       class="avatar-sm"
+                       width="32"
+                       height="32" />
+                  <span>@{{ block.blocked.username }}</span>
+                </a>
+                <form method="post"
+                      action="{% url 'accounts:toggle_block' user_id=block.blocked_id %}">
+                  {% csrf_token %}
+                  <input type="hidden" name="next" value="{% url 'accounts:privacy' %}" />
+                  <button type="submit" class="edit-btn">Desbloquear</button>
+                </form>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="account-intro">Você não bloqueou ninguém.</p>
+        {% endif %}
+        <p class="account-back">
+          <a href="{{ back_url }}">Voltar ao perfil</a>
+        </p>
+      </div>
+    </div>
+  </div>
+{% endblock %}

@@ -96,6 +96,13 @@
     </div>
     <div class="film-links">
       {% include "watchlist/_save_button.html" with media_type=film.media_type tmdb_id=film.tmdb_id saved=is_saved label=True %}
+      <button type="button"
+              class="save-btn share-film-btn"
+              data-share-film="{{ film.media_type }}:{{ film.tmdb_id }}"
+              data-share-title="{{ film.title }}">
+        {% icon "send" %}
+        <span>Enviar no privado</span>
+      </button>
       <a href="{% url 'forum:film' media_type=film.media_type tmdb_id=film.tmdb_id %}"
          class="forum-link">
         {% icon "messages-square" %}

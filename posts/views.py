@@ -4,6 +4,7 @@ from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db.models import Exists
 from django.db.models import OuterRef
+from django.http import Http404
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404
 from django.shortcuts import redirect
@@ -52,6 +53,25 @@ def feed(request):
         request,
         "posts/feed.html",
         {"page_obj": page_obj, "posts": page_obj.object_list},
+    )
+
+
+@login_required
+def post_detail(request, post_id):
+    """Uma indicação só, com o mesmo card do feed. Destino das notificações
+    e das indicações compartilhadas no chat."""
+    posts = list(_annotate_posts(Post.objects.filter(pk=post_id), request.user))
+    if not posts:
+        msg = "Indicação não encontrada."
+        raise Http404(msg)
+    return render(
+        request,
+        "posts/detail.html",
+        {
+            "posts": posts,
+            "post": posts[0],
+            "open_comments": "comentarios" in request.GET,
+        },
     )
 
 

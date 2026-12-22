@@ -1,0 +1,13 @@
+#!/bin/bash
+
+set -o errexit
+set -o pipefail
+set -o nounset
+
+# WebSocket local (porta 8001), recarregando a cada mudança no código.
+exec uvicorn config.asgi:application \
+    --host 0.0.0.0 \
+    --port 8001 \
+    --reload \
+    --reload-include '*.py' \
+    --ws-max-size 65536

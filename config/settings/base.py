@@ -68,6 +68,8 @@ DATABASES["default"]["ATOMIC_REQUESTS"] = True
 ROOT_URLCONF = "config.urls"
 # https://docs.djangoproject.com/en/dev/ref/settings/\#wsgi-application
 WSGI_APPLICATION = "config.wsgi.application"
+# WebSocket (chat e notificações): servido pelo serviço ASGI à parte.
+ASGI_APPLICATION = "config.asgi.application"
 
 # APPS
 # ------------------------------------------------------------------------------
@@ -100,6 +102,9 @@ LOCAL_APPS = [
     "ratings",
     "forum",
     "watchlist",
+    "realtime",
+    "notifications",
+    "conversas",
 ]
 # https://docs.djangoproject.com/en/dev/ref/settings/\#installed-apps
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
@@ -171,7 +176,7 @@ MIDDLEWARE = [
 # estilos inline, então a política não precisa de 'unsafe-inline'. Começa em
 # modo report-only (o navegador só avisa no console) porque o admin (Jazzmin)
 # e o Swagger/Redoc ainda usam scripts inline; DJANGO_CSP_ENFORCE=True aplica.
-CONTENT_SECURITY_POLICY = {
+CONTENT_SECURITY_POLICY: dict[str, list[str]] = {
     "default-src": [CSP.SELF],
     "script-src": [CSP.SELF],
     "style-src": [CSP.SELF, "https://fonts.googleapis.com"],
@@ -233,6 +238,8 @@ TEMPLATES = [
                 "django.template.context_processors.static",
                 "django.template.context_processors.tz",
                 "django.contrib.messages.context_processors.messages",
+                # Endereço do WebSocket e não lidas da navbar (chat/notificações)
+                "realtime.context_processors.realtime",
             ],
             # {% load icons %}: sprite SVG dos ícones (#54)
             # {% load avatars %}: avatar padrão com iniciais (#152)
@@ -306,6 +313,26 @@ LOGGING = {
 REDIS_URL = env("REDIS_URL", default="redis://redis:6379/0")
 REDIS_SSL = REDIS_URL.startswith("rediss://")
 
+# TEMPO REAL (chat e notificações)
+# ------------------------------------------------------------------------------
+# O channel layer leva os eventos dos processos do Gunicorn (onde a mensagem
+# é gravada) até o serviço WebSocket (onde a pessoa está conectada).
+# https://channels.readthedocs.io/en/stable/topics/channel_layers.html
+CHANNEL_LAYERS = {
+    "default": {
+        "BACKEND": "channels_redis.core.RedisChannelLayer",
+        "CONFIG": {
+            "hosts": [REDIS_URL],
+            "prefix": "cineclub:ws",
+            "expiry": 30,
+            "capacity": 200,
+        },
+    },
+}
+# Vazio: o navegador usa o mesmo host da página (wss://<host>/ws/, roteado
+# pelo Traefik). No ambiente local o WebSocket roda em outra porta.
+WEBSOCKET_URL = env("DJANGO_WEBSOCKET_URL", default="")
+
 
 # Cadastro
 # ------------------------------------------------------------------------------
@@ -344,6 +371,7 @@ REST_FRAMEWORK = {
         "tmdb": env("DJANGO_THROTTLE_TMDB", default="30/min"),
         "content": env("DJANGO_THROTTLE_CONTENT", default="20/min"),
         "actions": env("DJANGO_THROTTLE_ACTIONS", default="60/min"),
+        "messages": env("DJANGO_THROTTLE_MESSAGES", default="40/min"),
         # Trocar senha, editar perfil e excluir conta; pedir link de nova senha (#151)
         "account": env("DJANGO_THROTTLE_ACCOUNT", default="10/min"),
         "password_reset": env("DJANGO_THROTTLE_PASSWORD_RESET", default="5/hour"),

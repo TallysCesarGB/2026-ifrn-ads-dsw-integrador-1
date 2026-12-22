@@ -1,0 +1,31 @@
+{% load icons %}
+
+{# "Enviar no privado": aberto pelos botões [data-share-post] e [data-share-film] (share.js). #}
+<dialog class="share-dialog"
+        id="shareDialog"
+        aria-labelledby="shareDialogTitle">
+  <div class="share-dialog-inner">
+    <header class="share-dialog-header">
+      <div>
+        <h2 id="shareDialogTitle">Enviar no privado</h2>
+        <p class="share-dialog-subtitle" id="shareDialogSubtitle"></p>
+      </div>
+      <button type="button"
+              class="share-dialog-close"
+              id="shareDialogClose"
+              aria-label="Fechar">{% icon "x" %}</button>
+    </header>
+    <label for="shareMessage" class="visually-hidden">Mensagem (opcional)</label>
+    <textarea id="shareMessage"
+              rows="2"
+              maxlength="2000"
+              placeholder="Escreva algo (opcional)…"></textarea>
+    <label for="shareSearch" class="visually-hidden">Buscar pessoas</label>
+    <input type="search"
+           id="shareSearch"
+           placeholder="Buscar entre suas conversas e quem você segue…"
+           autocomplete="off" />
+    <ul class="share-results" id="shareResults" aria-live="polite">
+    </ul>
+  </div>
+</dialog>

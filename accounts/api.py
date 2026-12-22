@@ -22,8 +22,12 @@ from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from rest_framework_simplejwt.views import TokenBlacklistView
 from rest_framework_simplejwt.views import TokenObtainPairView
 
+from .blocking import block_user
+from .blocking import is_blocked
+from .blocking import unblock_user
 from .forms import ProfileEditForm
 from .models import Follow
+from .models import Profile
 from .models import annotate_profile_counts
 from .models import username_for_email_login
 from .serializers import DeleteAccountSerializer
@@ -248,6 +252,8 @@ class FollowToggleView(APIView):
         target = get_object_or_404(User, id=user_id)
         if target == request.user:
             return Response({"error": "Você não pode seguir a si mesmo."}, status=400)
+        if is_blocked(request.user, target):
+            raise PermissionDenied("Não é possível seguir este perfil.")
         Follow.objects.get_or_create(follower=request.user, followed=target)
         return Response(
             {"following": True, "followers_count": target.profile.followers_count},
@@ -260,3 +266,54 @@ class FollowToggleView(APIView):
         return Response(
             {"following": False, "followers_count": target.profile.followers_count},
         )
+
+
+class BlockActionSerializer(serializers.Serializer):
+    blocked = serializers.BooleanField()
+
+
+class BlockToggleView(APIView):
+    """POST /api/v1/users/id/{user_id}/block/ bloqueia; DELETE desbloqueia.
+    Bloquear desfaz os follows nas duas direções e impede mensagens."""
+
+    permission_classes = [permissions.IsAuthenticated]
+    throttle_scope = "actions"
+    serializer_class = BlockActionSerializer
+
+    @extend_schema(request=None, responses=BlockActionSerializer)
+    def post(self, request, user_id):
+        target = get_object_or_404(User, id=user_id)
+        if target == request.user:
+            raise ValidationError({"detail": "Você não pode bloquear a si mesmo."})
+        block_user(request.user, target)
+        return Response({"blocked": True})
+
+    @extend_schema(request=None, responses=BlockActionSerializer)
+    def delete(self, request, user_id):
+        target = get_object_or_404(User, id=user_id)
+        unblock_user(request.user, target)
+        return Response({"blocked": False})
+
+
+class MessagePrivacySerializer(serializers.Serializer):
+    message_privacy = serializers.ChoiceField(choices=Profile.MessagePrivacy.choices)
+
+
+class MessagePrivacyView(APIView):
+    """GET/PATCH /api/v1/auth/privacy/ — quem pode me mandar mensagem."""
+
+    permission_classes = [permissions.IsAuthenticated]
+    write_throttle_scope = "account"
+    serializer_class = MessagePrivacySerializer
+
+    def get(self, request):
+        return Response({"message_privacy": request.user.profile.message_privacy})
+
+    @extend_schema(request=MessagePrivacySerializer, responses=MessagePrivacySerializer)
+    def patch(self, request):
+        serializer = MessagePrivacySerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        profile = request.user.profile
+        profile.message_privacy = serializer.validated_data["message_privacy"]
+        profile.save(update_fields=["message_privacy", "updated_at"])
+        return Response({"message_privacy": profile.message_privacy})

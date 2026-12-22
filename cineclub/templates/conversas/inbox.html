@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+
+{% load static icons %}
+
+{% block title %}
+  {% if other %}
+    @{{ other.username }} — Mensagens
+  {% else %}
+    Mensagens
+  {% endif %}
+  — CineClub
+{% endblock %}
+{% block content %}
+  <div class="chat-shell {% if other %}has-active{% endif %}"
+       id="chatShell"
+       data-conversation-id="{{ active_id|default:'' }}"
+       data-other-username="{{ other.username|default:'' }}"
+       data-other-last-read="{{ other_last_read|default:0 }}"
+       data-page-size="30">
+    <aside class="chat-list" aria-label="Conversas">
+      <h1 class="chat-list-title serif">Mensagens</h1>
+      <ul id="conversationList">
+        {% for c in conversations %}
+          {% with peer=c.conversation.others.0.user last=c.conversation.last_message %}
+            <li class="chat-list-item {% if c.unread %}unread{% endif %} {% if c.conversation_id == active_id %}active{% endif %}"
+                data-conversation-id="{{ c.conversation_id }}">
+              <a href="{% url 'conversas:detail' conversation_id=c.conversation_id %}"
+                 {% if c.conversation_id == active_id %}aria-current="page"{% endif %}>
+                <img src="{{ peer.profile.avatar_url }}"
+                     alt=""
+                     class="avatar-sm"
+                     width="44"
+                     height="44" />
+                <span class="chat-list-body">
+                  <span class="chat-list-name">{{ peer.profile.display_name_or_username }}</span>
+                  <span class="chat-list-preview">
+                    {% if last.sender_id == user.id %}Você:{% endif %}
+                    {{ last.preview }}
+                  </span>
+                </span>
+                <span class="chat-list-side">
+                  <time datetime="{{ last.created_at|date:'c' }}">{{ last.created_at|date:"d/m" }}</time>
+                  <span class="nav-badge chat-unread {% if not c.unread %}is-hidden{% endif %}">{{ c.unread }}</span>
+                </span>
+              </a>
+            </li>
+          {% endwith %}
+        {% empty %}
+          <li class="chat-list-empty" id="conversationListEmpty">
+            Nenhuma conversa ainda. Abra o perfil de alguém e toque em “Mensagem”, ou use o botão {% icon "send" class="icon-sm" %} de uma indicação.
+          </li>
+        {% endfor %}
+      </ul>
+    </aside>
+    <section class="chat-pane" aria-label="Conversa">
+      {% if other %}
+        <header class="chat-header">
+          <a href="{% url 'conversas:inbox' %}"
+             class="chat-back"
+             aria-label="Voltar às conversas">{% icon "arrow-left" %}</a>
+          <a href="{% url 'accounts:profile' username=other.username %}"
+             class="chat-peer">
+            <img src="{{ other.profile.avatar_url }}"
+                 alt=""
+                 class="avatar-sm"
+                 width="36"
+                 height="36" />
+            <span>
+              <strong>{{ other.profile.display_name_or_username }}</strong>
+              <small>@{{ other.username }}</small>
+            </span>
+          </a>
+        </header>
+        <div class="chat-messages"
+             id="chatMessages"
+             role="log"
+             aria-live="polite"
+             aria-relevant="additions">
+          {% if has_more %}
+            <button type="button" class="chat-load-older" id="chatLoadOlder">Carregar mensagens anteriores</button>
+          {% endif %}
+          {% for m in chat_messages %}
+            {% include "conversas/_message.html" %}
+          {% empty %}
+            <p class="chat-empty" id="chatEmpty">
+              {% if draft %}
+                Comece a conversa com @{{ other.username }}.
+              {% else %}
+                Nenhuma mensagem por aqui.
+              {% endif %}
+            </p>
+          {% endfor %}
+        </div>
+        <div class="chat-status">
+          <span class="chat-typing is-hidden" id="chatTyping">@{{ other.username }} está digitando…</span>
+          <span class="chat-seen is-hidden" id="chatSeen">Visto</span>
+        </div>
+        {% if blocked %}
+          <p class="chat-blocked">Não é possível enviar mensagens nesta conversa.</p>
+        {% else %}
+          <form class="chat-composer" id="chatComposer" autocomplete="off">
+            <label for="chatInput" class="visually-hidden">Mensagem para @{{ other.username }}</label>
+            <textarea id="chatInput"
+                      name="content"
+                      rows="1"
+                      maxlength="2000"
+                      placeholder="Mensagem…"
+                      required></textarea>
+            <button type="submit" class="chat-send" aria-label="Enviar">{% icon "send" %}</button>
+          </form>
+          <p class="chat-error is-hidden" id="chatError" role="alert"></p>
+        {% endif %}
+      {% else %}
+        <div class="empty-state chat-placeholder">
+          <div class="empty-icon">{% icon "send" %}</div>
+          <h3>Suas mensagens</h3>
+          <p>Converse no privado e mande indicações para quem você segue.</p>
+        </div>
+      {% endif %}
+    </section>
+  </div>
+{% endblock %}
+{% block extra_scripts %}
+  <script src="{% static 'js/chat.js' %}"></script>
+{% endblock %}

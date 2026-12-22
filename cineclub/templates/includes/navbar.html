@@ -32,6 +32,26 @@
        class="nav-list {% if request.resolver_match.app_name == 'watchlist' %}active{% endif %}"
        title="Minha lista"
        aria-label="Minha lista">{% icon "bookmark" %}</a>
+    <a href="{% url 'conversas:inbox' %}"
+       class="nav-list nav-icon {% if request.resolver_match.app_name == 'conversas' %}active{% endif %}"
+       title="Mensagens"
+       aria-label="Mensagens{% if unread.messages %}: {{ unread.messages }} conversa{{ unread.messages|pluralize }} com mensagem nova{% endif %}"
+       data-unread-link="messages">
+      {% icon "send" %}
+      <span class="nav-badge {% if not unread.messages %}is-hidden{% endif %}"
+            data-unread-badge="messages"
+            aria-hidden="true">{{ unread.messages }}</span>
+    </a>
+    <a href="{% url 'notifications:list' %}"
+       class="nav-list nav-icon {% if request.resolver_match.app_name == 'notifications' %}active{% endif %}"
+       title="Notificações"
+       aria-label="Notificações{% if unread.notifications %}: {{ unread.notifications }} nova{{ unread.notifications|pluralize }}{% endif %}"
+       data-unread-link="notifications">
+      {% icon "bell" %}
+      <span class="nav-badge {% if not unread.notifications %}is-hidden{% endif %}"
+            data-unread-badge="notifications"
+            aria-hidden="true">{{ unread.notifications }}</span>
+    </a>
     <a href="{% url 'posts:new_post' %}"
        class="btn-gold"
        aria-label="Indicar filme">+<span class="nav-label"> Indicar</span></a>

@@ -58,3 +58,10 @@ DJANGO_ADMINS=
 # DJANGO_THROTTLE_REGISTER=10/hour
 # DJANGO_THROTTLE_ACCOUNT=10/min
 # DJANGO_THROTTLE_PASSWORD_RESET=5/hour
+
+# Tempo real (chat e notificações)
+# ------------------------------------------------------------------------------
+# Processos do serviço websocket (Uvicorn). Padrão: 2.
+# WEBSOCKET_WORKERS=2
+# Envio de mensagens no chat por usuário. Padrão: 40/min.
+# DJANGO_THROTTLE_MESSAGES=40/min

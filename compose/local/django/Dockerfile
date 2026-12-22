@@ -44,6 +44,10 @@ COPY ./compose/local/django/start /start
 RUN sed -i 's/\r$//g' /start
 RUN chmod +x /start
 
+COPY ./compose/local/django/start-websocket /start-websocket
+RUN sed -i 's/\r$//g' /start-websocket
+RUN chmod +x /start-websocket
+
 
 
 ENTRYPOINT ["/entrypoint"]

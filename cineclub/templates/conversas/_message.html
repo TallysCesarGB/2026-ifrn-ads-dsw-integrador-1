@@ -1,0 +1,41 @@
+{% load icons %}
+
+<div class="chat-msg {% if m.sender_id == user.id %}mine{% endif %} {% if m.is_removed %}removed{% endif %}"
+     data-message-id="{{ m.id }}"
+     data-sender-id="{{ m.sender_id }}">
+  <div class="chat-bubble">
+    {% if m.is_removed %}
+      <em class="chat-removed">Mensagem apagada</em>
+    {% else %}
+      {% if m.has_film %}
+        <a class="chat-film"
+           href="{% if m.post_id %}{% url 'posts:detail' post_id=m.post_id %}{% else %}{{ m.film_url }}{% endif %}">
+          {% if m.poster_url %}
+            <img src="{{ m.poster_url }}" alt="" width="46" height="69" loading="lazy" />
+          {% else %}
+            <span class="chat-film-empty">{% icon "clapperboard" %}</span>
+          {% endif %}
+          <span class="chat-film-info">
+            <span class="chat-film-kind">
+              {% if m.kind == "post" %}
+                Indicação compartilhada
+              {% else %}
+                Indicou {% if m.media_type == "tv" %}uma série{% else %}um filme{% endif %}
+              {% endif %}
+            </span>
+            <strong>{{ m.title }}</strong>
+          </span>
+        </a>
+      {% endif %}
+      {% if m.content %}<p class="chat-text">{{ m.content|linebreaksbr }}</p>{% endif %}
+    {% endif %}
+  </div>
+  <div class="chat-meta">
+    <time datetime="{{ m.created_at|date:'c' }}">{{ m.created_at|date:"d/m H:i" }}</time>
+    {% if m.sender_id == user.id and not m.is_removed %}
+      <button type="button"
+              class="chat-msg-delete"
+              aria-label="Apagar mensagem">{% icon "trash-2" class="icon-sm" %}</button>
+    {% endif %}
+  </div>
+</div>

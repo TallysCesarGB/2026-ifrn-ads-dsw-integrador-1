@@ -14,6 +14,8 @@ classifiers = [
 ]
 dependencies = [
   "argon2-cffi==25.1.0",
+  "channels==4.3.2",
+  "channels-redis==4.3.0",
   "django==6.1.4",
   "django-cors-headers==4.9.0",
   "django-environ==0.14.0",
@@ -28,12 +30,14 @@ dependencies = [
   "psycopg[c]==3.3.10",
   "redis==8.2.1",
   "requests==2.34.2",
+  "uvicorn[standard]==0.58.0",
   "whitenoise==6.12.0",
 ]
 
 [dependency-groups]
 dev = [
   "coverage==7.18.0",
+  "daphne==4.2.3",
   "django-coverage-plugin==3.2.2",
   "django-debug-toolbar==9.0.0",
   "django-extensions==4.1",
@@ -190,7 +194,19 @@ python_files = [
 
 [tool.coverage]
 # ==== Coverage ====
-run.source = [ "accounts", "cineclub", "config", "films", "forum", "posts", "ratings", "watchlist" ]
+run.source = [
+  "accounts",
+  "cineclub",
+  "config",
+  "conversas",
+  "films",
+  "forum",
+  "notifications",
+  "posts",
+  "ratings",
+  "realtime",
+  "watchlist",
+]
 run.omit = [
   "*/migrations/*",
   "*/tests/*",

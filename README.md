@@ -49,6 +49,8 @@ Tallys Cesar Gurgel Batista
 - Title page with synopsis, cast, trailer and where to watch in Brazil.
 - Ratings from 1 to 10 and a community average.
 - Rankings in *stories* format: trending in Brazil and worldwide, upcoming releases, most recommended and best rated on CineClub.
+- Private chat in real time: send a recommendation (a post or any title) privately and talk, with "typing…", read receipts, delete for everyone and a privacy setting for who can message you; block users.
+- Real-time notifications (new follower, like, comment, reshare, forum reply) with a counter in the top bar.
 - REST API with JWT and OpenAPI documentation (Swagger and Redoc).
 
 ## Architecture
@@ -82,10 +84,42 @@ flowchart LR
 | `forum` | Forum for each movie/show, with replies | `ForumMessage` |
 | `watchlist` | Watch list and watched titles | `WatchlistItem` |
 | `ratings` | User scores per title | `Rating` |
+| `conversas` | Private chat: conversations, messages, privacy rules | `Conversation`, `ConversationMember`, `Message` |
+| `notifications` | Notifications generated from the actions | `Notification` |
+| `realtime` | WebSocket (Channels consumer, auth, publishing after commit) | none |
 | `cineclub.users` | The template's user model (`users.User`) | `User` |
 
 Movie and show data is not stored in the database: it is fetched from TMDB and cached.
 
+
+### Real time: private chat and notifications
+
+Private messages and notifications arrive **instantly over WebSocket** (Django Channels), without polling. Writes and delivery are split on purpose:
+
+```mermaid
+sequenceDiagram
+    participant A as Sender (browser)
+    participant G as Gunicorn (WSGI)
+    participant DB as PostgreSQL
+    participant R as Redis (channel layer)
+    participant W as websocket service (Uvicorn, ASGI)
+    participant B as Recipient (browser)
+    B->>W: wss://<host>/ws/ (session cookie, Origin checked)
+    A->>G: POST /api/v1/conversations/<id>/messages/ (client_id)
+    G->>DB: validate, rate limit, save
+    G-->>R: after commit: event to group user.<id>
+    R-->>W: event
+    W-->>B: {"type": "message", ...}
+    Note over B,W: on reconnect the page fetches what it missed: ?after=<last id>
+```
+
+- **Everything goes through the REST API** (validation, rate limiting, permissions); the WebSocket only delivers events published **after the commit**. Nobody receives a message that was not saved, and the socket is never the only source of truth.
+- **One connection per tab**, multiplexed (messages, notifications, "typing…", read receipts), joined to the user's group `user.<id>`. The client reconnects with exponential backoff and jitter and resynchronises through the API.
+- **Separate ASGI service**: Gunicorn keeps serving the pages; the long WebSocket connections live in the `websocket` service (Uvicorn), and Traefik routes only `/ws/` to it. Both talk through Redis.
+- **Security**: `AllowedHostsOriginValidator` (blocks cross-site WebSocket hijacking), session authentication on the site and, for API clients, a **single-use 30 s ticket** (`POST /api/v1/realtime/ticket/`) instead of putting the JWT in the URL.
+- **Idempotent sending**: each message carries a `client_id`; resending after a network failure does not duplicate it.
+- **Privacy**: by default only people you follow can start a conversation with you (Privacy page: everyone / people I follow / nobody); blocking someone removes follows both ways and stops messages and notifications. Private messages are not shown in the admin.
+- **Notifications** (follow, like, comment, reshare, forum reply) come from model signals, so the site and the API behave the same; undoing a like or follow withdraws the notification, and repeating it does not stack duplicates.
 ## Stack
 
 | Layer | Technology |
@@ -114,6 +148,9 @@ Movie and show data is not stored in the database: it is fetched from TMDB and c
 ├── ratings/                 # ratings
 ├── forum/                   # forum for each movie/show
 ├── watchlist/               # saved to watch and watched
+├── conversas/               # private chat
+├── notifications/           # notifications
+├── realtime/                # WebSocket (Channels) and config/asgi.py
 ├── docs/images/             # screenshots and the demo GIF in this README
 ├── fixtures/demo_data.json  # demo data
 ├── compose/                 # development and production Dockerfiles
@@ -142,7 +179,7 @@ pre-commit install
 cp .envs/.local/.tmdb.example .envs/.local/.tmdb
 # edit .envs/.local/.tmdb and fill in TMDB_READ_ACCESS_TOKEN (or, alternatively, TMDB_API_KEY)
 
-# 3. Build and start Django + PostgreSQL
+# 3. Build and start Django, the WebSocket service (port 8001), PostgreSQL and Redis
 export COMPOSE_FILE=docker-compose.local.yml
 docker compose build
 docker compose up -d
@@ -234,6 +271,10 @@ The tests cover models, views and the API of every app. TMDB calls are mocked wi
 | `/filmes/<media_type>/<tmdb_id>/` | Movie/show details, rating, where to watch |
 | `/filmes/<media_type>/<tmdb_id>/forum/` | Movie/show forum |
 | `/lista/` and `/lista/assistidos/` | Titles to watch and already watched |
+| `/mensagens/` and `/mensagens/<id>/` | Private chat |
+| `/notificacoes/` | Notifications |
+| `/posts/<id>/` | One recommendation |
+| `/accounts/conta/privacidade/` | Who can message me and blocked users |
 | `/admcc/` | Django admin |
 
 ## Sign-up and login
@@ -279,6 +320,18 @@ Login and sign-up are rate-limited per IP (`429 Too Many Requests`): 10 logins p
 | `GET/DELETE /api/v1/posts/<id>/` | One recommendation / delete it (author only) |
 | `GET/POST /api/v1/posts/<id>/comments/` | Comments |
 | `GET/DELETE /api/v1/posts/<id>/comments/<comment_id>/` | One comment / delete it (comment author or post owner) |
+| `GET/POST /api/v1/conversations/` | Inbox / open a conversation (`{"username": ...}`; respects the recipient's privacy) |
+| `GET/DELETE /api/v1/conversations/<id>/` | One conversation / delete it for you only |
+| `GET/POST /api/v1/conversations/<id>/messages/` | Messages (`?before=<id>` pages back, `?after=<id>` catches up) / send text, a title (`tmdb_id` + `media_type`, confirmed on TMDB) or a post (`post_id`), with an optional `client_id` |
+| `DELETE /api/v1/conversations/<id>/messages/<message_id>/` | Delete for everyone (sender only) |
+| `POST /api/v1/conversations/<id>/read/` | Mark as read up to `message_id` |
+| `GET /api/v1/conversations/recipients/?q=` | Who you can send a recommendation to |
+| `GET /api/v1/notifications/` | Notifications, newest first |
+| `GET /api/v1/notifications/unread/` | Unread notifications and conversations |
+| `POST /api/v1/notifications/read/` | Mark as read (`ids`, or all) |
+| `POST /api/v1/realtime/ticket/` | Single-use ticket to open `wss://<host>/ws/?ticket=...` |
+| `POST/DELETE /api/v1/users/id/<id>/block/` | Block / unblock |
+| `GET/PATCH /api/v1/auth/privacy/` | Who can message me (`everyone`, `following`, `nobody`) |
 | `GET /api/v1/films/search/?q=&type=` | Search movies/shows on TMDB |
 | `GET /api/v1/films/<media_type>/<id>/` | Title details |
 | `GET /api/v1/films/rankings/<category>/` | Rankings (`movies`, `series`, `world`, `upcoming`, `app`, `rated`) |
@@ -304,7 +357,7 @@ curl -X POST http://localhost:8000/api/v1/auth/token/ \
 
 ## Deployment
 
-Planned for **AWS**, on an EC2 instance with `docker-compose.production.yml` (Django with Gunicorn, PostgreSQL, Redis, Nginx for media and Traefik with HTTPS through Let's Encrypt).
+Planned for **AWS**, on an EC2 instance with `docker-compose.production.yml` (Django with Gunicorn, the WebSocket service with Uvicorn, PostgreSQL, Redis, Nginx for media and Traefik with HTTPS through Let's Encrypt).
 
 1. Copy the templates and fill them in (the files without `.example` are never version-controlled):
 
@@ -319,6 +372,8 @@ Planned for **AWS**, on an EC2 instance with `docker-compose.production.yml` (Dj
 2. Start it with `docker compose -f docker-compose.production.yml up -d --build`, then apply the migrations with `manage.py`'s `migrate` command inside the `django` container (`docker compose -f docker-compose.production.yml run --rm django python manage.py migrate`).
 
 Every service has `restart: unless-stopped` (it comes back after the instance reboots) and a healthcheck: Django only starts once Postgres and Redis are healthy, and Traefik only after Django (`/healthz/` checks the database). Gunicorn runs `WEB_CONCURRENCY` workers (default 2 × CPUs + 1) with `GUNICORN_TIMEOUT` (30 s), in `config/gunicorn_conf.py`. CI builds the production image on every PR.
+
+The `websocket` service uses the same image and runs `compose/production/django/start-websocket` (Uvicorn, `WEBSOCKET_WORKERS` workers, default 2, with WebSocket pings every 20 s); Traefik sends `wss://<domain>/ws/` to it. Message sending is limited by `DJANGO_THROTTLE_MESSAGES` (default 40/min).
 
 ## License
 

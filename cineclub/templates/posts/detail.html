@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+
+{% load static %}
+
+{% block title %}{{ post.title }} — indicação de @{{ post.user.username }} — CineClub{% endblock %}
+{% block content %}
+  <div class="container-narrow">
+    <div class="feed-body"
+         id="postsContainer"
+         {% if open_comments %}data-open-comments="{{ post.id }}"{% endif %}>
+      {% include "posts/_post_list.html" %}
+    </div>
+  </div>
+{% endblock %}
+{% block extra_scripts %}
+  <script src="{% static 'js/feed.js' %}"></script>
+  <script src="{% static 'js/save_film.js' %}"></script>
+{% endblock %}

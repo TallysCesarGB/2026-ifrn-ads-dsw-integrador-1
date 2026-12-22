@@ -8,6 +8,7 @@ urlpatterns = [
     path("", views.feed, name="feed"),
     path("feed/mais/", views.feed_more, name="feed_more"),
     path("indicar/", views.new_post, name="new_post"),
+    path("posts/<int:post_id>/", views.post_detail, name="detail"),
     path("posts/<int:post_id>/excluir/", views.delete_post, name="delete_post"),
     path(
         "comentarios/<int:comment_id>/excluir/",

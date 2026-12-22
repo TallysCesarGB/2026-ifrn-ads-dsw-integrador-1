@@ -181,4 +181,11 @@
       }
     });
   }
+  // Página da indicação vinda de uma notificação de comentário: já abre os
+  // comentários.
+  const openComments = container && container.dataset.openComments;
+  if (openComments) {
+    const toggle = container.querySelector(`.post-card[data-post-id="${openComments}"] .comment-toggle-btn`);
+    if (toggle) toggle.click();
+  }
 })();

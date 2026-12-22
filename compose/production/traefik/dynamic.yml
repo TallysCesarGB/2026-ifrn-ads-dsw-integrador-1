@@ -15,6 +15,16 @@ http:
         # https://doc.traefik.io/traefik/routing/routers/#certresolver
         certResolver: letsencrypt
 
+    # WebSocket do chat e das notificações: /ws/ vai para o serviço ASGI.
+    # A regra é mais longa que a do site, então tem prioridade sobre ela.
+    websocket-router:
+      rule: '(Host(`{{ env "CINECLUB_DOMAIN" }}`) || Host(`www.{{ env "CINECLUB_DOMAIN" }}`)) && PathPrefix(`/ws/`)'
+      entryPoints:
+        - web-secure
+      service: websocket
+      tls:
+        certResolver: letsencrypt
+
     web-media-router:
       rule: '(Host(`{{ env "CINECLUB_DOMAIN" }}`) || Host(`www.{{ env "CINECLUB_DOMAIN" }}`)) && PathPrefix(`/media/`)'
       entryPoints:
@@ -43,6 +53,11 @@ http:
       loadBalancer:
         servers:
           - url: http://django:5000
+
+    websocket:
+      loadBalancer:
+        servers:
+          - url: http://websocket:8001
 
     django-media:
       loadBalancer:

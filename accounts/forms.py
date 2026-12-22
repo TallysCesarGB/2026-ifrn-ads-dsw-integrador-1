@@ -179,3 +179,12 @@ class DeleteAccountForm(forms.Form):
         if not self.user.check_password(password):
             raise forms.ValidationError("Senha incorreta.")
         return password
+
+
+class MessagePrivacyForm(forms.ModelForm):
+    """Quem pode começar uma conversa privada comigo (chat)."""
+
+    class Meta:
+        model = Profile
+        fields = ["message_privacy"]
+        widgets = {"message_privacy": forms.RadioSelect}

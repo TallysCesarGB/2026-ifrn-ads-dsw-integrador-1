@@ -10,4 +10,9 @@ urlpatterns = [
         api.FollowToggleView.as_view(),
         name="api-follow-toggle",
     ),
+    path(
+        "users/id/<int:user_id>/block/",
+        api.BlockToggleView.as_view(),
+        name="api-block-toggle",
+    ),
 ]
