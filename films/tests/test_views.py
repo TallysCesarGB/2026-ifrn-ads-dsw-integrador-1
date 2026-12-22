@@ -1,4 +1,6 @@
 import pytest
+import requests
+from django.core.cache import cache
 from django.urls import reverse
 
 from films import services
@@ -68,15 +70,45 @@ class TestFilmDetailView:
         assert 'id="trailerFrame"' not in html
         assert 'id="playTrailerBtn"' not in html
 
-    def test_404_when_tmdb_fails(self, auth_client, mocker):
+    def test_404_when_tmdb_says_not_found(self, auth_client, mocker):
         mocker.patch(
             "films.services.get_detail",
-            side_effect=services.TMDBError("not found"),
+            side_effect=services.TMDBNotFoundError("TMDB 404: /movie/999999"),
         )
         response = auth_client.get(
             reverse("films:detail", kwargs={"media_type": "movie", "tmdb_id": 999999}),
         )
         assert response.status_code == 404
+
+    @pytest.mark.parametrize(
+        "error",
+        [
+            services.TMDBError("TMDB indisponível: /movie/603 (Timeout)"),
+            services.TMDBError("TMDB 500: /movie/603"),
+        ],
+        ids=["timeout", "http-500"],
+    )
+    def test_503_when_tmdb_is_down(self, auth_client, mocker, error):
+        """#147: falha de rede ou 5xx não é "não encontrado"."""
+        mocker.patch("films.services.get_detail", side_effect=error)
+        response = auth_client.get(
+            reverse("films:detail", kwargs={"media_type": "movie", "tmdb_id": 603}),
+        )
+        assert response.status_code == 503
+        assert "films/tmdb_unavailable.html" in [t.name for t in response.templates]
+        assert "Tentar de novo" in response.content.decode()
+
+    def test_503_when_requests_times_out(self, auth_client, mocker):
+        cache.clear()
+        mocker.patch(
+            "films.services.requests.get",
+            side_effect=requests.Timeout("timeout"),
+        )
+        response = auth_client.get(
+            reverse("films:detail", kwargs={"media_type": "movie", "tmdb_id": 603}),
+        )
+        cache.clear()
+        assert response.status_code == 503
 
 
 @pytest.mark.django_db
