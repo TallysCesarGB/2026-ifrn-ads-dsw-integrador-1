@@ -17,6 +17,7 @@ print(json.dumps({
     "middleware": settings.MIDDLEWARE,
     "email_backend": settings.EMAIL_BACKEND,
     "request_handlers": settings.LOGGING["loggers"]["django.request"]["handlers"],
+    "log_formatter": settings.LOGGING["formatters"]["json"]["()"],
     "servers": [s["url"] for s in settings.SPECTACULAR_SETTINGS["SERVERS"]],
 }))
 """

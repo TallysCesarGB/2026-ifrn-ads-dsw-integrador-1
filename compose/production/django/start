@@ -7,5 +7,11 @@ set -o nounset
 
 python /app/manage.py collectstatic --noinput
 
+# Métricas somadas entre os processos (observability/metrics.py). Começa vazio:
+# os números de antes de reiniciar não valem mais.
+export PROMETHEUS_MULTIPROC_DIR=/tmp/cineclub-metrics
+rm -rf /tmp/cineclub-metrics
+mkdir -p /tmp/cineclub-metrics
+
 # Workers, timeout e logs em config/gunicorn_conf.py (#150).
 exec gunicorn config.wsgi --chdir=/app --config /app/config/gunicorn_conf.py

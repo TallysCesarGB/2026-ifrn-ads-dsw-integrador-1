@@ -106,6 +106,7 @@ LOCAL_APPS = [
     "notifications",
     "chat",
     "audit",
+    "observability",
 ]
 # https://docs.djangoproject.com/en/dev/ref/settings/\#installed-apps
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
@@ -157,8 +158,11 @@ MIDDLEWARE = [
     # Primeiro de todos: o healthcheck do Docker não passa por ALLOWED_HOSTS
     # nem pelo redirecionamento para HTTPS (#150).
     "config.health.HealthCheckMiddleware",
+    "observability.middleware.MonitoringEndpointsMiddleware",
     # Logo no começo: tudo o que vem depois já tem request_id e contexto.
     "audit.middleware.AuditMiddleware",
+    # Dentro da auditoria, para a linha de acesso já sair com o request_id.
+    "observability.middleware.RequestMetricsMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "corsheaders.middleware.CorsMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
@@ -300,7 +304,8 @@ LOGGING = {
     "disable_existing_loggers": False,
     "formatters": {
         "verbose": {
-            "format": "%(levelname)s %(asctime)s %(module)s %(process)d %(thread)d %(message)s",
+            "()": "observability.logs.ContextFormatter",
+            "format": "%(levelname)s %(asctime)s %(module)s [%(request_id)s] %(message)s",
         },
     },
     "handlers": {
@@ -342,6 +347,14 @@ WEBSOCKET_URL = env("DJANGO_WEBSOCKET_URL", default="")
 # Liga/desliga a criação de contas no site (/accounts/login/) e na API
 # (POST /api/v1/auth/register/).
 ACCOUNT_ALLOW_REGISTRATION = env.bool("DJANGO_ACCOUNT_ALLOW_REGISTRATION", True)
+
+# MONITORAMENTO
+# ------------------------------------------------------------------------------
+# Token que o Prometheus manda em `Authorization: Bearer`. Vazio, `/metrics`
+# responde 404 (e fica aberto só com DEBUG).
+METRICS_TOKEN = env("DJANGO_METRICS_TOKEN", default="")
+# A partir deste tempo, a linha de acesso sai como WARNING.
+SLOW_REQUEST_MS = env.int("DJANGO_SLOW_REQUEST_MS", default=1000)
 
 # AUDITORIA
 # ------------------------------------------------------------------------------
@@ -452,6 +465,11 @@ JAZZMIN_SETTINGS = {
     "user_avatar": lambda user: user.profile.avatar_url,
     "topmenu_links": [
         {"name": "Painel", "url": "admin:index"},
+        {
+            "name": "Monitoramento",
+            "url": "monitoring",
+            "permissions": ["audit.view_auditevent"],
+        },
         {"name": "Ver site", "url": "posts:feed", "new_window": True},
         {"name": "API", "url": "api-docs", "new_window": True},
     ],

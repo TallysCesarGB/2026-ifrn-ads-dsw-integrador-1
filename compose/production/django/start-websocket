@@ -4,6 +4,12 @@ set -o errexit
 set -o pipefail
 set -o nounset
 
+# Métricas somadas entre os processos (observability/metrics.py). Começa vazio:
+# os números de antes de reiniciar não valem mais.
+export PROMETHEUS_MULTIPROC_DIR=/tmp/cineclub-metrics
+rm -rf /tmp/cineclub-metrics
+mkdir -p /tmp/cineclub-metrics
+
 # Serviço WebSocket (chat e notificações). O Traefik manda só /ws/ para cá;
 # as páginas continuam no Gunicorn. Os pings mantêm a conexão viva atrás de
 # proxies e derrubam clientes que sumiram sem fechar.
@@ -17,4 +23,5 @@ exec uvicorn config.asgi:application \
     --ws-ping-interval 20 \
     --ws-ping-timeout 20 \
     --ws-max-size 65536 \
+    --no-access-log \
     --no-server-header

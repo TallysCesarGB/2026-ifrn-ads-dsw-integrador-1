@@ -1,0 +1,246 @@
+{% extends "admin/base_site.html" %}
+
+{% load humanize %}
+
+{% block content_title %}Monitoramento{% endblock %}
+{% block breadcrumbs %}
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item">
+      <a href="{% url 'admin:index' %}">Início</a>
+    </li>
+    <li class="breadcrumb-item">Monitoramento</li>
+  </ol>
+{% endblock %}
+{% block content %}
+  <div class="col-12 monitoring">
+    <section aria-labelledby="mon-system">
+      <h2 id="mon-system" class="fs-5">Sistema agora</h2>
+      <div class="table-responsive">
+        <table class="table align-middle">
+          <tbody>
+            {% for check in system.checks %}
+              <tr>
+                <th scope="row">
+                  {% if check.name == "database" %}
+                    Banco de dados
+                  {% elif check.name == "cache" %}
+                    Cache
+                  {% else %}
+                    Tempo real
+                  {% endif %}
+                </th>
+                <td>
+                  {% if check.ok %}
+                    <span class="badge text-bg-success">Funcionando</span>
+                  {% else %}
+                    <span class="badge text-bg-danger">Fora do ar</span>
+                  {% endif %}
+                </td>
+                <td>{{ check.duration_ms }} ms</td>
+              </tr>
+            {% endfor %}
+            <tr>
+              <th scope="row">TMDB</th>
+              <td>
+                {% if not system.tmdb_configured %}
+                  <span class="badge text-bg-danger">Sem chave</span>
+                {% elif system.tmdb_failure %}
+                  <span class="badge text-bg-warning">Falhou nas últimas 24 h</span>
+                {% else %}
+                  <span class="badge text-bg-success">Sem falhas em 24 h</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if system.tmdb_failure %}Última: {{ system.tmdb_failure.at|date:"d/m H:i" }}, {{ system.tmdb_failure.reason }}{% endif %}
+              </td>
+            </tr>
+            <tr>
+              <th scope="row">Migrations</th>
+              <td>
+                {% if system.pending_migrations %}
+                  <span class="badge text-bg-danger">{{ system.pending_migrations }} pendente{{ system.pending_migrations|pluralize }}</span>
+                {% else %}
+                  <span class="badge text-bg-success">Em dia</span>
+                {% endif %}
+              </td>
+              <td>Banco com {{ system.database_size|filesizeformat }}</td>
+            </tr>
+            <tr>
+              <th scope="row">Trilha de auditoria</th>
+              <td>
+                {{ system.audit_head.sequence|default:0|intcomma }} eventos encadeados
+                {% if system.audit_pending %}, {{ system.audit_pending|intcomma }} aguardando{% endif %}
+              </td>
+              <td>
+                <form method="post">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-sm btn-outline-primary">Conferir integridade</button>
+                </form>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+    <section aria-labelledby="mon-activity">
+      <div class="monitoring-head">
+        <h2 id="mon-activity" class="fs-5">Atividade</h2>
+        <nav class="btn-group btn-group-sm" aria-label="Período">
+          {% for option in periods %}
+            <a href="?dias={{ option }}"
+               class="btn btn-outline-primary{% if option == period %} active{% endif %}"
+               {% if option == period %}aria-current="true"{% endif %}>{{ option }} dias</a>
+          {% endfor %}
+        </nav>
+      </div>
+      <p>
+        <strong>{{ activity.active_users|intcomma }}</strong>
+        pessoa{{ activity.active_users|pluralize }} entr{{ activity.active_users|pluralize:"ou,aram" }} pelo site no período.
+      </p>
+      <div class="monitoring-charts">
+        {% for chart in activity.charts %}
+          <figure class="monitoring-chart">
+            <figcaption>
+              <span>{{ chart.title }}</span>
+              <strong>{{ chart.total|intcomma }}</strong>
+            </figcaption>
+            <svg viewBox="0 -4 {{ chart_width }} {{ chart_height|add:6 }}"
+                 role="img"
+                 aria-label="{{ chart.title }} por dia: {{ chart.total }} no período, pico de {{ chart.peak }}">
+              <line class="monitoring-axis" x1="0" x2="{{ chart_width }}" y1="{{ chart_height }}" y2="{{ chart_height }}" />
+              {% for bar in chart.bars %}
+                <g class="monitoring-bar">
+                <title>{{ bar.day|date:"d/m/Y" }}: {{ bar.value }}</title>
+                <rect class="monitoring-hit" x="{{ bar.x }}" y="0" width="{{ bar.width }}" height="{{ chart_height }}" />
+                {% if bar.height %}
+                  <rect class="monitoring-fill" x="{{ bar.x }}" y="{{ bar.y }}" width="{{ bar.width }}" height="{{ bar.height }}" />
+                {% endif %}
+                </g>
+              {% endfor %}
+            </svg>
+            <div class="monitoring-range">
+              <span>{{ activity.days.0|date:"d/m" }}</span>
+              <span>pico: {{ chart.peak|intcomma }}</span>
+              <span>hoje</span>
+            </div>
+            <details>
+              <summary>Ver em tabela</summary>
+              <table class="table table-sm">
+                <thead>
+                  <tr>
+                    <th scope="col">Dia</th>
+                    <th scope="col">{{ chart.title }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for bar in chart.bars reversed %}
+                    <tr>
+                      <td>{{ bar.day|date:"d/m/Y" }}</td>
+                      <td>{{ bar.value }}</td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </details>
+          </figure>
+        {% endfor %}
+      </div>
+    </section>
+    <section aria-labelledby="mon-security">
+      <h2 id="mon-security" class="fs-5">Segurança</h2>
+      <div class="monitoring-tables">
+        <div class="table-responsive">
+          <table class="table table-sm caption-top">
+            <caption>Origem das falhas de login</caption>
+            <thead>
+              <tr>
+                <th scope="col">IP</th>
+                <th scope="col">Falhas</th>
+                <th scope="col">Contas visadas</th>
+                <th scope="col">Sem conta</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for source in activity.failure_sources %}
+                <tr>
+                  <td>
+                    <a href="{% url 'admin:audit_auditevent_changelist' %}?q={{ source.ip|urlencode }}">{{ source.ip }}</a>
+                  </td>
+                  <td>{{ source.total|intcomma }}</td>
+                  <td>{{ source.accounts|intcomma }}</td>
+                  <td>{{ source.unknown|intcomma }}</td>
+                </tr>
+              {% empty %}
+                <tr>
+                  <td colspan="4">Nenhuma falha no período.</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-sm caption-top">
+            <caption>Rotas mais recusadas</caption>
+            <thead>
+              <tr>
+                <th scope="col">Rota</th>
+                <th scope="col">Motivo</th>
+                <th scope="col">Vezes</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in activity.refused_routes %}
+                <tr>
+                  <td>
+                    <code>/{{ row.details__route }}</code>
+                  </td>
+                  <td>
+                    {% if row.action == "access.denied" %}
+                      Sem permissão
+                    {% else %}
+                      Limite excedido
+                    {% endif %}
+                  </td>
+                  <td>{{ row.total|intcomma }}</td>
+                </tr>
+              {% empty %}
+                <tr>
+                  <td colspan="3">Nenhuma recusa no período.</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-sm caption-top">
+            <caption>Ações sensíveis recentes</caption>
+            <thead>
+              <tr>
+                <th scope="col">Quando</th>
+                <th scope="col">Ação</th>
+                <th scope="col">Autor</th>
+                <th scope="col">Alvo</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for event in activity.sensitive %}
+                <tr>
+                  <td>
+                    <a href="{% url 'admin:audit_auditevent_change' event.pk %}">{{ event.created_at|date:"d/m H:i" }}</a>
+                  </td>
+                  <td>{{ event.get_action_display }}</td>
+                  <td>{{ event.actor_label|default:"sistema" }}</td>
+                  <td>{{ event.target_label|default:"—" }}</td>
+                </tr>
+              {% empty %}
+                <tr>
+                  <td colspan="4">Nenhuma no período.</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+{% endblock %}

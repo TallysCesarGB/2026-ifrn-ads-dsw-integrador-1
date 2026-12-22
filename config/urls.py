@@ -8,11 +8,14 @@ from drf_spectacular.views import SpectacularAPIView
 from drf_spectacular.views import SpectacularRedocView
 from drf_spectacular.views import SpectacularSwaggerView
 
+from observability.views import monitoring
+
 # Erro 500 com o id da requisição, para achar a falha no log.
 handler500 = "audit.views.server_error"
 
 urlpatterns = [
     # Django Admin, use {% url 'admin:index' %}
+    path(f"{settings.ADMIN_URL}monitoramento/", monitoring, name="monitoring"),
     path(settings.ADMIN_URL, admin.site.urls),
     # Site do CineClub (Django Templates)
     path("", include("posts.urls")),

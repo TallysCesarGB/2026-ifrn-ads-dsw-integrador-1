@@ -3,6 +3,7 @@
 import re
 import subprocess
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -21,6 +22,10 @@ class TestCompose:
     @pytest.mark.parametrize("name", sorted(SERVICES))
     def test_every_service_restarts(self, name):
         assert SERVICES[name]["restart"] == "unless-stopped"
+
+    @pytest.mark.parametrize("name", sorted(SERVICES))
+    def test_logs_are_rotated(self, name):
+        assert SERVICES[name]["logging"]["options"]["max-size"]
 
     @pytest.mark.parametrize("name", ["django", "postgres", "redis"])
     def test_healthchecks(self, name):
@@ -71,6 +76,23 @@ class TestGunicorn:
         conf: dict[str, Any] = {}
         exec((ROOT / "config/gunicorn_conf.py").read_text(), conf)  # noqa: S102
         assert conf["workers"] >= 3
+
+    def test_replacement_worker_inherits_the_metrics_slot(self):
+        conf: dict[str, Any] = {}
+        exec((ROOT / "config/gunicorn_conf.py").read_text(), conf)  # noqa: S102
+        workers = [SimpleNamespace(age=age) for age in range(1, 5)]
+        for worker in workers[:3]:
+            conf["pre_fork"](None, worker)
+        conf["child_exit"](None, workers[1])
+        conf["pre_fork"](None, workers[3])
+        assert [w.metrics_slot for w in workers] == [0, 1, 2, 1]
+
+    def test_paths_with_tokens_stay_out_of_the_logs(self):
+        conf: dict[str, Any] = {}
+        exec((ROOT / "config/gunicorn_conf.py").read_text(), conf)  # noqa: S102
+        assert conf["accesslog"] is None
+        start = (ROOT / "compose/production/django/start-websocket").read_text()
+        assert "--no-access-log" in start
 
 
 def _settings_read_by(path):

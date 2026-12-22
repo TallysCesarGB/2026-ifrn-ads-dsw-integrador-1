@@ -28,6 +28,13 @@ DJANGO_AUDIT_HMAC_KEY=troque-por-outra-chave-longa-e-aleatoria
 # Dias de guarda dos eventos (audit_purge). Padrão: seis meses.
 # DJANGO_AUDIT_RETENTION_DAYS=184
 
+# Monitoramento
+# ------------------------------------------------------------------------------
+# Token do /metrics. Sem ele, o endereço responde 404.
+DJANGO_METRICS_TOKEN=
+# Requisição mais lenta que isto sai como WARNING no log.
+# DJANGO_SLOW_REQUEST_MS=1000
+
 # TMDB (https://www.themoviedb.org/settings/api)
 # ------------------------------------------------------------------------------
 TMDB_READ_ACCESS_TOKEN=

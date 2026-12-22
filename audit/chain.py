@@ -30,6 +30,8 @@ from django.db import connection
 from django.db import transaction
 from django.utils import timezone
 
+from observability.metrics import AUDIT_EVENTS
+
 from .models import Action
 from .models import AuditEvent
 
@@ -99,6 +101,7 @@ def seal_pending() -> int:
             sealed.append(event)
         AuditEvent.objects.bulk_update(sealed, ["sequence", "previous_hash", "hash"])
     for event in sealed:
+        AUDIT_EVENTS.labels(event.action, event.outcome).inc()
         # Só ids: dado pessoal fica na tabela, com prazo e acesso controlados.
         logger.info(
             "audit %s seq=%s hash=%s",
