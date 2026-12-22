@@ -1,3 +1,5 @@
+from urllib.parse import unquote
+
 import pytest
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -33,9 +35,13 @@ class TestProfile:
         user.profile.save()
         assert user.profile.display_name_or_username == "tallys"
 
-    def test_avatar_url_fallback_to_dicebear(self, user):
-        assert "dicebear.com" in user.profile.avatar_url
-        assert "tallys" in user.profile.avatar_url
+    def test_avatar_url_fallback_is_local(self, user):
+        """#152: nada de serviço externo nem do username na URL."""
+        url = user.profile.avatar_url
+        assert url.startswith("data:image/svg+xml,")
+        assert "dicebear" not in url
+        assert "tallys" not in url.lower()
+        assert ">T<" in unquote(url)  # iniciais de "Tallys"
 
     def test_str_is_username(self, user):
         assert str(user.profile) == "tallys"

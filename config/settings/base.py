@@ -204,7 +204,11 @@ TEMPLATES = [
                 "django.contrib.messages.context_processors.messages",
             ],
             # {% load icons %}: sprite SVG dos ícones (#54)
-            "libraries": {"icons": "cineclub.templatetags.icons"},
+            # {% load avatars %}: avatar padrão com iniciais (#152)
+            "libraries": {
+                "icons": "cineclub.templatetags.icons",
+                "avatars": "cineclub.templatetags.avatars",
+            },
         },
     },
 ]

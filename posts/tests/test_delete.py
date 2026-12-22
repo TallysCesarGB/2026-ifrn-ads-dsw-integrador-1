@@ -223,8 +223,11 @@ class TestPostDetailAPI:
     def url(self, post_id):
         return reverse("api-post-detail", args=[post_id])
 
-    def test_retrieve_is_public(self, api_client, post):
-        response = api_client.get(self.url(post.id))
+    def test_retrieve_requires_login(self, api_client, post):
+        assert api_client.get(self.url(post.id)).status_code == 401
+
+    def test_retrieve_authenticated(self, api_auth_client, post):
+        response = api_auth_client.get(self.url(post.id))
         assert response.status_code == 200
         assert response.data["title"] == "Matrix"
 
@@ -257,9 +260,13 @@ class TestCommentDetailAPI:
     def url(self, comment):
         return reverse("api-post-comment-detail", args=[comment.post_id, comment.id])
 
-    def test_retrieve_is_public(self, api_client, post, other_user):
+    def test_retrieve_requires_login(self, api_client, post, other_user):
         comment = Comment.objects.create(post=post, user=other_user, content="Oi")
-        response = api_client.get(self.url(comment))
+        assert api_client.get(self.url(comment)).status_code == 401
+
+    def test_retrieve_authenticated(self, api_auth_client, post, other_user):
+        comment = Comment.objects.create(post=post, user=other_user, content="Oi")
+        response = api_auth_client.get(self.url(comment))
         assert response.status_code == 200
         assert response.data["content"] == "Oi"
 

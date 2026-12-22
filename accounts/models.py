@@ -5,6 +5,8 @@ from django.db.models import Count
 from django.db.models import Q
 from django.urls import reverse
 
+from .avatars import initials_avatar
+
 
 def annotate_profile_counts(user_qs):
     """Anota posts/seguidores/seguindo num queryset de usuários, evitando um
@@ -30,6 +32,10 @@ def username_for_email_login(email, password):
         get_user_model().objects.filter(email__iexact=email).order_by("pk"),
     )
     if not users:
+        # Calcula um hash à toa: sem isso, e-mail inexistente responderia
+        # mais rápido que senha errada, e o tempo revelaria quem tem conta
+        # (#152). É o mesmo truque do `ModelBackend` do Django.
+        get_user_model()().set_password(password)
         return None
     if len(users) > 1:
         for user in users:
@@ -93,8 +99,8 @@ class Profile(models.Model):
     def avatar_url(self):
         if self.avatar:
             return self.avatar.url
-        # Fallback idêntico ao usado no front-end original (Dicebear)
-        return f"https://api.dicebear.com/7.x/avataaars/svg?seed={self.user.username}"
+        # Iniciais geradas localmente, sem serviço externo (#152).
+        return initials_avatar(self.display_name_or_username, seed=self.user.username)
 
     def _user_annotation(self, name):
         """Valor anotado por `annotate_profile_counts`, se o usuário já estiver

@@ -42,9 +42,14 @@ class TestUserSearchQueryCount:
             assert item["posts_count"] == 2
             assert item["followers_count"] == 1
 
-    def test_search_api(self, api_client, many_users, django_assert_max_num_queries):
+    def test_search_api(
+        self,
+        api_auth_client,
+        many_users,
+        django_assert_max_num_queries,
+    ):
         with django_assert_max_num_queries(MAX_QUERIES):
-            response = api_client.get("/api/v1/users/search/?q=cinefilo")
+            response = api_auth_client.get("/api/v1/users/search/?q=cinefilo")
         results = response.data["results"]
         assert len(results) == N_USERS
         for item in results:
