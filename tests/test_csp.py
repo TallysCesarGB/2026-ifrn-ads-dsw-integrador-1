@@ -72,7 +72,9 @@ class TestPagesHaveNoInlineCode:
 
 
 def _files(pattern):
-    return sorted(APPS_DIR.glob(pattern))
+    # E-mails ficam de fora: não passam pela CSP do site, e os leitores de e-mail
+    # só respeitam o estilo embutido.
+    return sorted(p for p in APPS_DIR.glob(pattern) if p.parent.name != "emails")
 
 
 @pytest.mark.parametrize(

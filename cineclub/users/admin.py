@@ -23,6 +23,7 @@ class UserAdmin(auth_admin.UserAdmin):
             {
                 "fields": (
                     "is_active",
+                    "awaiting_activation",
                     "is_staff",
                     "is_superuser",
                     "groups",
@@ -32,7 +33,8 @@ class UserAdmin(auth_admin.UserAdmin):
         ),
         (_("Important dates"), {"fields": ("last_login", "date_joined")}),
     )
-    list_display = ["username", "name", "is_superuser"]
+    list_display = ["username", "name", "is_active", "is_superuser"]
+    readonly_fields = ["awaiting_activation"]
     search_fields = ["username", "name", "email"]
 
     # Sem isto, um funcionário com permissão de editar usuários poderia se

@@ -1,0 +1,13 @@
+{% autoescape off %}Olá, @{{ user.username }}!
+
+{% if kind == "activation" %}Use este código para ativar sua conta no CineClub:{% else %}Use este código para criar uma senha nova no CineClub:{% endif %}
+
+    {{ code }}
+
+Ele vale por {{ minutes }} minutos e só funciona uma vez. Não passe este código a
+ninguém: a equipe do CineClub nunca vai pedi-lo.
+
+{% if kind == "activation" %}Se não foi você que criou a conta, ignore este e-mail: ela não será ativada.{% else %}Se não foi você que pediu, ignore este e-mail: sua senha continua a mesma.{% endif %}
+
+— CineClub
+{% endautoescape %}

@@ -2,6 +2,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
 from rest_framework import serializers
 
+from .forms import normalize_code
 from .models import Profile
 
 User = get_user_model()
@@ -98,6 +99,8 @@ class RegisterSerializer(serializers.ModelSerializer):
             username=validated_data["username"],
             email=validated_data["email"],
             password=validated_data["password"],
+            is_active=False,
+            awaiting_activation=True,
         )
         user.profile.display_name = display_name or user.username
         user.profile.save()
@@ -141,3 +144,22 @@ class DeleteAccountSerializer(serializers.Serializer):
         if not self.context["request"].user.check_password(value):
             raise serializers.ValidationError("Senha incorreta.")
         return value
+
+
+class EmailSerializer(serializers.Serializer):
+    email = serializers.EmailField()
+
+
+class CodeSerializer(EmailSerializer):
+    code = serializers.CharField(max_length=20)
+
+    def validate_code(self, value):
+        return normalize_code(value)
+
+
+class PasswordResetConfirmSerializer(CodeSerializer):
+    new_password = serializers.CharField(write_only=True, trim_whitespace=False)
+
+
+class DetailSerializer(serializers.Serializer):
+    detail = serializers.CharField(read_only=True)

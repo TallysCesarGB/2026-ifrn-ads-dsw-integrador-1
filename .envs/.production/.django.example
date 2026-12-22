@@ -48,9 +48,10 @@ REDIS_URL=redis://redis:6379/0
 WEB_CONCURRENCY=3
 GUNICORN_TIMEOUT=30
 
-# E-mail (recuperação de senha e avisos de erro)
+# E-mail (ativação da conta, recuperação de senha e avisos de erro)
 # ------------------------------------------------------------------------------
-# Sem DJANGO_EMAIL_HOST, os e-mails vão só para o log do container.
+# Obrigatório para o cadastro: sem DJANGO_EMAIL_HOST, os códigos vão só para o
+# log do container e ninguém consegue ativar a conta.
 DJANGO_DEFAULT_FROM_EMAIL=CineClub <noreply@cineclub.example.com>
 DJANGO_EMAIL_HOST=
 DJANGO_EMAIL_PORT=587
@@ -72,6 +73,8 @@ DJANGO_ADMINS=
 # DJANGO_THROTTLE_REGISTER=10/hour
 # DJANGO_THROTTLE_ACCOUNT=10/min
 # DJANGO_THROTTLE_PASSWORD_RESET=5/hour
+# DJANGO_THROTTLE_CODE_CHECK=10/min
+# DJANGO_THROTTLE_CODE_SEND=10/hour
 
 # Tempo real (chat e notificações)
 # ------------------------------------------------------------------------------

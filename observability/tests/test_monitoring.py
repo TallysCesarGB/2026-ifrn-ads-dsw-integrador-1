@@ -81,11 +81,12 @@ class TestLogs:
         assert line["db_queries"] > 0
 
     @pytest.mark.django_db
-    def test_reset_token_never_reaches_the_log(self, client, caplog):
+    def test_the_log_has_the_route_and_not_the_path(self, client, caplog):
         with caplog.at_level("INFO", logger="cineclub.access"):
-            client.get("/accounts/conta/redefinir/MQ/token-secreto/")
-        assert "redefinir/<uidb64>/<token>" in caplog.text
-        assert "token-secreto" not in caplog.text
+            client.get("/accounts/perfil/fulano/", {"ticket": "secreto"})
+        assert "perfil/<str:username>" in caplog.text
+        assert "fulano" not in caplog.text
+        assert "secreto" not in caplog.text
 
     @pytest.mark.django_db
     def test_slow_request_is_a_warning(self, client, settings, caplog):

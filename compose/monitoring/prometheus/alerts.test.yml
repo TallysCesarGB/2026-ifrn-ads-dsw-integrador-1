@@ -15,6 +15,8 @@ tests:
         values: '0+10x20'
       - series: 'cineclub_audit_events_total{action="auth.login_failed"}'
         values: '0+5x20'
+      - series: 'cineclub_emails_total{kind="activation",outcome="error"}'
+        values: '0+1x20'
     alert_rule_test:
       - eval_time: 1m
         alertname: ServicoForaDoAr
@@ -44,6 +46,15 @@ tests:
             exp_annotations:
               summary: '50 falhas de login em 10 minutos'
               action: 'Veja a origem em Monitoramento, no admin. O bloqueio por senha errada já está valendo.'
+
+      - eval_time: 15m
+        alertname: EmailFalhando
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+            exp_annotations:
+              summary: 'O servidor de e-mail está recusando mensagens'
+              action: 'Ninguém ativa a conta nem recupera a senha. Confira DJANGO_EMAIL_* e o log.'
 
   # Funcionamento normal: nenhum alerta.
   - interval: 1m

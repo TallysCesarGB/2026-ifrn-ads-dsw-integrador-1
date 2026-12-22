@@ -10,7 +10,7 @@ User = get_user_model()
 
 @pytest.mark.django_db
 class TestAuthView:
-    def test_register_creates_user_and_logs_in(self, client):
+    def test_register_creates_user(self, client):
         url = reverse("accounts:login") + "?mode=register"
         response = client.post(
             url,

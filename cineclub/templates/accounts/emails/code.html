@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <title>CineClub</title>
+  </head>
+  <body style="margin:0;
+               padding:24px;
+               background:#0b0b0f;
+               color:#eee;
+               font-family:Arial,sans-serif">
+    <div style="max-width:440px;
+                margin:0 auto;
+                padding:32px;
+                background:#15151b;
+                border-radius:16px">
+      <p style="margin:0 0 24px;font-size:20px;font-weight:bold;color:#e2b96e">CineClub</p>
+      <p style="margin:0 0 8px">Olá, @{{ user.username }}!</p>
+      <p style="margin:0 0 20px;line-height:1.5">
+        {% if kind == "activation" %}
+          Use este código para ativar sua conta:
+        {% else %}
+          Use este código para criar uma senha nova:
+        {% endif %}
+      </p>
+      <p style="margin:0 0 20px;
+                padding:18px;
+                background:#0b0b0f;
+                border-radius:12px;
+                text-align:center;
+                font-size:32px;
+                font-weight:bold;
+                letter-spacing:8px;
+                color:#e2b96e">{{ code }}</p>
+      <p style="margin:0 0 16px;font-size:14px;line-height:1.5;color:#bbb">
+        Ele vale por {{ minutes }} minutos e só funciona uma vez. Não passe este código a ninguém: a equipe do CineClub nunca vai pedi-lo.
+      </p>
+      <p style="margin:0;font-size:14px;line-height:1.5;color:#bbb">
+        {% if kind == "activation" %}
+          Se não foi você que criou a conta, ignore este e-mail: ela não será ativada.
+        {% else %}
+          Se não foi você que pediu, ignore este e-mail: sua senha continua a mesma.
+        {% endif %}
+      </p>
+    </div>
+  </body>
+</html>

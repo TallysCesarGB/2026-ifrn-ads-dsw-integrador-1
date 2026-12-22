@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% load icons %}
+
+{% block title %}{{ page_title }} — CineClub{% endblock %}
+{% block content %}
+  <div class="auth-shell">
+    <div class="auth-box">
+      <div class="auth-logo">
+        <span class="brand">{% icon "clapperboard" %}CineClub</span>
+      </div>
+      <div class="auth-card">
+        <h1 class="account-heading">{{ heading }}</h1>
+        <p class="account-intro">
+          {{ intro }} <strong class="account-email">{{ email }}</strong>.
+          Ele vale por 15 minutos. Confira também a caixa de spam.
+        </p>
+        <form method="post">
+          {% csrf_token %}
+          <div class="field">
+            <label for="{{ form.code.id_for_label }}">{{ form.code.label }}</label>
+            {{ form.code }}
+            {{ form.code.errors }}
+          </div>
+          <button type="submit" class="submit-btn">{{ submit_label }}</button>
+        </form>
+        {% if resend_url %}
+          <form method="post" action="{{ resend_url }}" class="code-resend">
+            {% csrf_token %}
+            Não chegou?
+            <button type="submit">Enviar outro código</button>
+          </form>
+        {% endif %}
+        <p class="account-back">
+          <a href="{{ back_url }}">{{ back_label }}</a>
+        </p>
+      </div>
+    </div>
+  </div>
+{% endblock %}

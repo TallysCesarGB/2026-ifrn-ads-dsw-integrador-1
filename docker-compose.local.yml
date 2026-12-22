@@ -15,6 +15,7 @@ services:
     depends_on:
       - postgres
       - redis
+      - mailpit
     volumes:
       - /app/.venv
       - .:/app:z
@@ -22,6 +23,8 @@ services:
       - path: ./.envs/.local/.django
         required: false
       - path: ./.envs/.local/.tmdb
+        required: false
+      - path: ./.envs/.local/.email
         required: false
       - path: ./.envs/.local/.postgres
         required: false
@@ -59,6 +62,14 @@ services:
     ports:
       - '8001:8001'
     command: /start-websocket
+
+  # Recebe os e-mails do ambiente local, sem entregar a ninguém. A caixa de
+  # entrada fica em http://localhost:8026.
+  mailpit:
+    image: docker.io/axllent/mailpit:v1.35.1
+    container_name: cineclub_local_mailpit
+    ports:
+      - '127.0.0.1:8026:8025'
 
   # Channel layer: leva os eventos do Django até o serviço WebSocket.
   redis:

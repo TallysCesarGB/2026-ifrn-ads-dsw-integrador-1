@@ -398,9 +398,12 @@ REST_FRAMEWORK = {
         "content": env("DJANGO_THROTTLE_CONTENT", default="20/min"),
         "actions": env("DJANGO_THROTTLE_ACTIONS", default="60/min"),
         "messages": env("DJANGO_THROTTLE_MESSAGES", default="40/min"),
-        # Trocar senha, editar perfil e excluir conta; pedir link de nova senha (#151)
+        # Trocar senha, editar perfil e excluir conta; pedir código de nova senha (#151)
         "account": env("DJANGO_THROTTLE_ACCOUNT", default="10/min"),
         "password_reset": env("DJANGO_THROTTLE_PASSWORD_RESET", default="5/hour"),
+        # Códigos por e-mail: digitar e pedir outro (accounts.codes).
+        "code_check": env("DJANGO_THROTTLE_CODE_CHECK", default="10/min"),
+        "code_send": env("DJANGO_THROTTLE_CODE_SEND", default="10/hour"),
     },
 }
 

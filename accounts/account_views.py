@@ -2,7 +2,7 @@
 
 from django.conf import settings
 from django.contrib import messages
-from django.contrib.auth import get_user_model
+from django.contrib.auth import login as auth_login
 from django.contrib.auth import logout as auth_logout
 from django.contrib.auth import views as auth_views
 from django.contrib.auth.decorators import login_required
@@ -14,19 +14,29 @@ from django.urls import reverse_lazy
 from django.utils.decorators import method_decorator
 from django.views.decorators.http import require_GET
 from django.views.decorators.http import require_http_methods
+from django.views.decorators.http import require_POST
+from django.views.generic import FormView
+from django.views.generic import TemplateView
 
-from audit.models import Action
 from audit.selectors import activity_for
 from audit.selectors import describe
-from audit.services import mask_email
-from audit.services import record
 
+from . import codes
+from .activation import ACTIVATION
+from .activation import PASSWORD_RESET
+from .activation import account_for_reset
+from .activation import activate
+from .activation import finish_password_reset
+from .activation import pending_account
+from .activation import request_password_reset
+from .forms import CodeForm
 from .forms import DeleteAccountForm
 from .forms import MessagePrivacyForm
+from .forms import PasswordResetRequestForm
 from .forms import StyledPasswordChangeForm
-from .forms import StyledPasswordResetForm
 from .forms import StyledSetPasswordForm
 from .models import Block
+from .throttling import clear_login_failures
 from .throttling import rate_limited
 from .tokens import revoke_refresh_tokens
 
@@ -34,6 +44,18 @@ ACTIVITY_PAGE_SIZE = 25
 
 FORM_TEMPLATE = "accounts/account_form.html"
 MESSAGE_TEMPLATE = "accounts/account_message.html"
+CODE_TEMPLATE = "accounts/code_form.html"
+
+LOGIN_BACKEND = "django.contrib.auth.backends.ModelBackend"
+ACTIVATION_SESSION = "account_activation"
+RESET_SESSION = "password_reset"
+
+CODE_REFUSED = "Código incorreto ou vencido. Confira o último e-mail ou peça outro."
+SEND_FAILED = "Não conseguimos enviar o e-mail agora. Peça outro código em instantes."
+WAIT_TO_RESEND = (
+    "Já enviamos um código há pouco. Confira também a caixa de spam ou espere "
+    "um minuto para pedir outro."
+)
 
 
 def _profile_url(user):
@@ -66,88 +88,151 @@ class PasswordChangeView(auth_views.PasswordChangeView):
         )
 
 
+def start_activation(request, user, next_url=""):
+    """Manda o código e leva à tela que o pede. O e-mail fica na sessão: a tela
+    só atende quem acabou de se cadastrar ou acertou a senha."""
+    result = codes.issue(user, ACTIVATION)
+    request.session[ACTIVATION_SESSION] = {"email": user.email, "next": next_url}
+    if result is codes.Issue.FAILED:
+        messages.error(request, SEND_FAILED)
+    return redirect("accounts:activate")
+
+
+@require_http_methods(["GET", "POST"])
+@rate_limited("code_check", ajax=False)
+def activate_account(request):
+    pending = request.session.get(ACTIVATION_SESSION)
+    if pending is None:
+        messages.info(request, "Entre com seu e-mail e senha para ativar a conta.")
+        return redirect("accounts:login")
+    form = CodeForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        user = activate(pending["email"], form.cleaned_data["code"])
+        if user is not None:
+            del request.session[ACTIVATION_SESSION]
+            auth_login(request, user, backend=LOGIN_BACKEND)
+            messages.success(request, f"Conta ativada. Bem-vindo(a), {user.username}!")
+            return redirect(pending["next"] or "posts:feed")
+        form.add_error("code", CODE_REFUSED)
+    return render(
+        request,
+        CODE_TEMPLATE,
+        {
+            "form": form,
+            "page_title": "Ativar conta",
+            "heading": "Confirme seu e-mail",
+            "intro": "Enviamos um código de 6 dígitos para",
+            "email": pending["email"],
+            "submit_label": "Ativar minha conta",
+            "resend_url": reverse("accounts:activate_resend"),
+            "back_url": reverse("accounts:login"),
+            "back_label": "Voltar para o login",
+        },
+    )
+
+
+@require_POST
+@rate_limited("code_send", ajax=False)
+def resend_activation(request):
+    pending = request.session.get(ACTIVATION_SESSION)
+    user = pending_account(pending["email"]) if pending else None
+    if user is None:
+        return redirect("accounts:login")
+    result = codes.issue(user, ACTIVATION)
+    if result is codes.Issue.SENT:
+        messages.success(request, "Enviamos um código novo. O anterior não vale mais.")
+    elif result is codes.Issue.WAIT:
+        messages.info(request, WAIT_TO_RESEND)
+    else:
+        messages.error(request, SEND_FAILED)
+    return redirect("accounts:activate")
+
+
 @method_decorator(rate_limited("password_reset", ajax=False), name="dispatch")
-class PasswordResetView(auth_views.PasswordResetView):
-    form_class = StyledPasswordResetForm
+class PasswordResetView(FormView):
+    """Passo 1: o e-mail. A resposta é a mesma, exista ou não a conta."""
+
+    form_class = PasswordResetRequestForm
     template_name = FORM_TEMPLATE
-    email_template_name = "accounts/emails/password_reset_email.txt"
-    subject_template_name = "accounts/emails/password_reset_subject.txt"
-    success_url = reverse_lazy("accounts:password_reset_done")
+    success_url = reverse_lazy("accounts:password_reset_code")
     extra_context = {
         "page_title": "Recuperar senha",
         "heading": "Recuperar senha",
         "intro": (
-            "Informe o e-mail da sua conta. Vamos enviar um link para criar "
+            "Informe o e-mail da sua conta. Vamos enviar um código para criar "
             "uma senha nova."
         ),
-        "submit_label": "Enviar link",
+        "submit_label": "Enviar código",
         "back_url": reverse_lazy("accounts:login"),
         "back_label": "Voltar para o login",
     }
 
     def form_valid(self, form):
-        # O link do e-mail usa o host da requisição (já validado pelo
-        # ALLOWED_HOSTS), e não o domínio do Site, que vem como example.com.
-        self.extra_email_context = {"site_name": "CineClub"}
-        form.save(
-            domain_override=self.request.get_host(),
-            use_https=self.request.is_secure(),
-            token_generator=self.token_generator,
-            from_email=self.from_email,
-            email_template_name=self.email_template_name,
-            subject_template_name=self.subject_template_name,
-            request=self.request,
-            html_email_template_name=self.html_email_template_name,
-            extra_email_context=self.extra_email_context,
-        )
         email = form.cleaned_data["email"]
-        account = get_user_model().objects.filter(email__iexact=email).first()
-        record(
-            Action.PASSWORD_RESET_REQUESTED,
-            target=account,
-            subject_id=account.pk if account else None,
-            details={"email": mask_email(email)},
-        )
-        return redirect(self.get_success_url())
+        request_password_reset(email)
+        self.request.session[RESET_SESSION] = {"email": email}
+        return super().form_valid(form)
 
 
-class PasswordResetDoneView(auth_views.PasswordResetDoneView):
-    template_name = MESSAGE_TEMPLATE
-    extra_context = {
-        "page_title": "Verifique seu e-mail",
-        "heading": "Verifique seu e-mail",
-        "text": (
-            "Se houver uma conta com esse e-mail, você vai receber um link para "
-            "criar uma senha nova. Confira também a caixa de spam."
-        ),
-        "link_url": reverse_lazy("accounts:login"),
-        "link_label": "Voltar para o login",
-    }
+@require_http_methods(["GET", "POST"])
+@rate_limited("code_check", ajax=False)
+def password_reset_code(request):
+    """Passo 2: o código."""
+    reset = request.session.get(RESET_SESSION)
+    if reset is None:
+        return redirect("accounts:password_reset")
+    form = CodeForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        user = account_for_reset(reset["email"])
+        row = codes.check(user, PASSWORD_RESET, form.cleaned_data["code"])
+        if row is not None:
+            codes.confirm(row)
+            request.session[RESET_SESSION] = {**reset, "code_id": row.pk}
+            return redirect("accounts:password_reset_new")
+        form.add_error("code", CODE_REFUSED)
+    return render(
+        request,
+        CODE_TEMPLATE,
+        {
+            "form": form,
+            "page_title": "Digite o código",
+            "heading": "Verifique seu e-mail",
+            "intro": "Se houver uma conta, enviamos um código de 6 dígitos para",
+            "email": reset["email"],
+            "submit_label": "Continuar",
+            "back_url": reverse("accounts:password_reset"),
+            "back_label": "Pedir outro código",
+        },
+    )
 
 
-class PasswordResetConfirmView(auth_views.PasswordResetConfirmView):
-    form_class = StyledSetPasswordForm
-    template_name = FORM_TEMPLATE
-    success_url = reverse_lazy("accounts:password_reset_complete")
-    extra_context = {
-        "page_title": "Nova senha",
-        "heading": "Crie uma senha nova",
-        "submit_label": "Salvar senha",
-        "invalid_text": (
-            "Este link é inválido ou já foi usado. Peça um novo na tela de "
-            "recuperação de senha."
-        ),
-        "back_url": reverse_lazy("accounts:password_reset"),
-        "back_label": "Pedir outro link",
-    }
+@require_http_methods(["GET", "POST"])
+def password_reset_new(request):
+    """Passo 3: a senha nova. Só abre com um código confirmado nesta sessão."""
+    reset = request.session.get(RESET_SESSION) or {}
+    row = codes.confirmed(reset.get("code_id"), PASSWORD_RESET)
+    if row is None:
+        messages.error(request, "O código venceu ou já foi usado. Peça um novo.")
+        return redirect("accounts:password_reset")
+    form = StyledSetPasswordForm(row.user, request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        finish_password_reset(row.user, form.cleaned_data["new_password1"])
+        clear_login_failures(request, row.user.email)
+        del request.session[RESET_SESSION]
+        return redirect("accounts:password_reset_complete")
+    return render(
+        request,
+        FORM_TEMPLATE,
+        {
+            "form": form,
+            "page_title": "Nova senha",
+            "heading": "Crie uma senha nova",
+            "submit_label": "Salvar senha",
+        },
+    )
 
-    def form_valid(self, form):
-        response = super().form_valid(form)
-        revoke_refresh_tokens(form.user)
-        return response
 
-
-class PasswordResetCompleteView(auth_views.PasswordResetCompleteView):
+class PasswordResetCompleteView(TemplateView):
     template_name = MESSAGE_TEMPLATE
     extra_context = {
         "page_title": "Senha alterada",

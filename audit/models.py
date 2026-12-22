@@ -22,7 +22,9 @@ class Action(models.TextChoices):
         "auth.password_reset_requested",
         "Recuperação de senha pedida",
     )
+    CODE_REJECTED = "auth.code_rejected", "Código do e-mail recusado"
     ACCOUNT_CREATED = "account.created", "Conta criada"
+    ACCOUNT_ACTIVATED = "account.activated", "Conta ativada"
     ACCOUNT_UPDATED = "account.updated", "Conta ou perfil alterado"
     ACCOUNT_DELETED = "account.deleted", "Conta excluída"
     PERMISSION_CHANGED = "permission.changed", "Permissões alteradas"

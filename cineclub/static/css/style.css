@@ -610,6 +610,10 @@ button.profile-stat:hover .label { color: var(--gold); }
 .account-links a.danger-link { color: var(--danger); }
 .submit-btn.submit-btn-danger { background: var(--danger); color: #fff; }
 .submit-btn.account-link-btn { display: block; text-align: center; }
+.code-input { text-align: center; font-size: 26px; letter-spacing: .4em; text-indent: .4em; font-variant-numeric: tabular-nums; }
+.account-email { color: var(--fg); overflow-wrap: anywhere; }
+.code-resend { margin-top: 16px; text-align: center; font-size: 13px; color: var(--muted-2); }
+.code-resend button { background: none; border: none; padding: 4px; color: var(--gold); font: inherit; cursor: pointer; text-decoration: underline; }
 .auth-forgot { margin: 12px 0 0; text-align: center; font-size: 13px; }
 .auth-forgot a { color: var(--muted-2); }
 .auth-forgot a:hover { color: var(--gold); }

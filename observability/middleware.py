@@ -81,8 +81,8 @@ class _QueryStats:
 class RequestMetricsMiddleware:
     """Mede a requisição e escreve uma linha de acesso.
 
-    Substitui o log de acesso do Gunicorn, que traz o caminho completo, com o
-    token do link de recuperação de senha. Aqui vai só o padrão da rota."""
+    Substitui o log de acesso do Gunicorn, que traz o caminho completo, com
+    nomes de usuário e parâmetros. Aqui vai só o padrão da rota."""
 
     def __init__(self, get_response):
         self.get_response = get_response

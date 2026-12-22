@@ -14,7 +14,9 @@ ACCOUNT_ACTIONS = (
     Action.LOGOUT,
     Action.PASSWORD_CHANGED,
     Action.PASSWORD_RESET_REQUESTED,
+    Action.CODE_REJECTED,
     Action.ACCOUNT_CREATED,
+    Action.ACCOUNT_ACTIVATED,
     Action.ACCOUNT_UPDATED,
     Action.PERMISSION_CHANGED,
 )
@@ -34,7 +36,7 @@ def activity_for(user):
 
 def describe(event, user) -> dict:
     """Versão para o titular: sem o nome nem o IP de terceiros. A exceção é a
-    falha de login, em que o IP é justamente o que ajuda a pessoa."""
+    falha de login ou de código, em que o IP é justamente o que ajuda a pessoa."""
     own = event.actor_id == user.pk
     if own:
         author = "Você"
@@ -44,7 +46,7 @@ def describe(event, user) -> dict:
         author = "Sistema"
     else:
         author = "Outra pessoa" if event.actor_id else "Não identificado"
-    show_origin = own or event.action == Action.LOGIN_FAILED
+    show_origin = own or event.action in {Action.LOGIN_FAILED, Action.CODE_REJECTED}
     return {
         "created_at": event.created_at,
         "action": event.action,

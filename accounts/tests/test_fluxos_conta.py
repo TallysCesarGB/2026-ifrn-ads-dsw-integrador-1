@@ -1,6 +1,5 @@
 """Trocar e recuperar a senha, excluir a conta e editar o perfil pela API (#151)."""
 
-import re
 from io import BytesIO
 
 import pytest
@@ -85,48 +84,6 @@ class TestSitePasswordReset:
     def test_login_links_to_reset(self, client):
         html = client.get(reverse("accounts:login")).content.decode()
         assert reverse("accounts:password_reset") in html
-
-    def test_full_reset_flow(self, client, user, settings):
-        settings.ALLOWED_HOSTS = [*settings.ALLOWED_HOSTS, "cineclub.test"]
-        response = client.post(
-            reverse("accounts:password_reset"),
-            {"email": user.email},
-            HTTP_HOST="cineclub.test",
-        )
-        assert response.status_code == 302
-        assert response.url == reverse("accounts:password_reset_done")
-        assert len(mail.outbox) == 1
-        body = str(mail.outbox[0].body)
-        # O link usa o host da requisição, não o domínio do Site (example.com).
-        match = re.search(r"http://cineclub\.test(/\S*conta/redefinir/\S+/)", body)
-        assert match, body
-        assert "example.com" not in body
-
-        confirm = client.get(match.group(1), follow=True)
-        assert confirm.status_code == 200
-        response = client.post(
-            confirm.redirect_chain[-1][0],
-            {"new_password1": NEW_PASSWORD, "new_password2": NEW_PASSWORD},
-        )
-        assert response.url == reverse("accounts:password_reset_complete")
-        user.refresh_from_db()
-        assert user.check_password(NEW_PASSWORD)
-
-    def test_unknown_email_sends_nothing_but_looks_the_same(self, client, db):
-        response = client.post(
-            reverse("accounts:password_reset"),
-            {"email": "ninguem@x.com"},
-        )
-        assert response.url == reverse("accounts:password_reset_done")
-        assert mail.outbox == []
-
-    def test_invalid_link(self, client, user):
-        url = reverse(
-            "accounts:password_reset_confirm",
-            kwargs={"uidb64": "xx", "token": "invalido"},
-        )
-        html = client.get(url).content.decode()
-        assert "inválido" in html
 
     def test_reset_requests_are_rate_limited(self, client, user, monkeypatch):
         monkeypatch.setattr(

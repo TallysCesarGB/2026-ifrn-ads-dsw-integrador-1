@@ -1,10 +1,10 @@
+import re
 from typing import cast
 
 from django import forms
 from django.contrib.auth import get_user_model
 from django.contrib.auth.forms import AuthenticationForm
 from django.contrib.auth.forms import PasswordChangeForm
-from django.contrib.auth.forms import PasswordResetForm
 from django.contrib.auth.forms import SetPasswordForm
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
@@ -20,6 +20,10 @@ USERNAME_MAX_LENGTH = cast(
     "int",
     User._meta.get_field("username").max_length,  # noqa: SLF001 -- API pública do Django
 )
+
+
+def normalize_code(value) -> str:
+    return re.sub(r"[\s-]", "", str(value))
 
 
 class RegisterForm(forms.Form):
@@ -84,6 +88,8 @@ class RegisterForm(forms.Form):
             username=data["username"],
             email=data["email"],
             password=data["password"],
+            is_active=False,
+            awaiting_activation=True,
         )
         profile = user.profile
         profile.display_name = data.get("display_name") or data["username"]
@@ -146,10 +152,35 @@ class StyledPasswordChangeForm(PasswordChangeForm):
             self.fields[name].widget.attrs["placeholder"] = "••••••••"
 
 
-class StyledPasswordResetForm(PasswordResetForm):
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.fields["email"].widget.attrs["placeholder"] = "seu@email.com"
+class PasswordResetRequestForm(forms.Form):
+    email = forms.EmailField(
+        label="E-mail",
+        max_length=254,
+        widget=forms.EmailInput(
+            attrs={"placeholder": "seu@email.com", "autocomplete": "email"},
+        ),
+    )
+
+
+class CodeForm(forms.Form):
+    """Código de seis dígitos. Aceita espaço e traço, comuns ao colar."""
+
+    code = forms.CharField(
+        label="Código",
+        max_length=20,
+        widget=forms.TextInput(
+            attrs={
+                "class": "code-input",
+                "placeholder": "000000",
+                "inputmode": "numeric",
+                "autocomplete": "one-time-code",
+                "autofocus": True,
+            },
+        ),
+    )
+
+    def clean_code(self):
+        return normalize_code(self.cleaned_data["code"])
 
 
 class StyledSetPasswordForm(SetPasswordForm):
