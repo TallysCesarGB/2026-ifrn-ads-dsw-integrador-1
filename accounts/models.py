@@ -65,9 +65,23 @@ class Profile(models.Model):
         on_delete=models.CASCADE,
         related_name="profile",
     )
+
+    class MessagePrivacy(models.TextChoices):
+        EVERYONE = "everyone", "Qualquer pessoa"
+        FOLLOWING = "following", "Só pessoas que eu sigo"
+        NOBODY = "nobody", "Ninguém"
+
     display_name = models.CharField(max_length=120, blank=True)
     bio = models.TextField(max_length=280, blank=True)
     avatar = models.ImageField(upload_to=avatar_upload_to, blank=True, null=True)
+    # Quem pode começar uma conversa privada com esta pessoa. Padrão restrito
+    # (privacidade por padrão, LGPD art. 46): só quem ela segue.
+    message_privacy = models.CharField(
+        "quem pode me enviar mensagens",
+        max_length=10,
+        choices=MessagePrivacy.choices,
+        default=MessagePrivacy.FOLLOWING,
+    )
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -166,3 +180,44 @@ class Follow(models.Model):
 
     def __str__(self):
         return f"{self.follower} → {self.followed}"
+
+
+class BlockQuerySet(models.QuerySet):
+    def between(self, user_a_id, user_b_id):
+        """Se um dos dois bloqueou o outro (em qualquer direção)."""
+        return self.filter(
+            Q(blocker_id=user_a_id, blocked_id=user_b_id)
+            | Q(blocker_id=user_b_id, blocked_id=user_a_id),
+        ).exists()
+
+
+class Block(models.Model):
+    """`blocker` bloqueou `blocked`: nenhum dos dois manda mensagem ao outro,
+    nem segue, nem recebe notificações das ações do outro."""
+
+    blocker = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="blocks_made",
+    )
+    blocked = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="blocks_received",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    objects = BlockQuerySet.as_manager()
+
+    class Meta:
+        verbose_name = "bloqueio"
+        constraints = [
+            models.UniqueConstraint(fields=["blocker", "blocked"], name="unique_block"),
+            models.CheckConstraint(
+                condition=~Q(blocker=models.F("blocked")),
+                name="cannot_block_self",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.blocker} bloqueou {self.blocked}"

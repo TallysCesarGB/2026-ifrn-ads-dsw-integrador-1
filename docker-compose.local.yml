@@ -12,6 +12,7 @@ services:
     container_name: cineclub_local_django
     depends_on:
       - postgres
+      - redis
     volumes:
       - /app/.venv
       - .:/app:z
@@ -29,6 +30,38 @@ services:
     ports:
       - '8000:8000'
     command: /start
+
+  # WebSocket do chat e das notificações (ws://localhost:8001/ws/).
+  websocket:
+    build:
+      context: .
+      dockerfile: ./compose/local/django/Dockerfile
+    image: cineclub_local_django
+    container_name: cineclub_local_websocket
+    depends_on:
+      - django
+      - redis
+    volumes:
+      - /app/.venv
+      - .:/app:z
+    env_file:
+      - path: ./.envs/.local/.django
+        required: false
+      - path: ./.envs/.local/.tmdb
+        required: false
+      - path: ./.envs/.local/.postgres
+        required: false
+    environment:
+      DATABASE_URL: ''
+      DJANGO_SETTINGS_MODULE: config.settings.local
+    ports:
+      - '8001:8001'
+    command: /start-websocket
+
+  # Channel layer: leva os eventos do Django até o serviço WebSocket.
+  redis:
+    image: docker.io/redis:8.12
+    container_name: cineclub_local_redis
 
   postgres:
     build:

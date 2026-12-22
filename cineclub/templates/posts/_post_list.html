@@ -69,6 +69,12 @@
           <span class="recommend-count">{{ post.recommendations_count|default:"" }}</span>
         </button>
       {% endif %}
+      <button type="button"
+              class="share-btn"
+              data-share-post="{{ post.id }}"
+              data-share-title="{{ post.title }}"
+              title="Enviar no privado"
+              aria-label="Enviar no privado">{% icon "send" %}</button>
       <a href="{% url 'films:detail' media_type=post.media_type tmdb_id=post.tmdb_id %}"
          class="post-action-link"
          title="Ver filme">{% icon "info" %} <span class="label-ver">Ver filme</span></a>

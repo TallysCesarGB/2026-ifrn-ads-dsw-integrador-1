@@ -40,6 +40,36 @@ services:
       retries: 3
       start_period: 60s
 
+  # WebSocket (chat e notificações): mesma imagem, servidor ASGI (Uvicorn).
+  # Fica separado do Gunicorn para conexões longas não ocuparem os workers
+  # das páginas; os dois conversam pelo Redis (channel layer).
+  websocket:
+    <<: *restart
+    # Mesmo build do django (camadas em cache): `up` não tenta baixar a imagem.
+    build:
+      context: .
+      dockerfile: ./compose/production/django/Dockerfile
+    image: cineclub_production_django
+    depends_on:
+      django:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    env_file:
+      - ./.envs/.production/.django
+      - ./.envs/.production/.postgres
+    command: /start-websocket
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://localhost:8001/healthz/', timeout=5)"
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
   postgres:
     <<: *restart
     build:
@@ -66,6 +96,8 @@ services:
     image: cineclub_production_traefik
     depends_on:
       django:
+        condition: service_healthy
+      websocket:
         condition: service_healthy
     env_file:
       # CINECLUB_DOMAIN, usado nas rotas de compose/production/traefik/dynamic.yml

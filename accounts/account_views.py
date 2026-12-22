@@ -12,9 +12,11 @@ from django.utils.decorators import method_decorator
 from django.views.decorators.http import require_http_methods
 
 from .forms import DeleteAccountForm
+from .forms import MessagePrivacyForm
 from .forms import StyledPasswordChangeForm
 from .forms import StyledPasswordResetForm
 from .forms import StyledSetPasswordForm
+from .models import Block
 from .throttling import rate_limited
 from .tokens import revoke_refresh_tokens
 
@@ -169,4 +171,26 @@ def delete_account(request):
             ),
             "back_label": "Cancelar",
         },
+    )
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def privacy(request):
+    """Quem pode me mandar mensagem e a lista de quem eu bloqueei."""
+    profile = request.user.profile
+    form = MessagePrivacyForm(request.POST or None, instance=profile)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, "Privacidade atualizada.")
+        return redirect("accounts:privacy")
+    blocked = (
+        Block.objects.filter(blocker=request.user)
+        .select_related("blocked__profile")
+        .order_by("-created_at")
+    )
+    return render(
+        request,
+        "accounts/privacy.html",
+        {"form": form, "blocked": blocked, "back_url": _profile_url(request.user)},
     )

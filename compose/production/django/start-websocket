@@ -1,0 +1,20 @@
+#!/bin/bash
+
+set -o errexit
+set -o pipefail
+set -o nounset
+
+# Serviço WebSocket (chat e notificações). O Traefik manda só /ws/ para cá;
+# as páginas continuam no Gunicorn. Os pings mantêm a conexão viva atrás de
+# proxies e derrubam clientes que sumiram sem fechar.
+exec uvicorn config.asgi:application \
+    --app-dir /app \
+    --host 0.0.0.0 \
+    --port 8001 \
+    --workers "${WEBSOCKET_WORKERS:-2}" \
+    --proxy-headers \
+    --forwarded-allow-ips '*' \
+    --ws-ping-interval 20 \
+    --ws-ping-timeout 20 \
+    --ws-max-size 65536 \
+    --no-server-header

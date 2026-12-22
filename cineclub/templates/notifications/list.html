@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+
+{% load icons %}
+
+{% block title %}Notificações — CineClub{% endblock %}
+{% block content %}
+  <div class="container-narrow">
+    <h1 class="page-heading serif">Notificações</h1>
+    {% if notifications %}
+      <ul class="notif-list">
+        {% for n in notifications %}
+          <li class="notif-item {% if not n.is_read %}unread{% endif %}">
+            <a href="{{ n.get_absolute_url }}" class="notif-link">
+              <img src="{{ n.actor.profile.avatar_url }}"
+                   alt=""
+                   class="avatar-sm"
+                   width="36"
+                   height="36" />
+              <span class="notif-body">
+                <span class="notif-text"><strong>@{{ n.actor.username }}</strong> {{ n.text }}
+                  {% if n.post_id %}<span class="notif-title">“{{ n.post.title }}”</span>{% endif %}
+                </span>
+                {% if n.comment_id %}
+                  <span class="notif-snippet">{{ n.comment.content|truncatechars:120 }}</span>
+                {% elif n.forum_message_id and not n.forum_message.is_removed %}
+                  <span class="notif-snippet">{{ n.forum_message.content|truncatechars:120 }}</span>
+                {% endif %}
+                <time class="notif-time" datetime="{{ n.created_at|date:'c' }}">há {{ n.created_at|timesince }}</time>
+              </span>
+              {% if not n.is_read %}<span class="notif-dot" aria-label="Nova"></span>{% endif %}
+            </a>
+          </li>
+        {% endfor %}
+      </ul>
+      {% if page_obj.has_next %}
+        <div class="load-more">
+          <a href="?page={{ page_obj.next_page_number }}" class="edit-btn">Ver mais antigas</a>
+        </div>
+      {% endif %}
+    {% else %}
+      <div class="empty-state">
+        <div class="empty-icon">{% icon "bell" %}</div>
+        <h3>Nenhuma notificação ainda</h3>
+        <p>Curtidas, comentários, novos seguidores e respostas no fórum aparecem aqui.</p>
+      </div>
+    {% endif %}
+  </div>
+{% endblock %}

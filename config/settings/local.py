@@ -15,6 +15,10 @@ SECRET_KEY = env(
 # https://docs.djangoproject.com/en/dev/ref/settings/#allowed-hosts
 ALLOWED_HOSTS = ["localhost", "0.0.0.0", "127.0.0.1"]  # noqa: S104
 
+# WebSocket no serviço `websocket` (Uvicorn, porta 8001) do compose local.
+WEBSOCKET_URL = env("DJANGO_WEBSOCKET_URL", default="ws://localhost:8001/ws/")
+CONTENT_SECURITY_POLICY["connect-src"].append("ws://localhost:8001")  # noqa: F405
+
 # CACHES
 # ------------------------------------------------------------------------------
 # https://docs.djangoproject.com/en/dev/ref/settings/#caches
