@@ -21,7 +21,7 @@ def third_user(db):
 
 @pytest.fixture
 def friends(user, other_user):
-    """`user` e `other_user` se seguem (podem conversar com a privacidade padrão)."""
+    """`user` e `other_user` se seguem (podem conversar mesmo com "só quem eu sigo")."""
     Follow.objects.create(follower=user, followed=other_user)
     Follow.objects.create(follower=other_user, followed=user)
     return user, other_user

@@ -10,6 +10,7 @@ from chat.models import Message
 from posts.models import Post
 
 from .conftest import EVERYONE
+from .conftest import FOLLOWING
 from .conftest import NOBODY
 from .conftest import set_privacy
 
@@ -27,17 +28,18 @@ def _refusal(sender, recipient) -> str:
 
 
 class TestWhoCanStart:
-    def test_default_privacy_requires_the_recipient_to_follow_you(
-        self,
-        user,
-        other_user,
-    ):
-        assert other_user.profile.message_privacy == "following"
+    def test_default_lets_anyone_start(self, user, other_user):
+        assert other_user.profile.message_privacy == EVERYONE
+        assert services.start_conversation_error(user, other_user) is None
+
+    def test_following_requires_the_recipient_to_follow_you(self, user, other_user):
+        set_privacy(other_user, FOLLOWING)
         assert "só recebe mensagens de quem segue" in _refusal(user, other_user)
         Follow.objects.create(follower=other_user, followed=user)
         assert services.start_conversation_error(user, other_user) is None
 
     def test_following_the_recipient_is_not_enough(self, user, other_user):
+        set_privacy(other_user, FOLLOWING)
         Follow.objects.create(follower=user, followed=other_user)
         assert services.start_conversation_error(user, other_user)
 
@@ -81,6 +83,7 @@ class TestConversation:
         assert first.members.count() == 2
 
     def test_refused_raises(self, user, other_user):
+        set_privacy(other_user, NOBODY)
         with pytest.raises(services.MessagingError):
             services.get_or_create_direct(user, other_user)
         assert not Conversation.objects.exists()
@@ -243,7 +246,9 @@ class TestRecipients:
     ):
         Follow.objects.create(follower=user, followed=other_user)
         Follow.objects.create(follower=user, followed=third_user)
-        # other_user não segue user (privacidade padrão): fica de fora...
+        set_privacy(other_user, FOLLOWING)
+        set_privacy(third_user, FOLLOWING)
+        # Ninguém segue user de volta ("só quem eu sigo"): ficam de fora...
         assert services.recipients_for(user) == []
         set_privacy(third_user, EVERYONE)
         assert services.recipients_for(user) == [third_user]

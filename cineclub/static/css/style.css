@@ -233,7 +233,7 @@ a { color: inherit; text-decoration: none; }
 .post-header { display: flex; align-items: center; padding: 12px 14px; gap: 10px; }
 .post-header img { width: 36px; height: 36px; border-radius: 50%; border: 2px solid var(--gold); cursor: pointer; object-fit: cover; }
 .post-header .username { font-weight: 700; font-size: 14px; color: var(--fg); cursor: pointer; }
-.post-poster-wrap { display: block; position: relative; aspect-ratio: 4 / 5; overflow: hidden; background: #000; cursor: pointer; }
+.post-poster-wrap { display: block; position: relative; aspect-ratio: 4 / 5; overflow: hidden; background: #000; cursor: pointer; touch-action: manipulation; user-select: none; }
 .post-poster-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: blur(24px) brightness(0.45); transform: scale(1.15); }
 .post-poster { position: relative; display: block; width: 100%; height: 100%; object-fit: contain; }
 .post-poster-empty { height: 100%; background: #111; display: flex; align-items: center; justify-content: center; font-size: 48px; color: #333; }
@@ -242,6 +242,21 @@ a { color: inherit; text-decoration: none; }
   border-radius: 50%; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center;
   font-size: 14px; font-weight: 900; color: var(--bg);
 }
+/* Coração que aparece no pôster ao curtir com dois cliques. */
+.post-like-burst {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  color: #fff; pointer-events: none; opacity: 0;
+}
+.post-like-burst .icon { width: 96px; height: 96px; fill: currentColor; filter: drop-shadow(0 4px 16px rgba(0,0,0,0.5)); }
+.post-like-burst.is-on { animation: like-burst 0.8s ease-out; }
+@keyframes like-burst {
+  0% { opacity: 0; transform: scale(0.4); }
+  20% { opacity: 0.95; transform: scale(1.1); }
+  40% { transform: scale(0.95); }
+  70% { opacity: 0.95; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) { .post-like-burst.is-on { animation-duration: 0.01s; } }
 .post-actions { position: relative; display: flex; gap: 2px; padding: 0 10px; }
 .post-actions button, .post-actions .post-action-link {
   min-height: 44px;
@@ -249,7 +264,7 @@ a { color: inherit; text-decoration: none; }
   display: flex; align-items: center; gap: 4px; padding: 5px 8px; border-radius: 16px;
   font-family: 'DM Sans', sans-serif; font-size: 13px;
 }
-/* Celular: "Recomendar" e, nos mais estreitos, "Ver filme" mostram só o ícone.
+/* Celular: "Recomendar" mostra só o ícone.
    O texto continua lá para leitores de tela. */
 @media (max-width: 480px) {
   .post-actions { gap: 0; }
@@ -258,11 +273,6 @@ a { color: inherit; text-decoration: none; }
   }
 }
 @media (max-width: 360px) { .post-actions button, .post-actions .post-action-link { padding: 5px; } }
-@media (max-width: 400px) {
-  .post-actions .label-ver {
-    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
-  }
-}
 .post-actions button:hover, .post-actions .post-action-link:hover { color: var(--gold); }
 .post-actions button.liked { color: var(--danger); }
 .like-btn.liked .icon { fill: currentColor; }
@@ -449,7 +459,8 @@ button.profile-stat:hover .label { color: var(--gold); }
 .follow-btn.following { background: rgba(255,255,255,0.07); color: #888; }
 .edit-btn { display: inline-flex; align-items: center; gap: 6px; padding: 7px 18px; border-radius: 20px; border: 1px solid rgba(255,255,255,0.15); background: transparent; color: #888; cursor: pointer; font-size: 13px; }
 .profile-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
-.edit-btn:hover { color: var(--gold); border-color: var(--gold); }
+.edit-btn:hover:not(:disabled) { color: var(--gold); border-color: var(--gold); }
+.edit-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 .profile-tabs { display: flex; border-bottom: 1px solid var(--border); }
 .profile-tabs a { flex: 1; min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 12px 0; font-size: 13px; font-weight: 600; color: var(--muted-2); border-bottom: 2px solid transparent; }
 .profile-tabs a.active { color: var(--gold); border-bottom-color: var(--gold); }

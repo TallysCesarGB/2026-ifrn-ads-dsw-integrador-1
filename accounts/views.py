@@ -156,6 +156,7 @@ def profile_view(request, username):
     is_me = profile_user == request.user
     is_following = False
     blocked_by_me = blocked = can_message = False
+    message_refusal = None
     if not is_me:
         is_following = Follow.objects.filter(
             follower=request.user,
@@ -166,7 +167,9 @@ def profile_view(request, username):
             blocked=profile_user,
         ).exists()
         blocked = blocked_by_me or is_blocked(request.user, profile_user)
-        can_message = not blocked and _can_message(request.user, profile_user)
+        if not blocked:
+            message_refusal = _message_refusal(request.user, profile_user)
+            can_message = message_refusal is None
 
     user_posts = Post.objects.filter(user=profile_user)
     counts = user_posts.aggregate(
@@ -203,6 +206,7 @@ def profile_view(request, username):
             "blocked_by_me": blocked_by_me,
             "blocked": blocked,
             "can_message": can_message,
+            "message_refusal": message_refusal,
             "edit_form": edit_form,
         },
     )
@@ -333,11 +337,11 @@ def toggle_block(request, user_id):
     return redirect("accounts:profile", username=target.username)
 
 
-def _can_message(user, target):
-    """Mostra o botão "Mensagem" se já existe conversa ou se a privacidade de
-    `target` permite começar uma."""
+def _message_refusal(user, target):
+    """None se `user` pode mandar mensagem para `target` (já conversam ou a
+    privacidade deixa); senão, o motivo, mostrado no botão desabilitado."""
     from chat import services as chat_services  # noqa: PLC0415
 
     if chat_services.find_direct(user, target) is not None:
-        return True
-    return chat_services.start_conversation_error(user, target) is None
+        return None
+    return chat_services.start_conversation_error(user, target)

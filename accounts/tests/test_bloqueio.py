@@ -84,11 +84,11 @@ def test_privacy_page(auth_client, user, other_user):
 def test_privacy_api(api_client, user):
     api_client.force_authenticate(user)
     url = reverse("api-message-privacy")
-    assert api_client.get(url).data == {"message_privacy": "following"}
+    assert api_client.get(url).data == {"message_privacy": "everyone"}
     assert (
         api_client.patch(
             url,
-            {"message_privacy": "everyone"},
+            {"message_privacy": "following"},
             format="json",
         ).status_code
         == 200
@@ -98,4 +98,4 @@ def test_privacy_api(api_client, user):
         == 400
     )
     user.profile.refresh_from_db()
-    assert user.profile.message_privacy == "everyone"
+    assert user.profile.message_privacy == "following"

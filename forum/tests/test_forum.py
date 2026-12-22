@@ -176,11 +176,10 @@ class TestFeedLink:
         _message(user, "", is_removed=True)
         response = auth_client.get(reverse("posts:feed"))
         html = response.content.decode()
-        # Na barra de ações, logo depois de "Ver filme".
+        # Na barra de ações, logo depois de "Enviar no privado".
         forum_link = html.index(URL)
-        assert (
-            "Ver filme" in html[html.rindex("post-actions", 0, forum_link) : forum_link]
-        )
+        actions = html[html.rindex("post-actions", 0, forum_link) : forum_link]
+        assert "Enviar no privado" in actions
         assert "post-body" in html[forum_link:]
         assert html.count(URL) == 1
         counts = {p.media_type: p.forum_count for p in response.context["posts"]}

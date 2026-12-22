@@ -10,6 +10,9 @@ from chat.models import Message
 from films import services as tmdb
 from posts.models import Post
 
+from .conftest import FOLLOWING
+from .conftest import set_privacy
+
 pytestmark = pytest.mark.django_db
 
 CONVERSATIONS = reverse("api-conversations")
@@ -53,6 +56,7 @@ class TestStart:
         assert first.data["other"]["username"] == "maria"
 
     def test_privacy_refusal_is_403_with_reason(self, client_for, user, other_user):
+        set_privacy(other_user, FOLLOWING)
         response = client_for(user).post(
             CONVERSATIONS,
             {"username": "maria"},

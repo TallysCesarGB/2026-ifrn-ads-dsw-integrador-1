@@ -25,8 +25,10 @@
         {% endif %}
       </span>
     </div>
+    {# Um clique abre o filme; dois cliques curtem (feed.js). #}
     <a href="{% url 'films:detail' media_type=post.media_type tmdb_id=post.tmdb_id %}"
-       class="post-poster-wrap">
+       class="post-poster-wrap"
+       title="Ver {{ post.title }} (dois cliques para curtir)">
       {% if post.poster_url %}
         <img src="{{ post.poster_url }}"
              alt=""
@@ -40,6 +42,7 @@
         <div class="post-poster-empty">{% icon "clapperboard" %}</div>
       {% endif %}
       <div class="post-info-badge">{% icon "info" %}</div>
+      <div class="post-like-burst" aria-hidden="true">{% icon "heart" %}</div>
     </a>
     <div class="post-actions">
       <button type="button"
@@ -75,9 +78,6 @@
               data-share-title="{{ post.title }}"
               title="Enviar no privado"
               aria-label="Enviar no privado">{% icon "send" %}</button>
-      <a href="{% url 'films:detail' media_type=post.media_type tmdb_id=post.tmdb_id %}"
-         class="post-action-link"
-         title="Ver filme">{% icon "info" %} <span class="label-ver">Ver filme</span></a>
       <a href="{% url 'forum:film' media_type=post.media_type tmdb_id=post.tmdb_id %}"
          class="post-action-link"
          title="Fórum, aberto a todos">

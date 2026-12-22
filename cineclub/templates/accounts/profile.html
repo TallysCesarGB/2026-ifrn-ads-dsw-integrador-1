@@ -103,6 +103,13 @@
                 {% if can_message %}
                   <a href="{% url 'chat:start' username=profile_user.username %}"
                      class="edit-btn">{% icon "send" class="icon-sm" %} Mensagem</a>
+                {% elif message_refusal %}
+                  <button type="button"
+                          class="edit-btn"
+                          disabled
+                          title="{{ message_refusal }}"
+                          aria-describedby="messageRefusal">{% icon "send" class="icon-sm" %} Mensagem</button>
+                  <span id="messageRefusal" class="visually-hidden">{{ message_refusal }}</span>
                 {% endif %}
                 <form method="post"
                       action="{% url 'accounts:toggle_block' user_id=profile_user.id %}"

@@ -74,13 +74,14 @@ class Profile(models.Model):
     display_name = models.CharField(max_length=120, blank=True)
     bio = models.TextField(max_length=280, blank=True)
     avatar = models.ImageField(upload_to=avatar_upload_to, blank=True, null=True)
-    # Quem pode começar uma conversa privada com esta pessoa. Padrão restrito
-    # (privacidade por padrão, LGPD art. 46): só quem ela segue.
+    # Quem pode começar uma conversa privada com esta pessoa. Padrão aberto,
+    # como nas redes sociais: quem quiser restringe aqui, e o bloqueio corta
+    # tudo. Com "só quem eu sigo" de padrão, ninguém achava ninguém.
     message_privacy = models.CharField(
         "quem pode me enviar mensagens",
         max_length=10,
         choices=MessagePrivacy.choices,
-        default=MessagePrivacy.FOLLOWING,
+        default=MessagePrivacy.EVERYONE,
     )
 
     created_at = models.DateTimeField(auto_now_add=True)
