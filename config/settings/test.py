@@ -3,6 +3,7 @@ With these settings, tests run faster.
 """
 
 from .base import *  # noqa: F403
+from .base import INSTALLED_APPS
 from .base import TEMPLATES
 from .base import env
 
@@ -42,3 +43,6 @@ MEDIA_URL = "http://media.testserver/"
 # Channel layer em memória: os testes não dependem de Redis.
 CHANNEL_LAYERS = {"default": {"BACKEND": "channels.layers.InMemoryChannelLayer"}}
 WEBSOCKET_URL = ""
+
+# Só na branch `demo`.
+INSTALLED_APPS = [*INSTALLED_APPS, "demo"]

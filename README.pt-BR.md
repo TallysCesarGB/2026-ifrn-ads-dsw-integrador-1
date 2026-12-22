@@ -4,6 +4,8 @@
 
 Rede social para cinéfilos: indique filmes e séries, siga outras pessoas, curta, comente e avalie títulos, com dados do catálogo vindos da [TMDB](https://www.themoviedb.org/).
 
+> **Branch `demo`.** Só para apresentação, com dados fictícios de auditoria e monitoramento: rode `make demo-up` e siga [docs/demo.md](docs/demo.md). Não faça o merge dela na `develop`.
+
 [![CI](https://github.com/TallysCesarGB/2026-ifrn-ads-dsw-integrador-1/actions/workflows/ci.yml/badge.svg)](https://github.com/TallysCesarGB/2026-ifrn-ads-dsw-integrador-1/actions)
 [![Built with Cookiecutter Django](https://img.shields.io/badge/built%20with-Cookiecutter%20Django-ff69b4.svg?logo=cookiecutter)](https://github.com/cookiecutter/cookiecutter-django/)
 [![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)

@@ -201,6 +201,7 @@ run.source = [
   "chat",
   "cineclub",
   "config",
+  "demo",
   "films",
   "forum",
   "notifications",

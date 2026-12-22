@@ -8,10 +8,10 @@ MANAGE := $(COMPOSE) run --rm django python ./manage.py
 URL := http://localhost:8000
 
 .DEFAULT_GOAL := help
-.PHONY: help local check build up down restart monitoring logs migrate demo seed test manage shell
+.PHONY: help local check build up down restart monitoring logs migrate demo seed test manage shell demo-up demo-down demo-tamper demo-restore
 
 help: ## Lista os comandos disponíveis
-	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-10s %s\n", $$1, $$2}'
+	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-12s %s\n", $$1, $$2}'
 
 local: check build up migrate ## Sobe o ambiente completo (build, containers, migrations e dados demo)
 	@if [ "$$($(MANAGE) shell -c 'from django.contrib.auth import get_user_model; print(get_user_model().objects.count())' 2>/dev/null | tail -1)" = "0" ]; then \
@@ -77,3 +77,30 @@ manage: ## Qualquer comando do manage.py (ex.: make manage a=createsuperuser)
 
 shell: ## Abre o shell do Django
 	$(MANAGE) shell
+
+DEMO := COMPOSE_FILE=docker-compose.demo.yml docker compose
+DEMO_MANAGE := $(DEMO) run --rm django python manage.py
+
+demo-up: ## Sobe o ambiente de apresentação, com dados fictícios
+	$(DEMO) build
+	$(DEMO) up -d postgres redis mailpit
+	$(DEMO_MANAGE) migrate
+	$(DEMO_MANAGE) loaddata fixtures/demo_data.json
+	$(DEMO_MANAGE) seed_monitoring_demo
+	$(DEMO) up -d
+	@echo ""
+	@echo "Site:       http://localhost:8010            (demo@cineclub.com / cineclub123)"
+	@echo "Admin:      http://localhost:8010/admcc/     (superdemo / cineclub123)"
+	@echo "Painel:     http://localhost:8010/admcc/monitoramento/?dias=30"
+	@echo "Grafana:    http://localhost:3010/d/cineclub"
+	@echo "Alertas:    http://localhost:9091/alerts"
+	@echo "E-mails:    http://localhost:8027"
+
+demo-down: ## Derruba a demo e apaga os dados fictícios dela
+	$(DEMO) down -v
+
+demo-tamper: ## Adultera um evento da trilha, para a conferência acusar
+	$(DEMO_MANAGE) demo_tamper
+
+demo-restore: ## Desfaz o demo-tamper
+	$(DEMO_MANAGE) demo_tamper --undo

@@ -1,0 +1,112 @@
+# Ambiente de apresentação, separado do local: outro projeto do Compose, outro
+# banco e outras portas, abertas só neste computador. Uso: `make demo-up`.
+name: cineclub_demo
+
+volumes:
+  demo_postgres_data: {}
+  demo_prometheus_data: {}
+
+services:
+  django:
+    build:
+      context: .
+      dockerfile: ./compose/local/django/Dockerfile
+    image: cineclub_demo_django
+    depends_on: [postgres, redis, mailpit]
+    volumes:
+      - /app/.venv
+      - .:/app:z
+    env_file:
+      - path: ./.envs/.local/.django
+      - path: ./.envs/.local/.tmdb
+        required: false
+      - path: ./.envs/.local/.postgres
+    environment:
+      DATABASE_URL: ''
+      POSTGRES_DB: cineclub_demo
+      DJANGO_SETTINGS_MODULE: config.settings.demo
+    ports:
+      - '127.0.0.1:8010:8000'
+    command: /start
+
+  mailpit:
+    image: docker.io/axllent/mailpit:v1.35.1
+    ports:
+      - '127.0.0.1:8027:8025'
+
+  redis:
+    image: docker.io/redis:8.12
+
+  postgres:
+    build:
+      context: .
+      dockerfile: ./compose/production/postgres/Dockerfile
+    image: cineclub_production_postgres
+    volumes:
+      - demo_postgres_data:/var/lib/postgresql
+    env_file:
+      - path: ./.envs/.local/.postgres
+    environment:
+      POSTGRES_DB: cineclub_demo
+
+  demo-metrics:
+    image: docker.io/python:3.14-alpine
+    working_dir: /app
+    volumes:
+      - ./demo:/app/demo:ro
+    command: python -m demo.exporter
+    healthcheck:
+      test: [CMD, wget, -qO/dev/null, 'http://127.0.0.1:9200/django']
+      interval: 2s
+      retries: 15
+
+  # Escreve as últimas 48 horas antes de o Prometheus começar a coletar.
+  demo-history:
+    image: docker.io/python:3.14-alpine
+    working_dir: /app
+    volumes:
+      - ./demo:/app/demo:ro
+      - demo_prometheus_data:/prometheus
+    command:
+      - /bin/sh
+      - -c
+      - |
+        [ -e /prometheus/history.om ] || [ -e /prometheus/.loaded ] || \
+          python -m demo.exporter --history 48 > /prometheus/history.om
+        chmod -R a+rwX /prometheus
+
+  prometheus:
+    image: docker.io/prom/prometheus:v3.17.0
+    depends_on:
+      demo-history:
+        condition: service_completed_successfully
+      demo-metrics:
+        condition: service_healthy
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        if [ -e /prometheus/history.om ]; then
+          promtool tsdb create-blocks-from openmetrics /prometheus/history.om /prometheus >/dev/null &&
+            rm /prometheus/history.om && touch /prometheus/.loaded
+        fi
+        exec prometheus --config.file=/etc/prometheus/prometheus.yml --storage.tsdb.path=/prometheus
+    volumes:
+      - ./demo/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./compose/monitoring/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - demo_prometheus_data:/prometheus
+    ports:
+      - '127.0.0.1:9091:9090'
+
+  grafana:
+    image: docker.io/grafana/grafana:13.4.1
+    depends_on: [prometheus]
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: 'true'
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_ANALYTICS_REPORTING_ENABLED: 'false'
+    volumes:
+      - ./compose/monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./compose/monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports:
+      - '127.0.0.1:3010:3000'

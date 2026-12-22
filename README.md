@@ -4,6 +4,8 @@
 
 A social network for movie lovers: recommend movies and TV shows, follow other people, like, comment on and rate titles, with catalog data from [TMDB](https://www.themoviedb.org/).
 
+> **`demo` branch.** For presentations only, with made-up audit and monitoring data: run `make demo-up` and follow [docs/demo.md](docs/demo.md) (in Portuguese). Do not merge it into `develop`.
+
 [![CI](https://github.com/TallysCesarGB/2026-ifrn-ads-dsw-integrador-1/actions/workflows/ci.yml/badge.svg)](https://github.com/TallysCesarGB/2026-ifrn-ads-dsw-integrador-1/actions)
 [![Built with Cookiecutter Django](https://img.shields.io/badge/built%20with-Cookiecutter%20Django-ff69b4.svg?logo=cookiecutter)](https://github.com/cookiecutter/cookiecutter-django/)
 [![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
