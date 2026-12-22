@@ -101,7 +101,8 @@ jobs:
 
       - name: Env files from the examples
         run: |
-          for f in .envs/.production/*.example; do cp "$f" "${f%.example}"; done
+          # Os modelos começam com ponto (.django.example): `*` sozinho não os pega.
+          for f in .envs/.production/.*.example; do cp -n "$f" "${f%.example}"; done
 
       - name: Validate production compose
         run: docker compose -f docker-compose.production.yml config --quiet

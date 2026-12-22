@@ -318,7 +318,7 @@ Planned for **AWS**, on an EC2 instance with `docker-compose.production.yml` (Dj
 1. Copy the templates and fill them in (the files without `.example` are never version-controlled):
 
    ```bash
-   for f in .envs/.production/*.example; do cp "$f" "${f%.example}"; done
+   for f in .envs/.production/.*.example; do cp -n "$f" "${f%.example}"; done
    ```
 
    - `.django`: a new `DJANGO_SECRET_KEY`, `DJANGO_ADMIN_URL`, the domain in `DJANGO_ALLOWED_HOSTS` (required), `TMDB_READ_ACCESS_TOKEN` and, for email (password reset and error reports), the SMTP server in `DJANGO_EMAIL_*`. Without SMTP, emails go to the container log.

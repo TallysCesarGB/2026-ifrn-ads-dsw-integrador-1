@@ -318,7 +318,7 @@ Planejado para a **AWS**, em uma instância EC2 com `docker-compose.production.y
 1. Copie os modelos e preencha (os arquivos sem `.example` nunca são versionados):
 
    ```bash
-   for f in .envs/.production/*.example; do cp "$f" "${f%.example}"; done
+   for f in .envs/.production/.*.example; do cp -n "$f" "${f%.example}"; done
    ```
 
    - `.django`: `DJANGO_SECRET_KEY` nova, `DJANGO_ADMIN_URL`, o domínio em `DJANGO_ALLOWED_HOSTS` (obrigatório), `TMDB_READ_ACCESS_TOKEN` e, se quiser e-mail (recuperação de senha e avisos de erro), o SMTP em `DJANGO_EMAIL_*`. Sem SMTP, os e-mails vão para o log do container.

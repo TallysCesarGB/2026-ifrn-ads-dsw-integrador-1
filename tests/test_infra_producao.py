@@ -134,3 +134,15 @@ class TestProductionEmail:
     def test_api_docs_server_uses_the_domain(self):
         data = _load_production_settings()
         assert data["servers"] == ["https://cineclub.test"]
+
+
+@pytest.mark.parametrize(
+    "path",
+    [".github/workflows/ci.yml", "README.md", "README.pt-BR.md"],
+)
+def test_copy_command_matches_dotfile_examples(path):
+    """Os modelos começam com ponto: `*.example` não os encontra no bash, e o
+    `cp` sem `-n` sobrescreveria um .django já preenchido no servidor."""
+    text = (ROOT / path).read_text()
+    assert ".envs/.production/*.example" not in text
+    assert 'for f in .envs/.production/.*.example; do cp -n "$f"' in text
