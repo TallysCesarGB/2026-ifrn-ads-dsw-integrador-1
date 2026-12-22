@@ -1,5 +1,5 @@
-# Atalhos para o ambiente local com Docker (equivalente ao justfile, sem
-# precisar instalar o just). Uso: `make local` sobe tudo; `make` lista os alvos.
+# Atalhos para o ambiente local com Docker (o `make` já vem no macOS e no
+# Linux). Uso: `make local` sobe tudo; `make` lista os alvos.
 
 export COMPOSE_FILE := docker-compose.local.yml
 
