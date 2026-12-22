@@ -62,7 +62,7 @@
         el(
           "li",
           "share-empty",
-          "Ninguém encontrado. Dá para enviar para suas conversas e para quem você segue, se a pessoa aceitar mensagens."
+          "Ninguém encontrado. A busca mostra suas conversas e quem você segue (menos quem não aceita mensagens)."
         )
       );
       return;

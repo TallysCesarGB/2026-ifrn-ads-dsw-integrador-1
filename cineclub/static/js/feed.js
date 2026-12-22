@@ -29,17 +29,46 @@
     }
 
     const likeBtn = card.querySelector(".like-btn");
-    if (likeBtn) {
-      likeBtn.addEventListener("click", async () => {
-        try {
-          const data = await window.fetchJSON(`/posts/${postId}/curtir/`, { method: "POST" });
-          // O CSS preenche o coração quando o botão tem .liked
-          likeBtn.classList.toggle("liked", data.liked);
-          likeBtn.setAttribute("aria-pressed", String(data.liked));
-          likeBtn.querySelector(".like-count").textContent = data.likes_count || "";
-        } catch (e) {
-          console.error(e);
+    async function toggleLike() {
+      try {
+        const data = await window.fetchJSON(`/posts/${postId}/curtir/`, { method: "POST" });
+        // O CSS preenche o coração quando o botão tem .liked
+        likeBtn.classList.toggle("liked", data.liked);
+        likeBtn.setAttribute("aria-pressed", String(data.liked));
+        likeBtn.querySelector(".like-count").textContent = data.likes_count || "";
+      } catch (e) {
+        console.error(e);
+      }
+    }
+    if (likeBtn) likeBtn.addEventListener("click", toggleLike);
+
+    // Pôster: um clique abre o filme; dois cliques curtem (e nunca descurtem,
+    // como nas redes sociais). O clique simples espera um instante para saber
+    // se vem o segundo. Teclado (Enter) e Ctrl/Cmd/meio-clique seguem o link
+    // na hora, do jeito normal.
+    const poster = card.querySelector(".post-poster-wrap");
+    const burst = card.querySelector(".post-like-burst");
+    const DOUBLE_CLICK_MS = 280;
+    let pendingOpen = null;
+    if (poster && likeBtn) {
+      poster.addEventListener("click", (e) => {
+        if (e.detail === 0 || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        e.preventDefault();
+        if (pendingOpen) {
+          clearTimeout(pendingOpen);
+          pendingOpen = null;
+          if (burst) {
+            burst.classList.remove("is-on");
+            void burst.offsetWidth; // reinicia a animação em curtidas seguidas
+            burst.classList.add("is-on");
+          }
+          if (!likeBtn.classList.contains("liked")) toggleLike();
+          return;
         }
+        pendingOpen = setTimeout(() => {
+          pendingOpen = null;
+          window.location.assign(poster.href);
+        }, DOUBLE_CLICK_MS);
       });
     }
 

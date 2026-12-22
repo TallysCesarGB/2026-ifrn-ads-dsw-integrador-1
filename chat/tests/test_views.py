@@ -69,6 +69,8 @@ def test_start_shows_draft_without_creating(auth_client, friends):
 
 
 def test_start_refused_goes_back_to_profile(auth_client, other_user):
+    other_user.profile.message_privacy = "following"
+    other_user.profile.save()
     response = auth_client.get(
         reverse("chat:start", kwargs={"username": "maria"}),
         follow=True,
@@ -89,10 +91,26 @@ def test_navbar_shows_unread_messages(auth_client, conversation):
 def test_profile_message_button_follows_privacy(auth_client, user, other_user):
     url = reverse("accounts:profile", kwargs={"username": "maria"})
     start = reverse("chat:start", kwargs={"username": "maria"})
-    assert start not in auth_client.get(url).content.decode()
-    other_user.profile.message_privacy = "everyone"
-    other_user.profile.save()
+    # Padrão: qualquer pessoa pode mandar mensagem.
     assert start in auth_client.get(url).content.decode()
+    # Restrito: o botão continua lá, desabilitado e com o motivo.
+    other_user.profile.message_privacy = "following"
+    other_user.profile.save()
+    html = auth_client.get(url).content.decode()
+    assert start not in html
+    assert 'title="@maria só recebe mensagens de quem segue."' in html
+    assert "disabled" in html[html.index('aria-describedby="messageRefusal"') - 200 :]
+
+
+def test_profile_has_no_message_button_when_blocked(auth_client, user, other_user):
+    from accounts.blocking import block_user  # noqa: PLC0415
+
+    block_user(user, other_user)
+    html = auth_client.get(
+        reverse("accounts:profile", kwargs={"username": "maria"}),
+    ).content.decode()
+    assert "messageRefusal" not in html
+    assert reverse("chat:start", kwargs={"username": "maria"}) not in html
 
 
 def test_share_buttons_on_feed_and_film_page(auth_client, user, mocker):
@@ -102,6 +120,10 @@ def test_share_buttons_on_feed_and_film_page(auth_client, user, mocker):
     feed = auth_client.get(reverse("posts:feed")).content.decode()
     assert 'data-share-post="' in feed
     assert 'id="shareDialog"' in feed
+    # "Ver filme" saiu da barra: o pôster abre o filme e dois cliques curtem.
+    assert "Ver filme" not in feed
+    assert "dois cliques para curtir" in feed
+    assert 'class="post-like-burst"' in feed
 
 
 def test_film_and_shared_post_cards(auth_client, user, other_user, conversation):
