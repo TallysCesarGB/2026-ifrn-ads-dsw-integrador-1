@@ -1,6 +1,10 @@
 from django.conf import settings
 from django.db import models
 from django.db.models import Count
+from django.db.models import IntegerField
+from django.db.models import OuterRef
+from django.db.models import Subquery
+from django.db.models.functions import Coalesce
 from django.urls import reverse
 
 from .validators import validate_tmdb_image_url
@@ -12,13 +16,30 @@ POST_COMMENT_MAX_LENGTH = 1000
 
 class PostQuerySet(models.QuerySet):
     def with_counts(self):
-        """Anota curtidas e comentários numa única query, evitando um COUNT
-        por post nas listagens (#46). Lidos por `likes_count`/`comments_count`."""
+        """Anota curtidas, comentários e recomendações numa única query,
+        evitando um COUNT por post nas listagens (#46). Lidos por
+        `likes_count`, `comments_count` e `recommendations_count`.
+
+        Cada total é uma subquery correlacionada, e não `Count()` sobre as
+        relações: três `LEFT JOIN` multiplicariam as linhas de cada post
+        (curtidas x comentários x recomendações) antes do `GROUP BY` (#155)."""
         return self.annotate(
-            num_likes=Count("likes", distinct=True),
-            num_comments=Count("comment_set", distinct=True),
-            num_recommendations=Count("recommendations", distinct=True),
+            num_likes=_count_by_post(Like, "post"),
+            num_comments=_count_by_post(Comment, "post"),
+            num_recommendations=_count_by_post(Recommendation, "original_post"),
         )
+
+
+def _count_by_post(model, post_field):
+    """Subquery com o total de linhas de `model` que apontam para o post."""
+    totals = (
+        model.objects.filter(**{post_field: OuterRef("pk")})
+        .order_by()
+        .values(post_field)
+        .annotate(total=Count("*"))
+        .values("total")
+    )
+    return Coalesce(Subquery(totals, output_field=IntegerField()), 0)
 
 
 class Post(models.Model):

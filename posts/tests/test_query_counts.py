@@ -6,6 +6,7 @@ from django.urls import reverse
 from posts.models import Comment
 from posts.models import Like
 from posts.models import Post
+from posts.models import Recommendation
 
 MAX_QUERIES = 10
 N_POSTS = 20
@@ -80,3 +81,27 @@ class TestAnnotatedCounts:
         post = Post.objects.get(pk=many_posts[0].pk)
         assert post.likes_count == 2
         assert post.comments_count == 1
+
+    def test_counts_with_recommendations_and_zero(self, user, other_user, many_posts):
+        """Contadores independentes: recomendações não multiplicam curtidas
+        nem comentários, e post sem nada conta zero (não `None`)."""
+        target = many_posts[0]
+        Recommendation.objects.create(original_post=target, recommended_by=user)
+        Comment.objects.create(post=target, user=other_user, content="Ótimo")
+        empty = Post.objects.create(user=user, tmdb_id=1, title="Vazio")
+
+        counted = {p.pk: p for p in Post.objects.with_counts()}
+        assert counted[target.pk].likes_count == 2
+        assert counted[target.pk].comments_count == 2
+        assert counted[target.pk].recommendations_count == 1
+        assert counted[empty.pk].likes_count == 0
+        assert counted[empty.pk].comments_count == 0
+        assert counted[empty.pk].recommendations_count == 0
+
+    def test_counts_do_not_join_related_tables(self):
+        """#155: com `Count()` sobre as relações, o SQL fazia LEFT JOIN de
+        curtidas, comentários e recomendações e multiplicava as linhas de cada
+        post antes do GROUP BY. As contagens agora são subqueries."""
+        sql = str(Post.objects.with_counts().query).upper()
+        assert "JOIN" not in sql
+        assert "GROUP BY" not in sql.split("FROM", 1)[0]
