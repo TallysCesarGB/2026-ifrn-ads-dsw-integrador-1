@@ -1,0 +1,136 @@
+"""Configuração de produção pronta para um deploy estável (#150)."""
+
+import re
+import subprocess
+from pathlib import Path
+
+import pytest
+import yaml
+from django.db import connection
+from django.test import override_settings
+
+from tests.test_production_settings import _load_production_settings
+
+ROOT = Path(__file__).resolve().parent.parent
+COMPOSE = yaml.safe_load((ROOT / "docker-compose.production.yml").read_text())
+SERVICES = COMPOSE["services"]
+
+
+class TestCompose:
+    @pytest.mark.parametrize("name", sorted(SERVICES))
+    def test_every_service_restarts(self, name):
+        assert SERVICES[name]["restart"] == "unless-stopped"
+
+    @pytest.mark.parametrize("name", ["django", "postgres", "redis"])
+    def test_healthchecks(self, name):
+        assert SERVICES[name]["healthcheck"]["test"]
+
+    def test_django_waits_for_healthy_db_and_cache(self):
+        depends = SERVICES["django"]["depends_on"]
+        assert depends["postgres"]["condition"] == "service_healthy"
+        assert depends["redis"]["condition"] == "service_healthy"
+
+    def test_django_healthcheck_hits_healthz(self):
+        assert "/healthz/" in " ".join(SERVICES["django"]["healthcheck"]["test"])
+
+
+class TestNoExampleDomain:
+    def test_traefik_routes_use_the_domain_variable(self):
+        dynamic = (ROOT / "compose/production/traefik/dynamic.yml").read_text()
+        assert "example.com" not in dynamic
+        assert dynamic.count('{{ env "CINECLUB_DOMAIN" }}') >= 2
+        static = (ROOT / "compose/production/traefik/traefik.yml").read_text()
+        assert "filename: /etc/traefik/dynamic.yml" in static
+        assert (
+            "dynamic.yml"
+            in (ROOT / "compose/production/traefik/Dockerfile").read_text()
+        )
+
+    def test_allowed_hosts_is_required(self):
+        with pytest.raises(subprocess.CalledProcessError) as error:
+            _load_production_settings(DJANGO_ALLOWED_HOSTS=None)
+        assert "DJANGO_ALLOWED_HOSTS" in error.value.stderr
+
+
+class TestGunicorn:
+    def test_start_uses_the_config_file(self):
+        start = (ROOT / "compose/production/django/start").read_text()
+        assert "--config /app/config/gunicorn_conf.py" in start
+
+    def test_workers_and_timeout_from_env(self, monkeypatch):
+        monkeypatch.setenv("WEB_CONCURRENCY", "5")
+        monkeypatch.setenv("GUNICORN_TIMEOUT", "45")
+        conf = {}
+        exec((ROOT / "config/gunicorn_conf.py").read_text(), conf)  # noqa: S102
+        assert conf["workers"] == 5
+        assert conf["timeout"] == 45
+
+    def test_default_workers_scale_with_cpus(self, monkeypatch):
+        monkeypatch.delenv("WEB_CONCURRENCY", raising=False)
+        conf = {}
+        exec((ROOT / "config/gunicorn_conf.py").read_text(), conf)  # noqa: S102
+        assert conf["workers"] >= 3
+
+
+def _settings_read_by(path):
+    """Variáveis lidas por env(...) sem valor padrão (obrigatórias)."""
+    source = (ROOT / path).read_text()
+    return set(re.findall(r'env(?:\.\w+)?\(\s*"([A-Z_]+)"\s*\)', source))
+
+
+class TestEnvExamples:
+    @pytest.mark.parametrize("name", [".django", ".postgres", ".traefik"])
+    def test_example_exists(self, name):
+        assert (ROOT / ".envs/.production" / f"{name}.example").is_file()
+
+    def test_required_django_vars_are_in_the_example(self):
+        example = (ROOT / ".envs/.production/.django.example").read_text()
+        for var in _settings_read_by("config/settings/production.py"):
+            assert f"{var}=" in example, var
+
+    def test_compose_env_files_have_examples(self):
+        for service in SERVICES.values():
+            for env_file in service.get("env_file", []):
+                assert (ROOT / f"{env_file}.example").is_file(), env_file
+
+
+@pytest.mark.django_db
+class TestHealthz:
+    def test_ok_even_with_unknown_host(self, client):
+        response = client.get("/healthz/", HTTP_HOST="localhost:5000")
+        assert response.status_code == 200
+        assert response.content == b"ok"
+
+    @override_settings(SECURE_SSL_REDIRECT=True)
+    def test_not_redirected_to_https(self, client):
+        assert client.get("/healthz/").status_code == 200
+
+    def test_503_when_database_is_down(self, client, mocker):
+        mocker.patch.object(
+            connection,
+            "ensure_connection",
+            side_effect=Exception("down"),
+        )
+        assert client.get("/healthz/").status_code == 503
+
+
+class TestProductionEmail:
+    def test_without_smtp_logs_emails_and_skips_mail_admins(self):
+        data = _load_production_settings(
+            DJANGO_EMAIL_HOST="",
+            DJANGO_ADMINS="eu@x.com",
+        )
+        assert data["email_backend"].endswith("console.EmailBackend")
+        assert "mail_admins" not in data["request_handlers"]
+
+    def test_with_smtp_and_admins_mails_errors(self):
+        data = _load_production_settings(
+            DJANGO_EMAIL_HOST="smtp.x.com",
+            DJANGO_ADMINS="eu@x.com",
+        )
+        assert data["email_backend"].endswith("smtp.EmailBackend")
+        assert data["request_handlers"] == ["mail_admins"]
+
+    def test_api_docs_server_uses_the_domain(self):
+        data = _load_production_settings()
+        assert data["servers"] == ["https://cineclub.test"]

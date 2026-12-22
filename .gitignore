@@ -1,10 +1,15 @@
 # ── Segredos e configuração local ──
 # Só os arquivos de desenvolvimento em .envs/.local/ são versionados, e nunca
-# a chave da TMDB (.tmdb); o modelo dela é o .tmdb.example.
+# a chave da TMDB (.tmdb); o modelo dela é o .tmdb.example. De produção, só os
+# modelos .envs/.production/*.example.
 .env
 .envs/*
 !.envs/.local/
 .envs/.local/.tmdb
+# Produção: só os modelos (.example) são versionados (#150).
+!.envs/.production/
+.envs/.production/*
+!.envs/.production/*.example
 *.pem
 *.key
 

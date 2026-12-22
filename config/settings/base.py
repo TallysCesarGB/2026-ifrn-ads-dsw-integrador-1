@@ -148,6 +148,9 @@ AUTH_PASSWORD_VALIDATORS = [
 # ------------------------------------------------------------------------------
 # https://docs.djangoproject.com/en/dev/ref/settings/\#middleware
 MIDDLEWARE = [
+    # Primeiro de todos: o healthcheck do Docker não passa por ALLOWED_HOSTS
+    # nem pelo redirecionamento para HTTPS (#150).
+    "config.health.HealthCheckMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "corsheaders.middleware.CorsMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",

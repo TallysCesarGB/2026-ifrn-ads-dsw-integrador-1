@@ -89,6 +89,26 @@ jobs:
           uv export --frozen --all-groups --no-hashes --no-emit-project > requirements-audit.txt
           uvx pip-audit -r requirements-audit.txt --no-deps --disable-pip --ignore-vuln CVE-2026-137940
 
+  # A imagem de produção precisa buildar, e o compose de produção precisa ser
+  # válido com os modelos de .envs/.production/ (#150).
+  production-image:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout Code Repository
+        uses: actions/checkout@v7
+
+      - name: Env files from the examples
+        run: |
+          for f in .envs/.production/*.example; do cp "$f" "${f%.example}"; done
+
+      - name: Validate production compose
+        run: docker compose -f docker-compose.production.yml config --quiet
+
+      - name: Build production images
+        run: docker compose -f docker-compose.production.yml build django traefik
+
   # With no caching at all the entire ci process takes 3m to complete!
   pytest:
     runs-on: ubuntu-latest

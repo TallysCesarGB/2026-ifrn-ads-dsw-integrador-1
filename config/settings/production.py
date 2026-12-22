@@ -14,7 +14,9 @@ SECRET_KEY = env("DJANGO_SECRET_KEY")
 # Debug Toolbar (que só existe em config.settings.local).
 DEBUG = False
 # https://docs.djangoproject.com/en/dev/ref/settings/#allowed-hosts
-ALLOWED_HOSTS = env.list("DJANGO_ALLOWED_HOSTS", default=["example.com"])
+# Obrigatório: o domínio do deploy (ex.: "cineclub.com.br,www.cineclub.com.br").
+# O primeiro é o principal (usado na documentação da API) (#150).
+ALLOWED_HOSTS = env.list("DJANGO_ALLOWED_HOSTS")
 
 # DATABASES
 # ------------------------------------------------------------------------------
@@ -105,8 +107,25 @@ EMAIL_SUBJECT_PREFIX = env(
 # Django Admin URL regex.
 ADMIN_URL = env("DJANGO_ADMIN_URL")
 
-# https://docs.djangoproject.com/en/dev/ref/settings/#email-backend
-EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+# E-MAIL (#150)
+# ------------------------------------------------------------------------------
+# Com DJANGO_EMAIL_HOST, os e-mails (recuperação de senha, erros 500) saem por
+# SMTP. Sem ele, vão para o log do container, e o aviso de erro por e-mail
+# (mail_admins) fica desligado, em vez de falhar a cada erro 500.
+EMAIL_HOST = env("DJANGO_EMAIL_HOST", default="")
+if EMAIL_HOST:
+    EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+    EMAIL_PORT = env.int("DJANGO_EMAIL_PORT", default=587)
+    EMAIL_HOST_USER = env("DJANGO_EMAIL_HOST_USER", default="")
+    EMAIL_HOST_PASSWORD = env("DJANGO_EMAIL_HOST_PASSWORD", default="")
+    EMAIL_USE_TLS = env.bool("DJANGO_EMAIL_USE_TLS", default=True)
+    EMAIL_TIMEOUT = env.int("DJANGO_EMAIL_TIMEOUT", default=10)
+else:
+    EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+# Quem recebe os erros 500 por e-mail (ex.: "eu@exemplo.com").
+ADMINS = env.list("DJANGO_ADMINS", default=[])
+MAIL_ADMINS_ENABLED = bool(EMAIL_HOST and ADMINS)
+_error_mail = ["mail_admins"] if MAIL_ADMINS_ENABLED else []
 
 
 # LOGGING
@@ -141,13 +160,13 @@ LOGGING = {
     "root": {"level": "INFO", "handlers": ["console"]},
     "loggers": {
         "django.request": {
-            "handlers": ["mail_admins"],
+            "handlers": _error_mail,
             "level": "ERROR",
             "propagate": True,
         },
         "django.security.DisallowedHost": {
             "level": "ERROR",
-            "handlers": ["console", "mail_admins"],
+            "handlers": ["console", *_error_mail],
             "propagate": True,
         },
     },
@@ -157,7 +176,7 @@ LOGGING = {
 # -------------------------------------------------------------------------------
 # Tools that generate code samples can use SERVERS to point to the correct domain
 SPECTACULAR_SETTINGS["SERVERS"] = [
-    {"url": "https://example.com", "description": "Production server"},
+    {"url": f"https://{ALLOWED_HOSTS[0]}", "description": "Production server"},
 ]
 # Your stuff...
 # ------------------------------------------------------------------------------
