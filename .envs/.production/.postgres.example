@@ -1,0 +1,8 @@
+# Copie para .envs/.production/.postgres e preencha (#150).
+
+POSTGRES_HOST=postgres
+POSTGRES_PORT=5432
+POSTGRES_DB=cineclub
+POSTGRES_USER=troque-este-usuario
+# Gere com: python -c "import secrets; print(secrets.token_urlsafe(32))"
+POSTGRES_PASSWORD=troque-esta-senha

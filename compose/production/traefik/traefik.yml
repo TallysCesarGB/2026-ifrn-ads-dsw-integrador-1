@@ -25,56 +25,10 @@ certificatesResolvers:
       httpChallenge:
         entryPoint: web
 
-http:
-  routers:
-    web-secure-router:
-      rule: 'Host(`example.com`) || Host(`www.example.com`)'
-      entryPoints:
-        - web-secure
-      middlewares:
-        - csrf
-        - limit-body
-      service: django
-      tls:
-        # https://doc.traefik.io/traefik/routing/routers/#certresolver
-        certResolver: letsencrypt
-
-    web-media-router:
-      rule: '(Host(`example.com`) || Host(`www.example.com`)) && PathPrefix(`/media/`)'
-      entryPoints:
-        - web-secure
-      middlewares:
-        - csrf
-      service: django-media
-      tls:
-        certResolver: letsencrypt
-
-  middlewares:
-    csrf:
-      # https://doc.traefik.io/traefik/master/middlewares/http/headers/#hostsproxyheaders
-      # https://docs.djangoproject.com/en/dev/ref/csrf/#ajax
-      headers:
-        hostsProxyHeaders: ['X-CSRFToken']
-
-    limit-body:
-      # Corpo de no máximo 5 MB: folga sobre o limite de 2 MB do avatar (#106).
-      # https://doc.traefik.io/traefik/middlewares/http/buffering/
-      buffering:
-        maxRequestBodyBytes: 5242880
-
-  services:
-    django:
-      loadBalancer:
-        servers:
-          - url: http://django:5000
-
-    django-media:
-      loadBalancer:
-        servers:
-          - url: http://nginx:80
-
 providers:
+  # Rotas, middlewares e serviços ficam em dynamic.yml, que aceita templates
+  # (o domínio vem de CINECLUB_DOMAIN). Este arquivo, estático, não aceita (#150).
   # https://doc.traefik.io/traefik/master/providers/file/
   file:
-    filename: /etc/traefik/traefik.yml
+    filename: /etc/traefik/dynamic.yml
     watch: true

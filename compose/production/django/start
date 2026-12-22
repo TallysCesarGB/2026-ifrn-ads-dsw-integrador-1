@@ -7,4 +7,5 @@ set -o nounset
 
 python /app/manage.py collectstatic --noinput
 
-exec gunicorn config.wsgi --bind 0.0.0.0:5000 --chdir=/app
+# Workers, timeout e logs em config/gunicorn_conf.py (#150).
+exec gunicorn config.wsgi --chdir=/app --config /app/config/gunicorn_conf.py

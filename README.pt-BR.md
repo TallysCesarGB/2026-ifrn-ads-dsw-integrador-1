@@ -313,7 +313,21 @@ curl -X POST http://localhost:8000/api/v1/auth/token/ \
 
 ## Deploy
 
-Planejado para a **AWS**, em uma instância EC2 com `docker-compose.production.yml` (Django com Gunicorn, PostgreSQL e Traefik com HTTPS, gerados pelo template). Antes de publicar, preencha `.envs/.production/` (nunca versionado) com uma `DJANGO_SECRET_KEY` nova, o domínio em `DJANGO_ALLOWED_HOSTS` e o `TMDB_READ_ACCESS_TOKEN` (read access token v4 da TMDB, preferível à `TMDB_API_KEY`).
+Planejado para a **AWS**, em uma instância EC2 com `docker-compose.production.yml` (Django com Gunicorn, PostgreSQL, Redis, Nginx para as mídias e Traefik com HTTPS via Let's Encrypt).
+
+1. Copie os modelos e preencha (os arquivos sem `.example` nunca são versionados):
+
+   ```bash
+   for f in .envs/.production/.*.example; do cp -n "$f" "${f%.example}"; done
+   ```
+
+   - `.django`: `DJANGO_SECRET_KEY` nova, `DJANGO_ADMIN_URL`, o domínio em `DJANGO_ALLOWED_HOSTS` (obrigatório), `TMDB_READ_ACCESS_TOKEN` e, se quiser e-mail (recuperação de senha e avisos de erro), o SMTP em `DJANGO_EMAIL_*`. Sem SMTP, os e-mails vão para o log do container.
+   - `.postgres`: usuário e senha do banco.
+   - `.traefik`: `CINECLUB_DOMAIN`, o domínio sem `www.`, usado nas rotas do Traefik e no certificado.
+
+2. Suba com `docker compose -f docker-compose.production.yml up -d --build` e aplique as migrations com o comando `migrate` do `manage.py` dentro do container `django` (`docker compose -f docker-compose.production.yml run --rm django python manage.py migrate`).
+
+Todos os serviços têm `restart: unless-stopped` (voltam depois de reiniciar a instância) e healthcheck: o Django só sobe com o Postgres e o Redis saudáveis, e o Traefik só depois do Django (`/healthz/` testa o banco). O Gunicorn usa `WEB_CONCURRENCY` workers (padrão 2 × CPUs + 1) e `GUNICORN_TIMEOUT` (30 s), em `config/gunicorn_conf.py`. O CI builda a imagem de produção a cada PR.
 
 ## Licença
 

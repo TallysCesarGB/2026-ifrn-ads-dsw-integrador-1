@@ -15,6 +15,9 @@ print(json.dumps({
     "debug": settings.DEBUG,
     "apps": settings.INSTALLED_APPS,
     "middleware": settings.MIDDLEWARE,
+    "email_backend": settings.EMAIL_BACKEND,
+    "request_handlers": settings.LOGGING["loggers"]["django.request"]["handlers"],
+    "servers": [s["url"] for s in settings.SPECTACULAR_SETTINGS["SERVERS"]],
 }))
 """
 
@@ -25,9 +28,12 @@ def _load_production_settings(**extra_env):
         "DJANGO_SETTINGS_MODULE": "config.settings.production",
         "DJANGO_SECRET_KEY": "x" * 50,
         "DJANGO_ADMIN_URL": "admcc/",
+        "DJANGO_ALLOWED_HOSTS": "cineclub.test,www.cineclub.test",
         "DATABASE_URL": "postgres://u:p@localhost:5432/db",
         **extra_env,
     }
+    # `None` remove a variável do ambiente (para testar as obrigatórias).
+    env = {key: value for key, value in env.items() if value is not None}
     out = subprocess.run(  # noqa: S603 (comando fixo, sem entrada externa)
         [sys.executable, "-c", f"import django; django.setup()\n{SCRIPT}"],
         cwd=ROOT,

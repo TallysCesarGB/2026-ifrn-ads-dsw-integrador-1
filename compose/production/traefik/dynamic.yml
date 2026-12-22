@@ -1,0 +1,50 @@
+# Configuração dinâmica do Traefik (rotas). O domínio vem da variável
+# CINECLUB_DOMAIN (.envs/.production/.traefik), sem editar arquivos (#150).
+# https://doc.traefik.io/traefik/providers/file/#go-templating
+http:
+  routers:
+    web-secure-router:
+      rule: 'Host(`{{ env "CINECLUB_DOMAIN" }}`) || Host(`www.{{ env "CINECLUB_DOMAIN" }}`)'
+      entryPoints:
+        - web-secure
+      middlewares:
+        - csrf
+        - limit-body
+      service: django
+      tls:
+        # https://doc.traefik.io/traefik/routing/routers/#certresolver
+        certResolver: letsencrypt
+
+    web-media-router:
+      rule: '(Host(`{{ env "CINECLUB_DOMAIN" }}`) || Host(`www.{{ env "CINECLUB_DOMAIN" }}`)) && PathPrefix(`/media/`)'
+      entryPoints:
+        - web-secure
+      middlewares:
+        - csrf
+      service: django-media
+      tls:
+        certResolver: letsencrypt
+
+  middlewares:
+    csrf:
+      # https://doc.traefik.io/traefik/master/middlewares/http/headers/#hostsproxyheaders
+      # https://docs.djangoproject.com/en/dev/ref/csrf/#ajax
+      headers:
+        hostsProxyHeaders: ['X-CSRFToken']
+
+    limit-body:
+      # Corpo de no máximo 5 MB: folga sobre o limite de 2 MB do avatar (#106).
+      # https://doc.traefik.io/traefik/middlewares/http/buffering/
+      buffering:
+        maxRequestBodyBytes: 5242880
+
+  services:
+    django:
+      loadBalancer:
+        servers:
+          - url: http://django:5000
+
+    django-media:
+      loadBalancer:
+        servers:
+          - url: http://nginx:80

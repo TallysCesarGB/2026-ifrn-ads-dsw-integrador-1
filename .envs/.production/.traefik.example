@@ -1,0 +1,3 @@
+# Copie para .envs/.production/.traefik (#150).
+# Domínio do site, sem "www." (a regra do Traefik aceita os dois).
+CINECLUB_DOMAIN=cineclub.example.com

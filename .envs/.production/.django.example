@@ -1,0 +1,60 @@
+# Copie para .envs/.production/.django e preencha (#150).
+# Este arquivo é só o modelo: o .django de verdade não vai para o git.
+
+# Django
+# ------------------------------------------------------------------------------
+# Gere com: python -c "import secrets; print(secrets.token_urlsafe(50))"
+DJANGO_SECRET_KEY=troque-por-uma-chave-longa-e-aleatoria
+# Caminho do admin, com barra no fim (evite "admin/").
+DJANGO_ADMIN_URL=troque-este-caminho/
+# Domínios do site, separados por vírgula. O primeiro é o principal.
+DJANGO_ALLOWED_HOSTS=cineclub.example.com,www.cineclub.example.com
+
+# Segurança
+# ------------------------------------------------------------------------------
+DJANGO_SECURE_SSL_REDIRECT=True
+# Comece com 60; depois de confirmar o HTTPS, suba para 31536000 (1 ano) e só
+# então ligue o preload.
+DJANGO_SECURE_HSTS_SECONDS=60
+DJANGO_SECURE_HSTS_PRELOAD=False
+# Content-Security-Policy: False só avisa no console (report-only); True bloqueia.
+DJANGO_CSP_ENFORCE=False
+
+# TMDB (https://www.themoviedb.org/settings/api)
+# ------------------------------------------------------------------------------
+TMDB_READ_ACCESS_TOKEN=
+
+# Redis
+# ------------------------------------------------------------------------------
+REDIS_URL=redis://redis:6379/0
+
+# Gunicorn (config/gunicorn_conf.py)
+# ------------------------------------------------------------------------------
+# Padrão: 2 x CPUs + 1. Numa instância com 1 GB de RAM, 3 é um bom número.
+WEB_CONCURRENCY=3
+GUNICORN_TIMEOUT=30
+
+# E-mail (recuperação de senha e avisos de erro)
+# ------------------------------------------------------------------------------
+# Sem DJANGO_EMAIL_HOST, os e-mails vão só para o log do container.
+DJANGO_DEFAULT_FROM_EMAIL=CineClub <noreply@cineclub.example.com>
+DJANGO_EMAIL_HOST=
+DJANGO_EMAIL_PORT=587
+DJANGO_EMAIL_HOST_USER=
+DJANGO_EMAIL_HOST_PASSWORD=
+DJANGO_EMAIL_USE_TLS=True
+# Quem recebe os erros 500 por e-mail (precisa do SMTP acima).
+DJANGO_ADMINS=
+
+# Opcionais (os valores abaixo são os padrões)
+# ------------------------------------------------------------------------------
+# DJANGO_ACCOUNT_ALLOW_REGISTRATION=True
+# DJANGO_THROTTLE_ANON=60/min
+# DJANGO_THROTTLE_USER=300/min
+# DJANGO_THROTTLE_TMDB=30/min
+# DJANGO_THROTTLE_CONTENT=20/min
+# DJANGO_THROTTLE_ACTIONS=60/min
+# DJANGO_THROTTLE_LOGIN=10/min
+# DJANGO_THROTTLE_REGISTER=10/hour
+# DJANGO_THROTTLE_ACCOUNT=10/min
+# DJANGO_THROTTLE_PASSWORD_RESET=5/hour
