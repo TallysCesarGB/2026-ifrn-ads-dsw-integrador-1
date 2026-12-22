@@ -16,8 +16,13 @@ def film_detail(request, media_type, tmdb_id):
     """Página de detalhes do filme/série — equivalente à FilmDetail.jsx."""
     try:
         film = services.get_detail(media_type, tmdb_id, request_user_id=request.user.id)
-    except services.TMDBError as exc:
+    except services.TMDBNotFoundError as exc:
         raise Http404("Filme/série não encontrado na TMDB.") from exc
+    except services.TMDBError:
+        # Falha de rede, timeout ou 5xx: o título pode existir. Responde 503
+        # (temporário) para clientes e crawlers não tratarem a URL como
+        # inexistente (#147).
+        return render(request, "films/tmdb_unavailable.html", status=503)
 
     average, total = Rating.average_for(tmdb_id, film["media_type"])
     my_score = (

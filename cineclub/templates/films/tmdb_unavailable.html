@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+
+{% load icons %}
+
+{% block title %}TMDB indisponível — CineClub{% endblock %}
+{% block content %}
+  <div class="container-narrow">
+    <div class="empty-state">
+      <div class="empty-icon">{% icon "frown" %}</div>
+      <h3>Não foi possível carregar este título agora</h3>
+      <p>A TMDB, de onde vêm os dados de filmes e séries, não respondeu. Tente de novo em alguns instantes.</p>
+      <a href="{{ request.get_full_path }}"
+         class="btn-gold"
+         style="padding:12px 24px">Tentar de novo</a>
+    </div>
+  </div>
+{% endblock %}

@@ -2,6 +2,7 @@ from drf_spectacular.utils import OpenApiParameter
 from drf_spectacular.utils import extend_schema
 from rest_framework import permissions
 from rest_framework import status
+from rest_framework.exceptions import APIException
 from rest_framework.exceptions import NotFound
 from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
@@ -12,6 +13,15 @@ from .serializers import FilmDetailSerializer
 from .serializers import FilmSearchResultSerializer
 from .serializers import RankingSerializer
 from .serializers import StreamingSerializer
+
+
+class TMDBUnavailable(APIException):
+    """A TMDB não respondeu (rede, timeout ou 5xx). Diferente de 404: o
+    título pode existir e o cliente pode tentar de novo (#147)."""
+
+    status_code = status.HTTP_502_BAD_GATEWAY
+    default_detail = "A TMDB não respondeu. Tente de novo em instantes."
+    default_code = "tmdb_unavailable"
 
 
 class FilmSearchView(APIView):
@@ -56,8 +66,10 @@ class FilmDetailView(APIView):
                 tmdb_id,
                 request_user_id=getattr(request.user, "id", None),
             )
-        except services.TMDBError as exc:
+        except services.TMDBNotFoundError as exc:
             raise NotFound("Filme/série não encontrado na TMDB.") from exc
+        except services.TMDBError as exc:
+            raise TMDBUnavailable from exc
         return Response(FilmDetailSerializer(film).data)
 
 
@@ -70,8 +82,10 @@ class StreamingView(APIView):
     def get(self, request, media_type, tmdb_id):
         try:
             data = services.get_streaming(media_type, tmdb_id)
+        except services.TMDBNotFoundError as exc:
+            raise NotFound("Filme/série não encontrado na TMDB.") from exc
         except services.TMDBError as exc:
-            raise NotFound(
+            raise TMDBUnavailable(
                 "Não foi possível consultar os provedores de streaming.",
             ) from exc
         return Response(StreamingSerializer(data).data)

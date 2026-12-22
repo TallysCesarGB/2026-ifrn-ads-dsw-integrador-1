@@ -75,10 +75,10 @@ class TestFilmDetailAPI:
         assert response.status_code == 200
         assert response.data["title"] == "Matrix"
 
-    def test_detail_404_on_tmdb_error(self, api_client, mocker):
+    def test_detail_404_when_tmdb_says_not_found(self, api_client, mocker):
         mocker.patch(
             "films.services.get_detail",
-            side_effect=services.TMDBError("erro"),
+            side_effect=services.TMDBNotFoundError("TMDB 404: /movie/999999"),
         )
         response = api_client.get(
             reverse(
@@ -119,12 +119,69 @@ class TestStreamingAPI:
         )
         assert response.status_code == 200
 
-    def test_streaming_404_on_tmdb_error(self, api_client, mocker):
+    def test_streaming_404_when_tmdb_says_not_found(self, api_client, mocker):
         mocker.patch(
             "films.services.get_streaming",
-            side_effect=services.TMDBError("erro"),
+            side_effect=services.TMDBNotFoundError("TMDB 404: /movie/603"),
         )
         response = api_client.get(
             reverse("api-streaming", kwargs={"media_type": "movie", "tmdb_id": 603}),
+        )
+        assert response.status_code == 404
+
+
+def _tmdb_response(status_code):
+    res = requests.Response()
+    res.status_code = status_code
+    return res
+
+
+TMDB_FAILURES = [
+    pytest.param(requests.Timeout("timeout"), id="timeout"),
+    pytest.param(requests.ConnectionError("conexão"), id="conexao"),
+    pytest.param(_tmdb_response(500), id="http-500"),
+    pytest.param(_tmdb_response(503), id="http-503"),
+]
+
+
+@pytest.fixture
+def tmdb_failure(mocker):
+    """Faz `requests.get` falhar do jeito pedido, sem cache entre os testes."""
+    cache.clear()
+
+    def apply(failure):
+        if isinstance(failure, Exception):
+            return mocker.patch("films.services.requests.get", side_effect=failure)
+        return mocker.patch("films.services.requests.get", return_value=failure)
+
+    yield apply
+    cache.clear()
+
+
+@pytest.mark.django_db
+class TestTMDBUnavailableAPI:
+    """#147: TMDB fora do ar não é "não encontrado"."""
+
+    @pytest.mark.parametrize("failure", TMDB_FAILURES)
+    def test_detail_502(self, api_client, tmdb_failure, failure):
+        tmdb_failure(failure)
+        response = api_client.get(
+            reverse("api-film-detail", kwargs={"media_type": "movie", "tmdb_id": 603}),
+        )
+        assert response.status_code == 502
+        assert response.data["detail"].code == "tmdb_unavailable"
+
+    @pytest.mark.parametrize("failure", TMDB_FAILURES)
+    def test_streaming_502(self, api_client, tmdb_failure, failure):
+        tmdb_failure(failure)
+        response = api_client.get(
+            reverse("api-streaming", kwargs={"media_type": "movie", "tmdb_id": 603}),
+        )
+        assert response.status_code == 502
+
+    def test_detail_404_from_real_tmdb_404(self, api_client, tmdb_failure):
+        tmdb_failure(_tmdb_response(404))
+        response = api_client.get(
+            reverse("api-film-detail", kwargs={"media_type": "movie", "tmdb_id": 1}),
         )
         assert response.status_code == 404
