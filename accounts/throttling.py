@@ -31,12 +31,15 @@ from typing import cast
 
 from django.conf import settings
 from django.contrib import messages
+from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.http import JsonResponse
 from django.shortcuts import redirect
 from rest_framework.permissions import SAFE_METHODS
 from rest_framework.throttling import BaseThrottle
 from rest_framework.throttling import ScopedRateThrottle
+
+from audit.receivers import record_login_failure
 
 if TYPE_CHECKING:
     from rest_framework.views import APIView
@@ -119,6 +122,9 @@ def register_login_failure(request, email):
         cache.incr(key)
     except ValueError:  # a chave expirou entre o add e o incr
         cache.set(key, 1, timeout=settings.LOGIN_FAILURE_WINDOW)
+    email = str(email or "").strip()
+    account = get_user_model().objects.filter(email__iexact=email).first()
+    record_login_failure(account if email else None, email)
 
 
 def clear_login_failures(request, email):

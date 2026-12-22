@@ -13,4 +13,5 @@ urlpatterns = [
     path("me/", api.MeView.as_view(), name="api-me"),
     path("password/", api.PasswordChangeView.as_view(), name="api-password-change"),
     path("privacy/", api.MessagePrivacyView.as_view(), name="api-message-privacy"),
+    path("activity/", api.ActivityView.as_view(), name="api-activity"),
 ]

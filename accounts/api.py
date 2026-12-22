@@ -1,4 +1,3 @@
-from typing import TYPE_CHECKING
 from typing import cast
 
 from django.conf import settings
@@ -19,8 +18,15 @@ from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 from rest_framework_simplejwt.exceptions import AuthenticationFailed
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
+from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.views import TokenBlacklistView
 from rest_framework_simplejwt.views import TokenObtainPairView
+
+from audit.models import Action
+from audit.models import AuditEvent
+from audit.selectors import ActivitySerializer
+from audit.selectors import activity_for
+from audit.services import record
 
 from .blocking import block_user
 from .blocking import is_blocked
@@ -42,9 +48,6 @@ from .throttling import clear_login_failures
 from .throttling import login_locked
 from .throttling import register_login_failure
 from .tokens import revoke_refresh_tokens
-
-if TYPE_CHECKING:
-    from rest_framework_simplejwt.tokens import RefreshToken
 
 User = get_user_model()
 
@@ -110,6 +113,9 @@ class LoginView(TokenObtainPairView):
             register_login_failure(request, email)
             raise
         clear_login_failures(request, email)
+        # O login por JWT não dispara o sinal `user_logged_in` do Django.
+        user = User.objects.get(pk=response.data["user"]["id"])
+        record(Action.LOGIN, actor=user, target=user, subject_id=user.pk)
         return response
 
 
@@ -119,6 +125,16 @@ class LogoutView(TokenBlacklistView):
     Corpo: `{"refresh": "<token>"}`. O access token continua valendo até
     expirar (JWT_ACCESS_MINUTES); o cliente deve descartá-lo.
     """
+
+    def post(self, request, *args, **kwargs):
+        response = super().post(request, *args, **kwargs)
+        # A assinatura já foi conferida acima; agora o token está na lista de
+        # revogados e só abre sem essa checagem.
+        token = RefreshToken(request.data["refresh"], verify=False)
+        user = User.objects.filter(pk=token["user_id"]).first()
+        if user is not None:
+            record(Action.LOGOUT, actor=user, target=user, subject_id=user.pk)
+        return response
 
 
 @extend_schema(
@@ -317,3 +333,14 @@ class MessagePrivacyView(APIView):
         profile.message_privacy = serializer.validated_data["message_privacy"]
         profile.save(update_fields=["message_privacy", "updated_at"])
         return Response({"message_privacy": profile.message_privacy})
+
+
+class ActivityView(generics.ListAPIView):
+    """GET /api/v1/auth/activity/ — acessos e mudanças na própria conta."""
+
+    serializer_class = ActivitySerializer
+    permission_classes = [permissions.IsAuthenticated]
+    queryset = AuditEvent.objects.none()
+
+    def get_queryset(self):
+        return activity_for(self.request.user)

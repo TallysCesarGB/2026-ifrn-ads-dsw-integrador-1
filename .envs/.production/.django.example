@@ -20,6 +20,14 @@ DJANGO_SECURE_HSTS_PRELOAD=False
 # Content-Security-Policy: False só avisa no console (report-only); True bloqueia.
 DJANGO_CSP_ENFORCE=False
 
+# Auditoria
+# ------------------------------------------------------------------------------
+# Chave do encadeamento da trilha, diferente da SECRET_KEY. Defina antes do
+# primeiro uso: trocar depois faz o audit_verify acusar os eventos antigos.
+DJANGO_AUDIT_HMAC_KEY=troque-por-outra-chave-longa-e-aleatoria
+# Dias de guarda dos eventos (audit_purge). Padrão: seis meses.
+# DJANGO_AUDIT_RETENTION_DAYS=184
+
 # TMDB (https://www.themoviedb.org/settings/api)
 # ------------------------------------------------------------------------------
 TMDB_READ_ACCESS_TOKEN=

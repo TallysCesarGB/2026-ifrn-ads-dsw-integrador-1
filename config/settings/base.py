@@ -105,6 +105,7 @@ LOCAL_APPS = [
     "realtime",
     "notifications",
     "chat",
+    "audit",
 ]
 # https://docs.djangoproject.com/en/dev/ref/settings/\#installed-apps
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
@@ -156,6 +157,8 @@ MIDDLEWARE = [
     # Primeiro de todos: o healthcheck do Docker não passa por ALLOWED_HOSTS
     # nem pelo redirecionamento para HTTPS (#150).
     "config.health.HealthCheckMiddleware",
+    # Logo no começo: tudo o que vem depois já tem request_id e contexto.
+    "audit.middleware.AuditMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "corsheaders.middleware.CorsMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
@@ -340,6 +343,16 @@ WEBSOCKET_URL = env("DJANGO_WEBSOCKET_URL", default="")
 # (POST /api/v1/auth/register/).
 ACCOUNT_ALLOW_REGISTRATION = env.bool("DJANGO_ACCOUNT_ALLOW_REGISTRATION", True)
 
+# AUDITORIA
+# ------------------------------------------------------------------------------
+# Chave do encadeamento dos eventos (audit.chain). Separada da SECRET_KEY para
+# que trocar uma não invalide a outra; vazia, usa a SECRET_KEY.
+AUDIT_HMAC_KEY = env("DJANGO_AUDIT_HMAC_KEY", default="")
+# Prazo de guarda, em dias. Padrão de seis meses, a referência do art. 15 do
+# Marco Civil da Internet para registros de acesso; `audit_purge` descarta o
+# que passou disso.
+AUDIT_RETENTION_DAYS = env.int("DJANGO_AUDIT_RETENTION_DAYS", default=184)
+
 # django-rest-framework
 # -------------------------------------------------------------------------------
 # django-rest-framework - https://www.django-rest-framework.org/api-guide/settings/
@@ -455,6 +468,7 @@ JAZZMIN_SETTINGS = {
         "forum",
         "ratings",
         "watchlist",
+        "audit",
         "auth",
     ],
     "hide_apps": ["sites", "token_blacklist"],
@@ -472,6 +486,8 @@ JAZZMIN_SETTINGS = {
         "forum.ForumMessage": "fas fa-comments",
         "ratings.Rating": "fas fa-star",
         "watchlist.WatchlistItem": "fas fa-bookmark",
+        "audit": "fas fa-clipboard-list",
+        "audit.AuditEvent": "fas fa-clipboard-list",
     },
     "custom_css": "css/admin.css",
 }
