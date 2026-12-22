@@ -88,8 +88,9 @@ class AuditEvent(models.Model):
         verbose_name = "evento de auditoria"
         verbose_name_plural = "eventos de auditoria"
         ordering = ["-id"]
-        # Ninguém ganha "adicionar", "alterar" ou "excluir" pelo admin.
-        default_permissions = ("view",)
+        # Sem permissões: nem "ver" pode ser dada a um grupo ou funcionário. A
+        # trilha é só do superadmin (audit.access).
+        default_permissions = ()
         indexes = [
             models.Index(fields=["created_at"], name="audit_created"),
             models.Index(fields=["action", "created_at"], name="audit_action"),

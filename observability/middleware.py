@@ -36,13 +36,10 @@ class MonitoringEndpointsMiddleware:
 
     def __call__(self, request):
         if request.path == READY_PATH:
-            checks = run_checks()
-            ready = all(check.ok for check in checks)
+            # Endereço público: não diz o que caiu. Isso está no painel e no log.
+            ready = all(check.ok for check in run_checks())
             return JsonResponse(
-                {
-                    "status": "ok" if ready else "unavailable",
-                    "checks": {c.name: "ok" if c.ok else "fail" for c in checks},
-                },
+                {"status": "ok" if ready else "unavailable"},
                 status=200 if ready else 503,
             )
         if request.path == METRICS_PATH:

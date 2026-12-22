@@ -6,7 +6,6 @@ from datetime import timedelta
 
 import pytest
 import requests
-from django.contrib.auth.models import Permission
 from django.core.cache import cache
 from django.db import connection
 from django.urls import reverse
@@ -178,27 +177,26 @@ class TestReadiness:
         assert response.status_code == 200
         assert response.json() == {
             "status": "ok",
-            "checks": {"database": "ok", "cache": "ok", "realtime": "ok"},
         }
 
     def test_cache_that_swallows_errors_is_not_ready(self, client, mocker):
         mocker.patch.object(health.cache, "get", return_value=None)
         response = client.get("/readyz/")
         assert response.status_code == 503
-        assert response.json()["checks"]["cache"] == "fail"
+        # O endereço é público: não conta qual parte caiu.
+        assert response.json() == {"status": "unavailable"}
 
 
 @pytest.mark.django_db
 class TestPanel:
     @pytest.fixture
-    def staff_client(self, client, user):
-        user.is_staff = True
+    def superadmin_client(self, client, user):
+        user.is_staff = user.is_superuser = True
         user.save()
-        user.user_permissions.add(Permission.objects.get(codename="view_auditevent"))
         client.force_login(user)
         return client
 
-    def test_requires_the_permission(self, client, user):
+    def test_only_for_the_superadmin(self, client, user):
         url = reverse("monitoring")
         assert client.get(url).status_code == 302
         user.is_staff = True
@@ -206,7 +204,7 @@ class TestPanel:
         client.force_login(user)
         assert client.get(url).status_code == 403
 
-    def test_shows_the_numbers(self, staff_client, user):
+    def test_shows_the_numbers(self, superadmin_client, user):
         Post.objects.create(user=user, tmdb_id=1, title="X")
         AuditEvent.objects.create(action=Action.LOGIN_FAILED, ip="203.0.113.9")
         AuditEvent.objects.create(
@@ -214,7 +212,7 @@ class TestPanel:
             details={"route": "posts/<int:post_id>/"},
         )
         cache.set(tmdb.TMDB_FAILURE_KEY, {"at": timezone.now(), "reason": "503"})
-        response = staff_client.get(reverse("monitoring"), {"dias": "30"})
+        response = superadmin_client.get(reverse("monitoring"), {"dias": "30"})
         html = response.content.decode()
         assert "203.0.113.9" in html
         assert "posts/&lt;int:post_id&gt;/" in html
@@ -229,18 +227,18 @@ class TestPanel:
         assert panel.parse_period("9999") == 7
         assert panel.parse_period(None) == 7
 
-    def test_integrity_check(self, staff_client):
+    def test_integrity_check(self, superadmin_client):
         record(Action.LOGIN)
         seal_pending()
         url = reverse("monitoring")
-        response = staff_client.post(url, follow=True)
+        response = superadmin_client.post(url, follow=True)
         assert "Trilha íntegra" in response.content.decode()
         with connection.cursor() as cursor:
             cursor.execute(
                 "ALTER TABLE audit_auditevent DISABLE TRIGGER audit_event_append_only",
             )
         AuditEvent.objects.filter(sequence=1).update(actor_label="x")
-        response = staff_client.post(url, follow=True)
+        response = superadmin_client.post(url, follow=True)
         assert "Conteúdo alterado no evento 1" in response.content.decode()
 
     @pytest.mark.parametrize("period", panel.PERIODS)

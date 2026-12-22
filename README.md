@@ -287,7 +287,7 @@ The tests cover models, views and the API of every app. TMDB calls are mocked wi
 
 ## Audit and traceability
 
-CineClub records logins, account and permission changes, deletions, refusals (`403` and `429`) and everything done in the admin. Details, sources and operation are in [docs/auditoria.md](docs/auditoria.md) (in Portuguese).
+CineClub records logins, account and permission changes, deletions, refusals (`403` and `429`) and everything done in the admin. Only the superadmin can see the trail. Details, sources and operation are in [docs/auditoria.md](docs/auditoria.md) (in Portuguese).
 
 - **One id per request**: every response carries `X-Request-ID`, which is also stored in the audit events and shown on the 500 page.
 - **Append-only**: PostgreSQL refuses to change or delete an event, and events are chained with HMAC; `make manage a=audit_verify` reports any tampering.
@@ -299,7 +299,7 @@ CineClub records logins, account and permission changes, deletions, refusals (`4
 
 Details in [docs/monitoramento.md](docs/monitoramento.md) (in Portuguese).
 
-- **Panel** at `/admcc/monitoramento/`: state of the database, cache, real time and TMDB, pending migrations, logins, failures, refusals and the audit check. It requires the permission to view the audit trail.
+- **Panel** at `/admcc/monitoramento/`: state of the database, cache, real time and TMDB, pending migrations, logins, failures, refusals and the audit check. Only the superadmin can open it.
 - **Logs** in JSON in production, one line per request, with the `X-Request-ID`, the duration and the number of database queries. The access log keeps the route pattern instead of the path, which may contain tokens.
 - **Metrics** at `/metrics`, in Prometheus format. They require `DJANGO_METRICS_TOKEN`; without it, the answer is `404`.
 - **Health**: `/healthz/` tells whether the container is alive; `/readyz/`, whether the database, cache and real time respond.

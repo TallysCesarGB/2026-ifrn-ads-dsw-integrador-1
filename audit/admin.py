@@ -4,6 +4,7 @@ from django.contrib import admin
 from django.http import HttpResponse
 from django.utils import timezone
 
+from .access import is_superadmin
 from .models import Action
 from .models import AuditEvent
 from .services import record
@@ -38,7 +39,7 @@ def csv_cell(value) -> str:
 
 @admin.register(AuditEvent)
 class AuditEventAdmin(admin.ModelAdmin):
-    """Consulta à trilha: só leitura, para quem tem a permissão de ver."""
+    """Consulta à trilha: só leitura e só para o superadmin."""
 
     list_display = (
         "created_at",
@@ -68,6 +69,12 @@ class AuditEventAdmin(admin.ModelAdmin):
     @admin.display(description="requisição")
     def short_request_id(self, obj):
         return obj.request_id[:8]
+
+    def has_module_permission(self, request):
+        return is_superadmin(request.user)
+
+    def has_view_permission(self, request, obj=None):
+        return is_superadmin(request.user)
 
     def has_add_permission(self, request):
         return False

@@ -1,5 +1,7 @@
 # Monitoramento
 
+Só o superadmin abre o painel. O Prometheus e o Grafana só abrem no próprio servidor.
+
 Responde a duas perguntas: **o site está bem?** e, se não estiver, **onde está o problema?** O código fica no app `observability`. O registro de quem fez o quê está em [auditoria.md](auditoria.md).
 
 ## Do sintoma à causa
@@ -79,7 +81,7 @@ As regras têm testes em `compose/monitoring/prometheus/alerts.test.yml`, que ro
 | Endereço | Pergunta | Quem usa |
 |---|---|---|
 | `/healthz/` | O container está vivo? | Docker, que o reinicia se não |
-| `/readyz/` | Banco, cache e tempo real respondem? | Monitor externo e conferência depois do deploy |
+| `/readyz/` | Banco, cache e tempo real respondem? (só sim ou não; o que caiu aparece no painel e no log) | Monitor externo e conferência depois do deploy |
 
 São separados porque reiniciar o Django não conserta um Redis fora do ar.
 

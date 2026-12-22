@@ -66,7 +66,9 @@ Em produção, agende os dois no `cron` do servidor. O projeto não faz isso soz
 30 3 * * 0 cd /caminho/do/projeto && docker compose -f docker-compose.production.yml exec -T django python manage.py audit_purge
 ```
 
-Defina `DJANGO_AUDIT_HMAC_KEY` antes do primeiro uso: trocar a chave depois faz a verificação acusar todos os eventos antigos. Para dar acesso só à trilha, marque a pessoa como equipe (`is_staff`) e dê a permissão "Can view evento de auditoria".
+Defina `DJANGO_AUDIT_HMAC_KEY` antes do primeiro uso: trocar a chave depois faz a verificação acusar todos os eventos antigos.
+
+**Quem vê:** só o superadmin (`is_superuser`), tanto a trilha quanto o painel de monitoramento. Não há permissão para dar a outra pessoa. Um funcionário (`is_staff`) que edita usuários não consegue se promover nem mexer na conta de um superadmin. Cada pessoa vê apenas os acessos da própria conta, em "Atividade da conta".
 
 ## Fontes
 
