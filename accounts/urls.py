@@ -1,5 +1,6 @@
 from django.urls import path
 
+from . import account_views
 from . import converters  # noqa: F401 (registra o converter <follow_list:>)
 from . import views
 
@@ -21,4 +22,31 @@ urlpatterns = [
     ),
     path("seguir/<int:user_id>/", views.toggle_follow, name="toggle_follow"),
     path("buscar/", views.search_users, name="search_users"),
+    # Fluxos de conta (#151)
+    path(
+        "conta/senha/",
+        account_views.PasswordChangeView.as_view(),
+        name="password_change",
+    ),
+    path("conta/excluir/", account_views.delete_account, name="delete_account"),
+    path(
+        "conta/recuperar-senha/",
+        account_views.PasswordResetView.as_view(),
+        name="password_reset",
+    ),
+    path(
+        "conta/recuperar-senha/enviado/",
+        account_views.PasswordResetDoneView.as_view(),
+        name="password_reset_done",
+    ),
+    path(
+        "conta/redefinir/<uidb64>/<token>/",
+        account_views.PasswordResetConfirmView.as_view(),
+        name="password_reset_confirm",
+    ),
+    path(
+        "conta/redefinir/concluido/",
+        account_views.PasswordResetCompleteView.as_view(),
+        name="password_reset_complete",
+    ),
 ]

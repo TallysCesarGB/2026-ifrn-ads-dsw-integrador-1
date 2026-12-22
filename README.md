@@ -40,7 +40,7 @@ Tallys Cesar Gurgel Batista
 
 ## Features
 
-- Sign up and log in with email and password; profile with photo, bio and counters.
+- Sign up and log in with email and password; profile with photo, bio and counters; change or reset the password and delete the account.
 - Follow and unfollow users; people search in the top bar on every page; followers and following lists in a popup on the profile.
 - Save titles to watch in "My list", mark them as watched and see the watched ones (only you see yours).
 - Forum for each movie/show, open to every user (not only the people you follow), with replies.
@@ -254,7 +254,9 @@ There is a single account flow, in the `accounts` app:
 - **Site:** `/accounts/login/` has the "Entrar" (email + password) and "Criar conta" (name, username, email and password) tabs. The session is Django's; logout is a `POST` to `/accounts/logout/`. Pages that require login redirect here with `?next=` and return to the requested page after logging in.
 - **API:** `POST /api/v1/auth/register/` creates the account and `POST /api/v1/auth/token/` returns the JWT pair (details below).
 
-Both sides follow the same rules: same required fields, email and username unique regardless of case, the same rate limit, and the `DJANGO_ACCOUNT_ALLOW_REGISTRATION=False` variable closes sign-up on both. There is no email verification, no password recovery by email and no social login. Admin accounts are created with `python manage.py createsuperuser` and log in at `/admcc/`.
+Both sides follow the same rules: same required fields, email and username unique regardless of case, the same rate limit, and the `DJANGO_ACCOUNT_ALLOW_REGISTRATION=False` variable closes sign-up on both. There is no email verification and no social login.
+
+The profile ("Editar perfil") links to **change the password** (`/accounts/conta/senha/`) and **delete the account** (`/accounts/conta/excluir/`, asks for the password and removes the profile, recommendations, comments, forum messages, scores and list). On the login page, "Esqueci minha senha" (`/accounts/conta/recuperar-senha/`) emails a link to set a new password; in production this needs email to be configured. Changing the password or deleting the account invalidates the API refresh tokens. Admin accounts are created with `python manage.py createsuperuser` and log in at `/admcc/`.
 
 The account routes that came with cookiecutter (`/allauth/`, `/users/`, `/api/users/` and `/api/auth-token/`) were removed (#105).
 
@@ -275,6 +277,9 @@ Login and sign-up are rate-limited per IP (`429 Too Many Requests`): 10 logins p
 | `POST /api/v1/auth/token/refresh/` | Refresh the access token (the old refresh token is invalidated) |
 | `POST /api/v1/auth/logout/` | Log out: invalidates the refresh token sent in `{"refresh": ...}` |
 | `GET /api/v1/auth/me/` | Authenticated user's data (includes the email) |
+| `PATCH /api/v1/auth/me/` | Edit name, bio and photo (`multipart` for the photo; `avatar: null` removes it) |
+| `DELETE /api/v1/auth/me/` | Delete the account and its data (body `{"password": ...}`) |
+| `POST /api/v1/auth/password/` | Change the password (`old_password`, `new_password`); invalidates the refresh tokens |
 | `GET /api/v1/users/search/?q=` | Search users (no email) |
 | `GET /api/v1/users/<username>/` | A user's profile (no email) |
 | `POST/DELETE /api/v1/users/id/<id>/follow/` | Follow / unfollow |

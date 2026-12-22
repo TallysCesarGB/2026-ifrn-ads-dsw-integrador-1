@@ -1,6 +1,9 @@
 from django import forms
 from django.contrib.auth import get_user_model
 from django.contrib.auth.forms import AuthenticationForm
+from django.contrib.auth.forms import PasswordChangeForm
+from django.contrib.auth.forms import PasswordResetForm
+from django.contrib.auth.forms import SetPasswordForm
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import UploadedFile
@@ -127,3 +130,47 @@ class ProfileEditForm(forms.ModelForm):
         if isinstance(avatar, UploadedFile):
             return process_avatar(avatar)
         return avatar
+
+
+class StyledPasswordChangeForm(PasswordChangeForm):
+    """Troca de senha logado, com os placeholders do projeto (#151)."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for name in self.fields:
+            self.fields[name].widget.attrs["placeholder"] = "••••••••"
+
+
+class StyledPasswordResetForm(PasswordResetForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["email"].widget.attrs["placeholder"] = "seu@email.com"
+
+
+class StyledSetPasswordForm(SetPasswordForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for name in self.fields:
+            self.fields[name].widget.attrs["placeholder"] = "••••••••"
+
+
+class DeleteAccountForm(forms.Form):
+    """Excluir a conta exige a senha atual (#151)."""
+
+    password = forms.CharField(
+        label="Sua senha",
+        strip=False,
+        widget=forms.PasswordInput(
+            attrs={"placeholder": "••••••••", "autocomplete": "current-password"},
+        ),
+    )
+
+    def __init__(self, user, *args, **kwargs):
+        self.user = user
+        super().__init__(*args, **kwargs)
+
+    def clean_password(self):
+        password = self.cleaned_data["password"]
+        if not self.user.check_password(password):
+            raise forms.ValidationError("Senha incorreta.")
+        return password

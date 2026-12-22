@@ -40,7 +40,7 @@ Tallys Cesar Gurgel Batista
 
 ## Funcionalidades
 
-- Cadastro e login por e-mail e senha; perfil com foto, bio e contadores.
+- Cadastro e login por e-mail e senha; perfil com foto, bio e contadores; trocar e recuperar a senha e excluir a conta.
 - Seguir e deixar de seguir usuários; busca de pessoas na barra do topo, em todas as páginas; lista de seguidores e seguindo em popup no perfil.
 - Salvar títulos para assistir em "Minha lista", marcar como assistido e ver os assistidos (só você vê a sua).
 - Fórum por filme/série, aberto a todos os usuários (não só a quem se segue), com respostas.
@@ -254,7 +254,9 @@ Há um único fluxo de conta, no app `accounts`:
 - **Site:** `/accounts/login/` tem as abas "Entrar" (e-mail + senha) e "Criar conta" (nome, username, e-mail e senha). A sessão é do Django; o logout é um `POST` em `/accounts/logout/`. Páginas que exigem login mandam para cá com `?next=` e voltam para a página pedida depois de entrar.
 - **API:** `POST /api/v1/auth/register/` cria a conta e `POST /api/v1/auth/token/` devolve o par JWT (detalhes abaixo).
 
-Os dois lados usam as mesmas regras: mesmos campos obrigatórios, e-mail e username únicos sem diferenciar maiúsculas, o mesmo limite de tentativas, e a variável `DJANGO_ACCOUNT_ALLOW_REGISTRATION=False` fecha o cadastro nos dois. Não há verificação de e-mail, recuperação de senha por e-mail nem login social. Contas de administração são criadas com `python manage.py createsuperuser` e entram em `/admcc/`.
+Os dois lados usam as mesmas regras: mesmos campos obrigatórios, e-mail e username únicos sem diferenciar maiúsculas, o mesmo limite de tentativas, e a variável `DJANGO_ACCOUNT_ALLOW_REGISTRATION=False` fecha o cadastro nos dois. Não há verificação de e-mail nem login social.
+
+No perfil ("Editar perfil") ficam os links para **trocar a senha** (`/accounts/conta/senha/`) e **excluir a conta** (`/accounts/conta/excluir/`, pede a senha e apaga perfil, indicações, comentários, fórum, notas e lista). No login, "Esqueci minha senha" (`/accounts/conta/recuperar-senha/`) manda um link por e-mail para criar uma senha nova; em produção isso depende do e-mail configurado. Trocar a senha ou excluir a conta invalida os refresh tokens da API. Contas de administração são criadas com `python manage.py createsuperuser` e entram em `/admcc/`.
 
 As rotas de conta que vinham do cookiecutter (`/allauth/`, `/users/`, `/api/users/` e `/api/auth-token/`) foram removidas (#105).
 
@@ -275,6 +277,9 @@ Login e cadastro têm limite de tentativas por IP (`429 Too Many Requests`): 10 
 | `POST /api/v1/auth/token/refresh/` | Renovar o token de acesso (o refresh antigo é invalidado) |
 | `POST /api/v1/auth/logout/` | Logout: invalida o refresh token enviado em `{"refresh": ...}` |
 | `GET /api/v1/auth/me/` | Dados do usuário autenticado (inclui o e-mail) |
+| `PATCH /api/v1/auth/me/` | Editar nome, bio e foto (`multipart` para a foto; `avatar: null` remove) |
+| `DELETE /api/v1/auth/me/` | Excluir a conta e os dados (corpo `{"password": ...}`) |
+| `POST /api/v1/auth/password/` | Trocar a senha (`old_password`, `new_password`); invalida os refresh tokens |
 | `GET /api/v1/users/search/?q=` | Buscar usuários (sem e-mail) |
 | `GET /api/v1/users/<username>/` | Perfil de um usuário (sem e-mail) |
 | `POST/DELETE /api/v1/users/id/<id>/follow/` | Seguir / deixar de seguir |
