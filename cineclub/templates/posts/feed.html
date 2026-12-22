@@ -6,7 +6,7 @@
 {% block content %}
   <div class="container-narrow">
     {% include "includes/stories.html" %}
-    <div style="padding:12px 16px;">
+    <div class="feed-body">
       <div id="postsContainer">
         {% if posts %}
           {% include "posts/_post_list.html" %}
@@ -15,9 +15,7 @@
             <div class="empty-icon">{% icon "popcorn" %}</div>
             <h3>Seu feed está vazio</h3>
             <p>Siga outros usuários ou faça sua primeira indicação!</p>
-            <a href="{% url 'posts:new_post' %}"
-               class="btn-gold"
-               style="padding:12px 24px">+ Indicar meu primeiro filme</a>
+            <a href="{% url 'posts:new_post' %}" class="btn-gold btn-lg">+ Indicar meu primeiro filme</a>
           </div>
         {% endif %}
       </div>

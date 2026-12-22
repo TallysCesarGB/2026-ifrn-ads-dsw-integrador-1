@@ -16,7 +16,7 @@
         {% if message.user_id == user.id %}
           <form method="post"
                 action="{% url 'forum:delete' message_id=message.id %}"
-                onsubmit="return confirm('Excluir esta mensagem?')">
+                data-confirm="Excluir esta mensagem?">
             {% csrf_token %}
             <button type="submit"
                     class="comment-delete-btn"

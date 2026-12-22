@@ -83,7 +83,7 @@
               (c) => `
               <div class="comment-item" data-comment-id="${c.id}">
                 <span class="who">@${escapeHtml(c.username)}</span> ${escapeHtml(c.content)}
-                ${c.movie_rating ? `<span style="margin-left:8px;color:#f5c518;font-size:11px;">${window.icon("star", "icon-sm rating-star")} ${Number(c.movie_rating).toFixed(1)}</span>` : ""}
+                ${c.movie_rating ? `<span class="comment-rating">${window.icon("star", "icon-sm rating-star")} ${Number(c.movie_rating).toFixed(1)}</span>` : ""}
                 ${deleteCommentButton(c)}
               </div>`
             )

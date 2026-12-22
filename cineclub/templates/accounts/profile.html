@@ -7,9 +7,8 @@
   <div class="container-medium">
     <div class="profile-header">
       <a href="{% url 'posts:feed' %}"
-         class="back-btn"
-         aria-label="Voltar ao feed"
-         style="margin-bottom:16px">{% icon "arrow-left" %}</a>
+         class="back-btn mb-16"
+         aria-label="Voltar ao feed">{% icon "arrow-left" %}</a>
       <div class="profile-top">
         <div class="profile-avatar-wrap">
           <img src="{{ profile.avatar_url }}" alt="{{ profile_user.username }}" />
@@ -21,44 +20,30 @@
                     type="button">{% icon "camera" class="icon-sm" %}</button>
           {% endif %}
         </div>
-        <div style="flex:1;min-width:0;">
+        <div class="flex-fill min-w-0">
           {% if is_me %}
             <form method="post"
                   enctype="multipart/form-data"
                   id="editProfileForm"
-                  style="{% if not request.GET.edit %}display:none{% endif %}">
+                  class="{% if not request.GET.edit %}is-hidden{% endif %}">
               {% csrf_token %}
               <div class="field">{{ edit_form.display_name }}</div>
               <div class="field">{{ edit_form.bio }}</div>
-              <div class="field" style="display:none;">{{ edit_form.avatar }}</div>
-              <div style="display:flex;gap:8px;">
+              <div class="field is-hidden">{{ edit_form.avatar }}</div>
+              <div class="btn-row">
                 <button type="submit" class="btn-gold">Salvar</button>
                 <button type="button" class="trade-btn" id="cancelEditBtn">Cancelar</button>
               </div>
             </form>
             <div id="profileView">
-              <h2 class="serif"
-                  style="font-size:20px;
-                         font-weight:900;
-                         color:var(--fg);
-                         margin:0 0 2px">{{ profile.display_name_or_username }}</h2>
-              <div style="font-size:13px;color:var(--muted-2);margin-bottom:6px;">@{{ profile_user.username }}</div>
-              {% if profile.bio %}<div style="font-size:13px;
-            color:#999;
-            line-height:1.5;
-            margin-bottom:10px">{{ profile.bio }}</div>{% endif %}
+              <h2 class="serif profile-name">{{ profile.display_name_or_username }}</h2>
+              <div class="profile-handle">@{{ profile_user.username }}</div>
+              {% if profile.bio %}<div class="profile-bio">{{ profile.bio }}</div>{% endif %}
             </div>
           {% else %}
-            <h2 class="serif"
-                style="font-size:20px;
-                       font-weight:900;
-                       color:var(--fg);
-                       margin:0 0 2px">{{ profile.display_name_or_username }}</h2>
-            <div style="font-size:13px;color:var(--muted-2);margin-bottom:6px;">@{{ profile_user.username }}</div>
-            {% if profile.bio %}<div style="font-size:13px;
-            color:#999;
-            line-height:1.5;
-            margin-bottom:10px">{{ profile.bio }}</div>{% endif %}
+            <h2 class="serif profile-name">{{ profile.display_name_or_username }}</h2>
+            <div class="profile-handle">@{{ profile_user.username }}</div>
+            {% if profile.bio %}<div class="profile-bio">{{ profile.bio }}</div>{% endif %}
           {% endif %}
           <div class="profile-stats">
             <div class="profile-stat">

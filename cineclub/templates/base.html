@@ -9,6 +9,8 @@
     {# Token CSRF para o fetchJSON. Não dá para ler do cookie: ele é HttpOnly #}
     {# (CSRF_COOKIE_HTTPONLY) e em produção se chama __Secure-csrftoken. #39  #}
     <meta name="csrf-token" content="{{ csrf_token }}" />
+    {# Caminho do sprite de ícones para o base.js (sem script inline: CSP, #153) #}
+    <meta name="icon-sprite" content="{% static 'icons/sprite.svg' %}" />
     <title>{% block title %}CineClub{% endblock %}</title>
     <link rel="icon"
           href="{% static 'images/favicons/favicon.ico' %}"
@@ -41,49 +43,7 @@
       {% endif %}
       {% block content %}{% endblock %}
     </div>
-    <script>
-      // Token CSRF renderizado pelo Django na <meta name="csrf-token">.
-      window.CSRF_TOKEN = document.querySelector('meta[name="csrf-token"]').content;
-      // Ícones do sprite Lucide: mesmo HTML que a template tag icon gera (#54).
-      window.ICON_SPRITE = "{% static 'icons/sprite.svg' %}";
-      window.icon = function(name, extraClass) {
-        const cls = extraClass ? `icon ${extraClass}` : 'icon';
-        return `<svg class="${cls}" aria-hidden="true" focusable="false"><use href="${window.ICON_SPRITE}#${name}"></use></svg>`;
-      };
-      window.setIcon = function(svg, name) {
-        svg.querySelector('use').setAttribute('href', `${window.ICON_SPRITE}#${name}`);
-      };
-      window.fetchJSON = async function(url, options = {}) {
-        options.headers = Object.assign({
-            'X-CSRFToken': window.CSRF_TOKEN
-          },
-          options.headers || {}
-        );
-        const res = await fetch(url, options);
-        const contentType = res.headers.get('content-type') || '';
-        const data = contentType.includes('application/json') ? await res.json() : null;
-        if (!res.ok) throw {
-          status: res.status,
-          data
-        };
-        return data;
-      };
-      // Mensagens do Django (messages framework): fechar no X e sumir sozinhas.
-      (function() {
-        const AUTO_DISMISS_MS = 4000;
-        document.querySelectorAll('.messages .alert').forEach(function(el) {
-          const dismiss = function() {
-            el.classList.add('alert-hide');
-            // Remove após o fade (ou já, se a transição estiver desligada).
-            setTimeout(function() {
-              el.remove();
-            }, 300);
-          };
-          el.querySelector('.alert-close').addEventListener('click', dismiss);
-          if (el.hasAttribute('data-autodismiss')) setTimeout(dismiss, AUTO_DISMISS_MS);
-        });
-      })();
-    </script>
+    <script src="{% static 'js/base.js' %}"></script>
     {% if user.is_authenticated %}
       <script src="{% static 'js/user_search.js' %}"></script>
     {% endif %}
