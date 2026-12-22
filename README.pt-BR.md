@@ -287,7 +287,7 @@ Os testes cobrem models, views e API de todos os apps. As chamadas à TMDB são 
 
 ## Auditoria e rastreabilidade
 
-O CineClub registra acessos, mudanças de conta e de permissão, exclusões, recusas (`403` e `429`) e tudo o que é feito no admin. Detalhes, fontes e operação em [docs/auditoria.md](docs/auditoria.md).
+O CineClub registra acessos, mudanças de conta e de permissão, exclusões, recusas (`403` e `429`) e tudo o que é feito no admin. Só o superadmin vê a trilha. Detalhes, fontes e operação em [docs/auditoria.md](docs/auditoria.md).
 
 - **Id por requisição**: toda resposta traz `X-Request-ID`, gravado também nos eventos de auditoria e mostrado na página de erro 500.
 - **Só inclusão**: o PostgreSQL recusa alterar ou apagar um evento, e os eventos são encadeados por HMAC; `make manage a=audit_verify` acusa qualquer adulteração.
@@ -299,7 +299,7 @@ O CineClub registra acessos, mudanças de conta e de permissão, exclusões, rec
 
 Detalhes em [docs/monitoramento.md](docs/monitoramento.md).
 
-- **Painel** em `/admcc/monitoramento/`: estado do banco, cache, tempo real e TMDB, migrations pendentes, logins, falhas, recusas e conferência da auditoria. Pede a permissão de ver a auditoria.
+- **Painel** em `/admcc/monitoramento/`: estado do banco, cache, tempo real e TMDB, migrations pendentes, logins, falhas, recusas e conferência da auditoria. Só o superadmin abre.
 - **Logs** em JSON na produção, uma linha por requisição, com o `X-Request-ID`, a duração e o número de consultas ao banco. O log de acesso guarda o padrão da rota, e não o caminho, que pode ter tokens.
 - **Métricas** em `/metrics`, no formato do Prometheus. Pede `DJANGO_METRICS_TOKEN`; sem ele, responde `404`.
 - **Saúde**: `/healthz/` diz se o container está vivo; `/readyz/`, se banco, cache e tempo real respondem.

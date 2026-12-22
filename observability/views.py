@@ -5,19 +5,18 @@ from django.shortcuts import redirect
 from django.shortcuts import render
 from django.views.decorators.http import require_http_methods
 
+from audit.access import is_superadmin
 from audit.chain import verify_chain
 
 from . import panel
-
-PERMISSION = "audit.view_auditevent"
 
 
 @admin.site.admin_view
 @require_http_methods(["GET", "POST"])
 def monitoring(request):
-    """Painel de monitoramento, dentro do admin. O POST confere a cadeia da
+    """Painel de monitoramento, só para o superadmin. O POST confere a cadeia da
     auditoria: lê a trilha inteira, então não roda a cada visita."""
-    if not request.user.has_perm(PERMISSION):
+    if not is_superadmin(request.user):
         raise PermissionDenied
     if request.method == "POST":
         report = verify_chain()

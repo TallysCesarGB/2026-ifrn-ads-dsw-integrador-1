@@ -234,13 +234,16 @@ class TestAdmin:
         }
         assert events(Action.AUDIT_EXPORTED)[0].details == {"total": 3}
 
-    def test_staff_without_permission(self, client, user, chain):
+    def test_only_the_superadmin_sees_the_trail(self, client, user, chain):
         user.is_staff = True
         user.save()
         client.force_login(user)
         url = reverse("admin:audit_auditevent_changelist")
         assert client.get(url).status_code == 403
-        user.user_permissions.add(Permission.objects.get(codename="view_auditevent"))
+        # A permissão não existe: não há como liberar a trilha a um funcionário.
+        assert not Permission.objects.filter(content_type__app_label="audit").exists()
+        user.is_superuser = True
+        user.save()
         assert client.get(url).status_code == 200
 
     @pytest.mark.parametrize(

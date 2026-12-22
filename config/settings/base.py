@@ -468,6 +468,7 @@ JAZZMIN_SETTINGS = {
         {
             "name": "Monitoramento",
             "url": "monitoring",
+            # Permissão que não existe no banco: só o superadmin a "tem".
             "permissions": ["audit.view_auditevent"],
         },
         {"name": "Ver site", "url": "posts:feed", "new_window": True},
