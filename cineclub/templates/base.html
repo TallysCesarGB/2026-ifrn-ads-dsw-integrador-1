@@ -42,6 +42,20 @@
         </div>
       {% endif %}
       {% block content %}{% endblock %}
+      {# Atribuição exigida pelos termos de uso da API da TMDB (#154). #}
+      <footer class="site-footer">
+        <a href="https://www.themoviedb.org/"
+           class="tmdb-logo-link"
+           target="_blank"
+           rel="noopener noreferrer">
+          <img src="{% static 'images/tmdb-logo.svg' %}"
+               alt="The Movie Database (TMDB)"
+               width="120"
+               height="16" />
+        </a>
+        <p lang="en">This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+        <p>Dados de filmes e séries fornecidos pela TMDB.</p>
+      </footer>
     </div>
     <script src="{% static 'js/base.js' %}"></script>
     {% if user.is_authenticated %}

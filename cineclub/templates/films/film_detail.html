@@ -198,6 +198,13 @@
           <div class="text-empty">Não encontrado em streaming no Brasil no momento.</div>
         </div>
       {% endif %}
+      {# Os provedores vêm da JustWatch, via TMDB, que exige a atribuição (#154). #}
+      <p class="streaming-attribution">
+        Dados fornecidos pela
+        <a href="https://www.justwatch.com/br"
+           target="_blank"
+           rel="noopener noreferrer">JustWatch</a>.
+      </p>
     </div>
   </div>
 {% endblock %}
