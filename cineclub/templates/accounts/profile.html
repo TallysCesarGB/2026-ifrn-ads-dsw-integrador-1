@@ -81,6 +81,7 @@
                       type="button">{% icon "pencil" class="icon-sm" %} Editar perfil</button>
               <a href="{% url 'watchlist:list' %}" class="edit-btn">{% icon "bookmark" class="icon-sm" %} Salvos</a>
               <a href="{% url 'accounts:privacy' %}" class="edit-btn">Privacidade</a>
+              <a href="{% url 'accounts:activity' %}" class="edit-btn">Atividade</a>
             </div>
           {% else %}
             {% if blocked_by_me %}

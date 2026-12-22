@@ -196,6 +196,7 @@ python_files = [
 # ==== Coverage ====
 run.source = [
   "accounts",
+  "audit",
   "chat",
   "cineclub",
   "config",

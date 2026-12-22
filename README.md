@@ -86,6 +86,7 @@ flowchart LR
 | `ratings` | User scores per title | `Rating` |
 | `chat` | Private chat: conversations, messages, privacy rules | `Conversation`, `ConversationMember`, `Message` |
 | `notifications` | Notifications generated from the actions | `Notification` |
+| `audit` | Audit trail: who did what, when and from where | `AuditEvent` |
 | `realtime` | WebSocket (Channels consumer, auth, publishing after commit) | none |
 | `cineclub.users` | The template's user model (`users.User`) | `User` |
 
@@ -150,6 +151,7 @@ sequenceDiagram
 ├── watchlist/               # saved to watch and watched
 ├── chat/                    # private chat
 ├── notifications/           # notifications
+├── audit/                   # audit trail
 ├── realtime/                # WebSocket (Channels) and config/asgi.py
 ├── docs/images/             # screenshots and the demo GIF in this README
 ├── fixtures/demo_data.json  # demo data
@@ -274,8 +276,19 @@ The tests cover models, views and the API of every app. TMDB calls are mocked wi
 | `/mensagens/` and `/mensagens/<id>/` | Private chat |
 | `/notificacoes/` | Notifications |
 | `/posts/<id>/` | One recommendation |
+| `/accounts/conta/atividade/` | Logins and changes on my account |
 | `/accounts/conta/privacidade/` | Who can message me and blocked users |
 | `/admcc/` | Django admin |
+
+## Audit and traceability
+
+CineClub records logins, account and permission changes, deletions, refusals (`403` and `429`) and everything done in the admin. Details, sources and operation are in [docs/auditoria.md](docs/auditoria.md) (in Portuguese).
+
+- **One id per request**: every response carries `X-Request-ID`, which is also stored in the audit events and shown on the 500 page.
+- **Append-only**: PostgreSQL refuses to change or delete an event, and events are chained with HMAC; `make manage a=audit_verify` reports any tampering.
+- **Privacy**: passwords, texts and messages are never stored, and emails are masked. Events are kept for six months (`make manage a=audit_purge` discards expired ones).
+- **Transparency**: people see the logins and changes on their own account at `/accounts/conta/atividade/`.
+- **Search**: "Eventos de auditoria" in the admin, read-only, with filters, search by request id and CSV export.
 
 ## Sign-up and login
 
@@ -331,6 +344,7 @@ Login and sign-up are rate-limited per IP (`429 Too Many Requests`): 10 logins p
 | `POST /api/v1/notifications/read/` | Mark as read (`ids`, or all) |
 | `POST /api/v1/realtime/ticket/` | Single-use ticket to open `wss://<host>/ws/?ticket=...` |
 | `POST/DELETE /api/v1/users/id/<id>/block/` | Block / unblock |
+| `GET /api/v1/auth/activity/` | Logins and changes on my account |
 | `GET/PATCH /api/v1/auth/privacy/` | Who can message me (`everyone`, `following`, `nobody`) |
 | `GET /api/v1/films/search/?q=&type=` | Search movies/shows on TMDB |
 | `GET /api/v1/films/<media_type>/<id>/` | Title details |

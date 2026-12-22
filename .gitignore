@@ -21,6 +21,8 @@ staticfiles/
 /*.sql.gz
 /*.dump
 *.sqlite3
+# Exportação da trilha de auditoria (tem IP e nome de usuário)
+auditoria-*.csv
 
 # ── Python ──
 __pycache__/

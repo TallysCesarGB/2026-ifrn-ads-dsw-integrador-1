@@ -1,10 +1,12 @@
 {% extends "base.html" %}
 
-{% block title %}Server Error{% endblock title %}
+{% block title %}Erro no servidor — CineClub{% endblock title %}
 {% block content %}
-  <h1>Ooops!!! 500</h1>
-  <h3>Looks like something went wrong!</h3>
-  <p>
-    We track these errors automatically, but if the problem persists feel free to contact us. In the meantime, try refreshing.
-  </p>
+  <h1>Algo deu errado</h1>
+  <p>O erro foi registrado. Tente de novo em alguns instantes.</p>
+  {% if request_id %}
+    <p>
+      Se continuar, informe este código ao suporte: <code>{{ request_id }}</code>
+    </p>
+  {% endif %}
 {% endblock content %}

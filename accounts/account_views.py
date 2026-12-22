@@ -1,15 +1,25 @@
 """Fluxos de conta do site: trocar e recuperar a senha e excluir a conta (#151)."""
 
+from django.conf import settings
 from django.contrib import messages
+from django.contrib.auth import get_user_model
 from django.contrib.auth import logout as auth_logout
 from django.contrib.auth import views as auth_views
 from django.contrib.auth.decorators import login_required
+from django.core.paginator import Paginator
 from django.shortcuts import redirect
 from django.shortcuts import render
 from django.urls import reverse
 from django.urls import reverse_lazy
 from django.utils.decorators import method_decorator
+from django.views.decorators.http import require_GET
 from django.views.decorators.http import require_http_methods
+
+from audit.models import Action
+from audit.selectors import activity_for
+from audit.selectors import describe
+from audit.services import mask_email
+from audit.services import record
 
 from .forms import DeleteAccountForm
 from .forms import MessagePrivacyForm
@@ -19,6 +29,8 @@ from .forms import StyledSetPasswordForm
 from .models import Block
 from .throttling import rate_limited
 from .tokens import revoke_refresh_tokens
+
+ACTIVITY_PAGE_SIZE = 25
 
 FORM_TEMPLATE = "accounts/account_form.html"
 MESSAGE_TEMPLATE = "accounts/account_message.html"
@@ -87,6 +99,14 @@ class PasswordResetView(auth_views.PasswordResetView):
             request=self.request,
             html_email_template_name=self.html_email_template_name,
             extra_email_context=self.extra_email_context,
+        )
+        email = form.cleaned_data["email"]
+        account = get_user_model().objects.filter(email__iexact=email).first()
+        record(
+            Action.PASSWORD_RESET_REQUESTED,
+            target=account,
+            subject_id=account.pk if account else None,
+            details={"email": mask_email(email)},
         )
         return redirect(self.get_success_url())
 
@@ -161,7 +181,9 @@ def delete_account(request):
             "heading": "Excluir conta",
             "intro": (
                 "Isso apaga de vez o seu perfil, indicações, comentários, mensagens "
-                "no fórum, notas e lista. Não dá para desfazer."
+                "no fórum, notas e lista. Não dá para desfazer. Os registros de "
+                "segurança (data, IP e tipo de ação, sem o que você escreveu) são "
+                "guardados por prazo limitado e depois descartados."
             ),
             "submit_label": "Excluir minha conta",
             "danger": True,
@@ -193,4 +215,24 @@ def privacy(request):
         request,
         "accounts/privacy.html",
         {"form": form, "blocked": blocked, "back_url": _profile_url(request.user)},
+    )
+
+
+@login_required
+@require_GET
+def activity(request):
+    """Acessos e mudanças na própria conta (LGPD, art. 18, II): a pessoa vê o
+    que o site registrou sobre ela e percebe um acesso que não foi dela."""
+    page_obj = Paginator(activity_for(request.user), ACTIVITY_PAGE_SIZE).get_page(
+        request.GET.get("page", 1),
+    )
+    return render(
+        request,
+        "accounts/activity.html",
+        {
+            "page_obj": page_obj,
+            "entries": [describe(event, request.user) for event in page_obj],
+            "retention_days": settings.AUDIT_RETENTION_DAYS,
+            "back_url": _profile_url(request.user),
+        },
     )

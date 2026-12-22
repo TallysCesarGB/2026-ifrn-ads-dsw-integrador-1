@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+
+{% block title %}Atividade da conta — CineClub{% endblock %}
+{% block content %}
+  <div class="auth-shell">
+    <div class="auth-box activity-box">
+      <div class="auth-card">
+        <h1 class="account-heading">Atividade da conta</h1>
+        <p class="account-intro">
+          Acessos e mudanças na sua conta, guardados por até {{ retention_days }} dias. Se não reconhecer algum acesso, <a href="{% url 'accounts:password_change' %}">troque a senha</a>: isso encerra as outras sessões.
+        </p>
+        {% if entries %}
+          <ol class="activity-list">
+            {% for entry in entries %}
+              <li class="activity-item{% if entry.outcome != 'success' %} activity-item--alert{% endif %}">
+                <div class="activity-main">
+                  <strong>{{ entry.description }}</strong>
+                  <time datetime="{{ entry.created_at|date:'c' }}">{{ entry.created_at|date:"d/m/Y H:i" }}</time>
+                </div>
+                <p class="activity-meta">
+                  {{ entry.author }} · {{ entry.channel }}
+                  {% if entry.ip %}· IP {{ entry.ip }}{% endif %}
+                </p>
+                {% if entry.user_agent %}<p class="activity-meta activity-agent">{{ entry.user_agent }}</p>{% endif %}
+              </li>
+            {% endfor %}
+          </ol>
+          {% if page_obj.has_other_pages %}
+            <nav class="activity-pages" aria-label="Páginas da atividade">
+              {% if page_obj.has_previous %}
+                <a href="?page={{ page_obj.previous_page_number }}">Mais recentes</a>
+              {% endif %}
+              <span>{{ page_obj.number }} de {{ page_obj.paginator.num_pages }}</span>
+              {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}">Mais antigas</a>{% endif %}
+            </nav>
+          {% endif %}
+        {% else %}
+          <p class="account-intro">Nenhuma atividade registrada ainda.</p>
+        {% endif %}
+        <p class="account-back">
+          <a href="{{ back_url }}">Voltar ao perfil</a>
+        </p>
+      </div>
+    </div>
+  </div>
+{% endblock %}

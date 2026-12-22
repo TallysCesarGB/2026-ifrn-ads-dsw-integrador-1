@@ -86,6 +86,7 @@ flowchart LR
 | `ratings` | Notas dos usuários por título | `Rating` |
 | `chat` | Chat privado: conversas, mensagens, regras de privacidade | `Conversation`, `ConversationMember`, `Message` |
 | `notifications` | Notificações geradas pelas ações | `Notification` |
+| `audit` | Trilha de auditoria: quem fez o quê, quando e de onde | `AuditEvent` |
 | `realtime` | WebSocket (consumer do Channels, autenticação, publicação depois do commit) | nenhuma |
 | `cineclub.users` | Modelo de usuário do template (`users.User`) | `User` |
 
@@ -150,6 +151,7 @@ sequenceDiagram
 ├── watchlist/               # salvos para assistir e assistidos
 ├── chat/                    # chat privado
 ├── notifications/           # notificações
+├── audit/                   # trilha de auditoria
 ├── realtime/                # WebSocket (Channels) e config/asgi.py
 ├── docs/images/             # capturas de tela e o GIF de demonstração deste README
 ├── fixtures/demo_data.json  # dados de demonstração
@@ -274,8 +276,19 @@ Os testes cobrem models, views e API de todos os apps. As chamadas à TMDB são 
 | `/mensagens/` e `/mensagens/<id>/` | Chat privado |
 | `/notificacoes/` | Notificações |
 | `/posts/<id>/` | Uma indicação |
+| `/accounts/conta/atividade/` | Acessos e mudanças na minha conta |
 | `/accounts/conta/privacidade/` | Quem pode me mandar mensagem e bloqueados |
 | `/admcc/` | Administração Django |
+
+## Auditoria e rastreabilidade
+
+O CineClub registra acessos, mudanças de conta e de permissão, exclusões, recusas (`403` e `429`) e tudo o que é feito no admin. Detalhes, fontes e operação em [docs/auditoria.md](docs/auditoria.md).
+
+- **Id por requisição**: toda resposta traz `X-Request-ID`, gravado também nos eventos de auditoria e mostrado na página de erro 500.
+- **Só inclusão**: o PostgreSQL recusa alterar ou apagar um evento, e os eventos são encadeados por HMAC; `make manage a=audit_verify` acusa qualquer adulteração.
+- **Privacidade**: senhas, textos e mensagens nunca são guardados, e o e-mail aparece mascarado. O prazo de guarda é de seis meses (`make manage a=audit_purge` descarta o que venceu).
+- **Transparência**: cada pessoa vê os acessos e as mudanças da própria conta em `/accounts/conta/atividade/`.
+- **Consulta**: "Eventos de auditoria" no admin, só leitura, com filtros, busca pelo id da requisição e exportação em CSV.
 
 ## Cadastro e login
 
@@ -331,6 +344,7 @@ Login e cadastro têm limite de tentativas por IP (`429 Too Many Requests`): 10 
 | `POST /api/v1/notifications/read/` | Marcar como lidas (`ids`, ou todas) |
 | `POST /api/v1/realtime/ticket/` | Ticket de uso único para abrir `wss://<host>/ws/?ticket=...` |
 | `POST/DELETE /api/v1/users/id/<id>/block/` | Bloquear / desbloquear |
+| `GET /api/v1/auth/activity/` | Acessos e mudanças na minha conta |
 | `GET/PATCH /api/v1/auth/privacy/` | Quem pode me mandar mensagem (`everyone`, `following`, `nobody`) |
 | `GET /api/v1/films/search/?q=&type=` | Buscar filme/série na TMDB |
 | `GET /api/v1/films/<media_type>/<id>/` | Detalhes do título |

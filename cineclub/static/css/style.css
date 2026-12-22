@@ -743,6 +743,19 @@ a.toast:hover { border-color: var(--gold); }
 .profile-buttons form { display: inline-flex; }
 .edit-btn.icon-only { padding: 7px 10px; }
 
+/* Atividade da conta */
+.auth-box.activity-box { max-width: 560px; }
+.account-intro a { color: var(--gold); }
+.activity-list { list-style: none; margin: 0; padding: 0; }
+.activity-item { padding: 12px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+.activity-item--alert { border-left: 3px solid var(--danger); padding-left: 12px; }
+.activity-main { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.activity-main time { color: var(--muted-2); font-size: 13px; }
+.activity-meta { margin: 4px 0 0; color: var(--muted-2); font-size: 13px; }
+.activity-agent { overflow-wrap: anywhere; font-size: 12px; }
+.activity-pages { display: flex; justify-content: center; gap: 16px; margin-top: 16px; font-size: 13px; }
+.activity-pages a { color: var(--gold); }
+
 /* Escondido até o JS mostrar (el.style.display = "block" vence a classe).
    O seletor duplo ganha de regras de um classe só, como .film-back. */
 .is-hidden, .is-hidden[class] { display: none; }

@@ -23,6 +23,7 @@ urlpatterns = [
     path("seguir/<int:user_id>/", views.toggle_follow, name="toggle_follow"),
     path("bloquear/<int:user_id>/", views.toggle_block, name="toggle_block"),
     path("conta/privacidade/", account_views.privacy, name="privacy"),
+    path("conta/atividade/", account_views.activity, name="activity"),
     path("buscar/", views.search_users, name="search_users"),
     # Fluxos de conta (#151)
     path(
