@@ -9,6 +9,7 @@ os caminhos de erro da integração (#49).
 # ruff: noqa: SLF001
 
 import logging
+from unittest.mock import MagicMock
 
 import pytest
 import requests
@@ -102,18 +103,20 @@ class TestSearch:
         assert results == []
 
 
+def _detail_response(**overrides):
+    """Resposta de `/{tipo}/{id}` com `append_to_response` (#149)."""
+    return {
+        **TMDB_MOVIE_DETAILS,
+        "credits": TMDB_CREDITS,
+        "videos": TMDB_VIDEOS,
+        "watch/providers": TMDB_PROVIDERS,
+        **overrides,
+    }
+
+
 class TestGetDetail:
     def test_get_detail_combines_endpoints(self, mocker):
-        def fake_get(path, params=None):
-            if "credits" in path:
-                return TMDB_CREDITS
-            if "watch/providers" in path:
-                return TMDB_PROVIDERS
-            if "videos" in path:
-                return TMDB_VIDEOS
-            return TMDB_MOVIE_DETAILS
-
-        mocker.patch("films.services._tmdb_get", side_effect=fake_get)
+        mocker.patch("films.services._tmdb_get", return_value=_detail_response())
         film = services.get_detail("movie", 603)
 
         assert film["title"] == "Matrix"
@@ -122,10 +125,89 @@ class TestGetDetail:
         assert film["streaming"]["stream"][0]["name"] == "Netflix"
         assert film["trailer"]["key"] == "abc123"
 
+    def test_get_detail_makes_a_single_request(self, mocker):
+        """#149: antes eram cinco chamadas sequenciais à TMDB."""
+        cache.clear()
+        tmdb = mocker.patch(
+            "films.services._tmdb_get",
+            return_value=_detail_response(),
+        )
+        services.get_detail("movie", 603)
+
+        tmdb.assert_called_once_with(
+            "/movie/603",
+            {
+                "append_to_response": "credits,videos,watch/providers",
+                "include_video_language": "pt,en",
+            },
+        )
+        cache.clear()
+
+    def test_get_detail_without_appended_sections(self, mocker):
+        cache.clear()
+        mocker.patch("films.services._tmdb_get", return_value=TMDB_MOVIE_DETAILS)
+        film = services.get_detail("movie", 603)
+
+        assert film["cast"] == []
+        assert film["directors"] == []
+        assert film["trailer"] is None
+        assert film["streaming"] == {"stream": [], "rent": [], "buy": []}
+        cache.clear()
+
     def test_get_detail_raises_tmdb_error_on_failure(self, mocker):
         mocker.patch("films.services._tmdb_get", side_effect=services.TMDBError("404"))
         with pytest.raises(services.TMDBError):
             services.get_detail("movie", 999999)
+
+    def test_session_uses_short_timeout(self, mocker):
+        response = mocker.Mock(ok=True, status_code=200)
+        response.json.return_value = {}
+        get = mocker.patch("films.services._session.get", return_value=response)
+        services._tmdb_get("/movie/603")
+        assert get.call_args.kwargs["timeout"] == services.TMDB_TIMEOUT
+        assert isinstance(services._session, requests.Session)
+
+
+class TestCachedOnce:
+    """#149: só uma requisição busca um título frio por vez."""
+
+    def setup_method(self):
+        cache.clear()
+
+    def teardown_method(self):
+        cache.clear()
+
+    def test_first_caller_fetches_and_releases_lock(self):
+        fetch = MagicMock(return_value={"ok": 1})
+        assert services._cached_once("k", 60, fetch) == {"ok": 1}
+        assert services._cached_once("k", 60, fetch) == {"ok": 1}
+        fetch.assert_called_once()
+        assert cache.get("k:lock") is None
+
+    def test_lock_released_when_fetch_fails(self):
+        fetch = MagicMock(side_effect=services.TMDBError("500"))
+        with pytest.raises(services.TMDBError):
+            services._cached_once("k", 60, fetch)
+        assert cache.get("k:lock") is None
+
+    def test_waits_for_the_fetch_in_progress(self, mocker):
+        cache.add("k:lock", 1)
+        mocker.patch(
+            "films.services.time.sleep",
+            side_effect=lambda _: cache.set("k", "pronto"),
+        )
+        fetch = MagicMock()
+        assert services._cached_once("k", 60, fetch) == "pronto"
+        fetch.assert_not_called()
+
+    def test_fetches_anyway_after_waiting_too_long(self, mocker):
+        cache.add("k:lock", 1)
+        clock = iter([0, 0, services.FETCH_LOCK_WAIT + 1])
+        mocker.patch("films.services.time.monotonic", side_effect=lambda: next(clock))
+        mocker.patch("films.services.time.sleep")
+        fetch = MagicMock(return_value="buscado")
+        assert services._cached_once("k", 60, fetch) == "buscado"
+        fetch.assert_called_once()
 
 
 class TestIconsInsteadOfEmoji:
@@ -170,9 +252,7 @@ class TestGetTrailer:
         """Regressão #40: o play do site já é o clique do usuário, então o vídeo
         começa sozinho (sem som, exigência de autoplay dos navegadores).
         enablejsapi exigiria também o parâmetro `origin` e não é usado."""
-        mocker.patch("films.services._tmdb_get", return_value=TMDB_VIDEOS)
-
-        trailer = services.get_trailer("movie", 603)
+        trailer = services._pick_trailer(TMDB_VIDEOS["results"])
 
         assert trailer == {
             "key": "abc123",
@@ -187,14 +267,21 @@ class TestGetTrailer:
                 {"site": "YouTube", "type": "Trailer", "key": "trailer"},
             ],
         }
-        mocker.patch("films.services._tmdb_get", return_value=videos)
+        assert services._pick_trailer(videos["results"])["key"] == "trailer"
 
-        assert services.get_trailer("movie", 603)["key"] == "trailer"
+    def test_prefers_portuguese_at_the_same_level(self):
+        videos = [
+            {"site": "YouTube", "type": "Trailer", "key": "en", "iso_639_1": "en"},
+            {"site": "YouTube", "type": "Trailer", "key": "pt", "iso_639_1": "pt"},
+        ]
+        assert services._pick_trailer(videos)["key"] == "pt"
 
-    def test_returns_none_when_tmdb_fails(self, mocker):
-        mocker.patch("films.services._tmdb_get", side_effect=services.TMDBError("500"))
-
-        assert services.get_trailer("movie", 603) is None
+    def test_english_trailer_beats_portuguese_teaser(self):
+        videos = [
+            {"site": "YouTube", "type": "Teaser", "key": "pt", "iso_639_1": "pt"},
+            {"site": "YouTube", "type": "Trailer", "key": "en", "iso_639_1": "en"},
+        ]
+        assert services._pick_trailer(videos)["key"] == "en"
 
 
 class TestRankings:
@@ -314,7 +401,7 @@ def _movie(tmdb_id, **extra):
 class TestTmdbGet:
     def test_network_error_becomes_tmdb_error(self, mocker):
         mocker.patch(
-            "films.services.requests.get",
+            "films.services._session.get",
             side_effect=requests.ConnectionError("sem rede"),
         )
         with pytest.raises(
@@ -328,7 +415,7 @@ class TestTmdbGet:
         settings.TMDB_READ_ACCESS_TOKEN = ""
         settings.TMDB_API_KEY = "SEGREDO123"
         mocker.patch(
-            "films.services.requests.get",
+            "films.services._session.get",
             side_effect=requests.ConnectionError(
                 "Max retries exceeded with url: /3/movie/603?api_key=SEGREDO123",
             ),
@@ -340,13 +427,13 @@ class TestTmdbGet:
         assert excinfo.value.__suppress_context__ is True
 
     def test_timeout_becomes_tmdb_error(self, mocker):
-        mocker.patch("films.services.requests.get", side_effect=requests.Timeout())
+        mocker.patch("films.services._session.get", side_effect=requests.Timeout())
         with pytest.raises(services.TMDBError):
             services._tmdb_get("/movie/603")
 
     def test_non_2xx_response_becomes_tmdb_error(self, mocker):
         response = mocker.Mock(ok=False, status_code=401)
-        mocker.patch("films.services.requests.get", return_value=response)
+        mocker.patch("films.services._session.get", return_value=response)
         with pytest.raises(services.TMDBError, match="TMDB 401: /movie/603"):
             services._tmdb_get("/movie/603")
         response.json.assert_not_called()
@@ -355,7 +442,7 @@ class TestTmdbGet:
         settings.TMDB_READ_ACCESS_TOKEN = ""
         response = mocker.Mock(ok=True)
         response.json.return_value = {"id": 603}
-        get = mocker.patch("films.services.requests.get", return_value=response)
+        get = mocker.patch("films.services._session.get", return_value=response)
 
         data = services._tmdb_get("/search/movie", {"query": "matrix"})
 
@@ -368,7 +455,7 @@ class TestTmdbGet:
                 "query": "matrix",
             },
             headers={},
-            timeout=8,
+            timeout=services.TMDB_TIMEOUT,
         )
 
     def test_prefers_bearer_token_over_api_key(self, mocker, settings):
@@ -376,7 +463,7 @@ class TestTmdbGet:
         settings.TMDB_API_KEY = "SEGREDO123"
         response = mocker.Mock(ok=True)
         response.json.return_value = {}
-        get = mocker.patch("films.services.requests.get", return_value=response)
+        get = mocker.patch("films.services._session.get", return_value=response)
 
         services._tmdb_get("/movie/603")
 
@@ -387,7 +474,7 @@ class TestTmdbGet:
     def test_extra_params_override_language(self, mocker):
         response = mocker.Mock(ok=True)
         response.json.return_value = {}
-        get = mocker.patch("films.services.requests.get", return_value=response)
+        get = mocker.patch("films.services._session.get", return_value=response)
 
         services._tmdb_get("/movie/603/videos", {"language": "en-US"})
 
@@ -397,60 +484,61 @@ class TestTmdbGet:
 class TestGetTrailerFallbacks:
     @staticmethod
     def _videos(pt, en=()):
-        """Simula as duas chamadas de get_trailer: pt-BR e en-US."""
+        """Vídeos em pt e en, como vêm juntos no `append_to_response`."""
+        return [
+            *({**v, "iso_639_1": "pt"} for v in pt),
+            *({**v, "iso_639_1": "en"} for v in en),
+        ]
 
-        def fake_get(path, params=None):
-            videos = en if params and params.get("language") == "en-US" else pt
-            return {"results": list(videos)}
-
-        return fake_get
-
-    def test_teaser_when_there_is_no_trailer(self, mocker):
-        mocker.patch(
-            "films.services._tmdb_get",
-            side_effect=self._videos(
-                [
-                    {"site": "YouTube", "type": "Clip", "key": "clip"},
-                    {"site": "YouTube", "type": "Teaser", "key": "teaser"},
-                ],
-            ),
+    def test_teaser_when_there_is_no_trailer(self):
+        assert (
+            services._pick_trailer(
+                self._videos(
+                    [
+                        {"site": "YouTube", "type": "Clip", "key": "clip"},
+                        {"site": "YouTube", "type": "Teaser", "key": "teaser"},
+                    ],
+                ),
+            )["key"]
+            == "teaser"
         )
-        assert services.get_trailer("movie", 603)["key"] == "teaser"
 
-    def test_any_youtube_video_as_last_resort(self, mocker):
-        mocker.patch(
-            "films.services._tmdb_get",
-            side_effect=self._videos(
-                [
-                    {"site": "Vimeo", "type": "Trailer", "key": "vimeo"},
-                    {"site": "YouTube", "type": "Featurette", "key": "extra"},
-                ],
-            ),
+    def test_any_youtube_video_as_last_resort(self):
+        assert (
+            services._pick_trailer(
+                self._videos(
+                    [
+                        {"site": "Vimeo", "type": "Trailer", "key": "vimeo"},
+                        {"site": "YouTube", "type": "Featurette", "key": "extra"},
+                    ],
+                ),
+            )["key"]
+            == "extra"
         )
-        assert services.get_trailer("movie", 603)["key"] == "extra"
 
-    def test_uses_english_videos_when_portuguese_has_none(self, mocker):
-        mocker.patch(
-            "films.services._tmdb_get",
-            side_effect=self._videos(
-                pt=[],
-                en=[{"site": "YouTube", "type": "Trailer", "key": "en"}],
-            ),
+    def test_uses_english_videos_when_portuguese_has_none(self):
+        assert (
+            services._pick_trailer(
+                self._videos(
+                    pt=[],
+                    en=[{"site": "YouTube", "type": "Trailer", "key": "en"}],
+                ),
+            )["key"]
+            == "en"
         )
-        assert services.get_trailer("tv", 1399)["key"] == "en"
 
-    def test_ignores_videos_outside_youtube(self, mocker):
-        mocker.patch(
-            "films.services._tmdb_get",
-            side_effect=self._videos(
-                [{"site": "Vimeo", "type": "Trailer", "key": "vimeo"}],
-            ),
+    def test_ignores_videos_outside_youtube(self):
+        assert (
+            services._pick_trailer(
+                self._videos(
+                    [{"site": "Vimeo", "type": "Trailer", "key": "vimeo"}],
+                ),
+            )
+            is None
         )
-        assert services.get_trailer("movie", 603) is None
 
-    def test_no_videos_returns_none(self, mocker):
-        mocker.patch("films.services._tmdb_get", return_value={"results": None})
-        assert services.get_trailer("movie", 603) is None
+    def test_no_videos_returns_none(self):
+        assert services._pick_trailer([]) is None
 
 
 class TestBuildStreaming:
@@ -519,16 +607,7 @@ class TestBuildStreaming:
         assert services._build_streaming(br, "Matrix")["stream"] == []
 
     def test_get_detail_links_use_the_title(self, mocker):
-        def fake_get(path, params=None):
-            if path.endswith("/credits"):
-                return TMDB_CREDITS
-            if path.endswith("/watch/providers"):
-                return TMDB_PROVIDERS
-            if path.endswith("/videos"):
-                return TMDB_VIDEOS
-            return TMDB_MOVIE_DETAILS
-
-        mocker.patch("films.services._tmdb_get", side_effect=fake_get)
+        mocker.patch("films.services._tmdb_get", return_value=_detail_response())
         film = services.get_detail("movie", 603)
         link = film["streaming"]["stream"][0]["web_link"]
         assert link == f"https://www.netflix.com/search?q={TMDB_MOVIE_DETAILS['title']}"

@@ -1,3 +1,5 @@
+from django.db import transaction
+from django.utils.decorators import method_decorator
 from drf_spectacular.utils import OpenApiParameter
 from drf_spectacular.utils import extend_schema
 from rest_framework import permissions
@@ -53,6 +55,8 @@ class FilmSearchView(APIView):
         return Response(FilmSearchResultSerializer(results, many=True).data)
 
 
+# Só leitura: sem transação aberta enquanto espera a TMDB (#149).
+@method_decorator(transaction.non_atomic_requests, name="dispatch")
 class FilmDetailView(APIView):
     """GET /api/v1/films/{media_type}/{tmdb_id}/"""
 
@@ -61,11 +65,7 @@ class FilmDetailView(APIView):
     @extend_schema(responses=FilmDetailSerializer)
     def get(self, request, media_type, tmdb_id):
         try:
-            film = services.get_detail(
-                media_type,
-                tmdb_id,
-                request_user_id=getattr(request.user, "id", None),
-            )
+            film = services.get_detail(media_type, tmdb_id)
         except services.TMDBNotFoundError as exc:
             raise NotFound("Filme/série não encontrado na TMDB.") from exc
         except services.TMDBError as exc:
@@ -73,6 +73,8 @@ class FilmDetailView(APIView):
         return Response(FilmDetailSerializer(film).data)
 
 
+# Só leitura: sem transação aberta enquanto espera a TMDB (#149).
+@method_decorator(transaction.non_atomic_requests, name="dispatch")
 class StreamingView(APIView):
     """GET /api/v1/streaming/{media_type}/{tmdb_id}/"""
 

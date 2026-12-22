@@ -10,6 +10,7 @@ mesmo jeito que o serviço original usava Redis.
 from __future__ import annotations
 
 import logging
+import time
 from datetime import timedelta
 from urllib.parse import quote
 
@@ -42,6 +43,11 @@ MAX_QUERY_LENGTH = 100
 SEARCH_TYPES = ("multi", "movie", "tv")
 # Avaliações necessárias para disputar o topo do Top 10 Avaliados (#101)
 MIN_RATINGS_FOR_RANKING = 3
+# (conexão, leitura) em segundos. Com 8 s numa chamada só, uma TMDB lenta
+# prendia o worker por tempo demais (#149).
+TMDB_TIMEOUT = (3.05, 5)
+# Uma sessão por processo: reaproveita a conexão TLS com a TMDB (#149).
+_session = requests.Session()
 
 
 def search_params_error(query: str, media_type: str) -> tuple[str, str] | None:
@@ -118,7 +124,7 @@ def _tmdb_get(path: str, params: dict | None = None) -> dict:
     headers, auth_query = _tmdb_auth()
     query = {**auth_query, "language": LANG, **params}
     try:
-        res = requests.get(url, params=query, headers=headers, timeout=8)
+        res = _session.get(url, params=query, headers=headers, timeout=TMDB_TIMEOUT)
     except requests.RequestException as exc:
         # Não repassa str(exc) nem encadeia a exceção: a mensagem do
         # `requests` traz a URL completa e, com ela, a `api_key` (#96).
@@ -138,6 +144,38 @@ def _cached(key: str, ttl: int, fn):
     data = fn()
     cache.set(key, data, ttl)
     return data
+
+
+# Quanto tempo a trava do primeiro fetch vale e quanto os demais esperam.
+FETCH_LOCK_TTL = 15
+FETCH_LOCK_WAIT = 5
+FETCH_LOCK_POLL = 0.1
+
+
+def _cached_once(key: str, ttl: int, fn):
+    """Como `_cached`, mas só uma requisição busca um título frio por vez.
+
+    Várias requisições simultâneas ao mesmo título disparariam todas as
+    chamadas à TMDB (*cache stampede*). A primeira pega a trava com
+    `cache.add` (atômico) e busca; as outras esperam o resultado aparecer no
+    cache por até `FETCH_LOCK_WAIT` segundos e, se não aparecer, buscam
+    também (#149)."""
+    hit = cache.get(key)
+    if hit is not None:
+        return hit
+    lock_key = f"{key}:lock"
+    if not cache.add(lock_key, 1, FETCH_LOCK_TTL):
+        deadline = time.monotonic() + FETCH_LOCK_WAIT
+        while time.monotonic() < deadline:
+            time.sleep(FETCH_LOCK_POLL)
+            hit = cache.get(key)
+            if hit is not None:
+                return hit
+        return _cached(key, ttl, fn)
+    try:
+        return _cached(key, ttl, fn)
+    finally:
+        cache.delete(lock_key)
 
 
 def _poster(path, size="w500"):
@@ -183,31 +221,15 @@ def search(query: str, media_type: str = "multi") -> list[dict]:
     return _cached(cache_key, 60 * 20, fetch)
 
 
-def get_trailer(media_type: str, tmdb_id: int) -> dict | None:
-    try:
-        pt = _tmdb_get(f"/{media_type}/{tmdb_id}/videos")
-        en = _tmdb_get(f"/{media_type}/{tmdb_id}/videos", {"language": "en-US"})
-    except TMDBError:
-        return None
-    all_videos = (pt.get("results") or []) + (en.get("results") or [])
+def _pick_trailer(videos: list[dict]) -> dict | None:
+    """Escolhe o vídeo do YouTube para o player: trailer, depois teaser,
+    depois qualquer vídeo. Em cada nível, os em português vêm antes."""
+    ordered = sorted(videos, key=lambda v: v.get("iso_639_1") != "pt")
+    youtube = [v for v in ordered if v.get("site") == "YouTube"]
     trailer = (
-        next(
-            (
-                v
-                for v in all_videos
-                if v.get("site") == "YouTube" and v.get("type") == "Trailer"
-            ),
-            None,
-        )
-        or next(
-            (
-                v
-                for v in all_videos
-                if v.get("site") == "YouTube" and v.get("type") == "Teaser"
-            ),
-            None,
-        )
-        or next((v for v in all_videos if v.get("site") == "YouTube"), None)
+        next((v for v in youtube if v.get("type") == "Trailer"), None)
+        or next((v for v in youtube if v.get("type") == "Teaser"), None)
+        or next(iter(youtube), None)
     )
     if not trailer:
         return None
@@ -247,19 +269,24 @@ def _build_streaming(br_providers: dict, title: str | None) -> dict:
     }
 
 
-def get_detail(
-    media_type: str,
-    tmdb_id: int,
-    request_user_id: int | None = None,
-) -> dict:
+def get_detail(media_type: str, tmdb_id: int) -> dict:
     media_type = "tv" if media_type == "tv" else "movie"
     cache_key = f"film:{media_type}:{tmdb_id}"
 
     def fetch():
-        details = _tmdb_get(f"/{media_type}/{tmdb_id}")
-        credits_data = _tmdb_get(f"/{media_type}/{tmdb_id}/credits")
-        providers = _tmdb_get(f"/{media_type}/{tmdb_id}/watch/providers")
-        trailer = get_trailer(media_type, tmdb_id)
+        # Uma chamada só traz detalhes, elenco, vídeos (pt e en) e provedores:
+        # antes eram cinco requisições sequenciais (#149).
+        details = _tmdb_get(
+            f"/{media_type}/{tmdb_id}",
+            {
+                "append_to_response": "credits,videos,watch/providers",
+                "include_video_language": "pt,en",
+            },
+        )
+        credits_data = details.get("credits") or {}
+        videos = (details.get("videos") or {}).get("results") or []
+        trailer = _pick_trailer(videos)
+        providers = details.get("watch/providers") or {}
         br_providers = (providers.get("results") or {}).get("BR", {})
         is_tv = media_type == "tv"
 
@@ -300,7 +327,7 @@ def get_detail(
             ),
         }
 
-    return _cached(cache_key, CACHE_TTL, fetch)
+    return _cached_once(cache_key, CACHE_TTL, fetch)
 
 
 def get_streaming(media_type: str, tmdb_id: int) -> dict:

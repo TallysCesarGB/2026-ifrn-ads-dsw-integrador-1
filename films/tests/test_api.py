@@ -53,7 +53,7 @@ class TestFilmSearchAPI:
         settings.TMDB_READ_ACCESS_TOKEN = ""
         settings.TMDB_API_KEY = "SEGREDO123"
         mocker.patch(
-            "films.services.requests.get",
+            "films.services._session.get",
             side_effect=requests.ConnectionError(
                 "HTTPSConnectionPool(host='api.themoviedb.org', port=443): "
                 "Max retries exceeded with url: "
@@ -151,8 +151,8 @@ def tmdb_failure(mocker):
 
     def apply(failure):
         if isinstance(failure, Exception):
-            return mocker.patch("films.services.requests.get", side_effect=failure)
-        return mocker.patch("films.services.requests.get", return_value=failure)
+            return mocker.patch("films.services._session.get", side_effect=failure)
+        return mocker.patch("films.services._session.get", return_value=failure)
 
     yield apply
     cache.clear()
