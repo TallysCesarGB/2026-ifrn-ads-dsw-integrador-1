@@ -1,0 +1,68 @@
+# promtool test rules alerts.test.yml
+rule_files:
+  - alerts.yml
+
+evaluation_interval: 1m
+
+tests:
+  - interval: 1m
+    input_series:
+      - series: 'up{job="django"}'
+        values: '1 0x10'
+      - series: 'cineclub_http_requests_total{status="200"}'
+        values: '0+90x20'
+      - series: 'cineclub_http_requests_total{status="500"}'
+        values: '0+10x20'
+      - series: 'cineclub_audit_events_total{action="auth.login_failed"}'
+        values: '0+5x20'
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: ServicoForaDoAr
+        exp_alerts: []
+      - eval_time: 4m
+        alertname: ServicoForaDoAr
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              job: django
+            exp_annotations:
+              summary: 'O serviço django não responde há 2 minutos'
+              action: 'Veja `docker compose ps` e os logs do serviço. Se ele estiver de pé, confira DJANGO_METRICS_TOKEN.'
+      - eval_time: 15m
+        alertname: MuitosErros
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+            exp_annotations:
+              summary: '10% das requisições terminam em erro 5xx'
+              action: 'Filtre o log por status >= 500 e siga o request_id.'
+      - eval_time: 15m
+        alertname: MuitasFalhasDeLogin
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+            exp_annotations:
+              summary: '50 falhas de login em 10 minutos'
+              action: 'Veja a origem em Monitoramento, no admin. O bloqueio por senha errada já está valendo.'
+
+  # Funcionamento normal: nenhum alerta.
+  - interval: 1m
+    input_series:
+      - series: 'up{job="django"}'
+        values: '1x20'
+      - series: 'cineclub_http_requests_total{status="200"}'
+        values: '0+100x20'
+      - series: 'cineclub_http_requests_total{status="500"}'
+        values: '0+1x20'
+      - series: 'cineclub_audit_events_total{action="auth.login_failed"}'
+        values: '0+1x20'
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: ServicoForaDoAr
+        exp_alerts: []
+      - eval_time: 15m
+        alertname: MuitosErros
+        exp_alerts: []
+      - eval_time: 15m
+        alertname: MuitasFalhasDeLogin
+        exp_alerts: []

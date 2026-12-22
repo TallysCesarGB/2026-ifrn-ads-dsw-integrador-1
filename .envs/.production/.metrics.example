@@ -1,0 +1,5 @@
+# Copie para .envs/.production/.metrics e preencha.
+# Token do /metrics, lido pelo Django, pelo websocket e pelo Prometheus. Sem
+# ele, o endereço responde 404.
+# Gere com: python -c "import secrets; print(secrets.token_urlsafe(32))"
+DJANGO_METRICS_TOKEN=

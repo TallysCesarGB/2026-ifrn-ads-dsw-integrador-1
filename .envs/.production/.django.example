@@ -30,8 +30,7 @@ DJANGO_AUDIT_HMAC_KEY=troque-por-outra-chave-longa-e-aleatoria
 
 # Monitoramento
 # ------------------------------------------------------------------------------
-# Token do /metrics. Sem ele, o endereço responde 404.
-DJANGO_METRICS_TOKEN=
+# O token do /metrics fica em .envs/.production/.metrics.
 # Requisição mais lenta que isto sai como WARNING no log.
 # DJANGO_SLOW_REQUEST_MS=1000
 

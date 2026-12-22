@@ -10,6 +10,7 @@ import pytest
 import yaml
 from django.db import connection
 from django.test import override_settings
+from prometheus_client import REGISTRY
 
 from tests.test_production_settings import _load_production_settings
 
@@ -169,3 +170,26 @@ def test_copy_command_matches_dotfile_examples(path):
     text = (ROOT / path).read_text()
     assert ".envs/.production/*.example" not in text
     assert 'for f in .envs/.production/.*.example; do cp -n "$f"' in text
+
+
+class TestMonitoringStack:
+    DASHBOARD = ROOT / "compose/monitoring/grafana/dashboards/cineclub.json"
+    ALERTS = ROOT / "compose/monitoring/prometheus/alerts.yml"
+
+    @pytest.mark.parametrize("name", ["prometheus", "grafana"])
+    def test_optional_and_closed_to_the_internet(self, name):
+        assert SERVICES[name]["profiles"] == ["monitoring"]
+        for port in SERVICES[name]["ports"]:
+            assert port.startswith("127.0.0.1:")
+
+    @pytest.mark.parametrize("path", [DASHBOARD, ALERTS])
+    def test_queries_use_metrics_that_exist(self, path):
+        """Renomear uma métrica deixaria o painel vazio e o alerta mudo."""
+        exported = {
+            sample.name for metric in REGISTRY.collect() for sample in metric.samples
+        } | {metric.name for metric in REGISTRY.collect()}
+        used = set(re.findall(r"cineclub_\w+", path.read_text()))
+        assert used
+        for name in used:
+            base = re.sub(r"_(total|bucket|sum|count)$", "", name)
+            assert base in exported, name

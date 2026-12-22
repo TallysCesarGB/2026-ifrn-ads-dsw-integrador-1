@@ -23,7 +23,7 @@ docker compose -f docker-compose.production.yml logs --no-log-prefix django | gr
 docker compose -f docker-compose.production.yml logs --no-log-prefix django | grep <request_id>
 ```
 
-- O log de acesso do Gunicorn e o do Uvicorn estão desligados: eles gravam o caminho completo, com o token do link de recuperação de senha e o ticket do WebSocket.
+- O log de acesso do Gunicorn e o do Uvicorn estão desligados: eles gravam o caminho completo, com o token do link de recuperação de senha e o ticket do WebSocket. O nosso grava só o padrão da rota. Exceção: num erro 500, o Django ainda escreve o caminho real no log de erros (`django.request`).
 - Uma requisição a partir de `DJANGO_SLOW_REQUEST_MS` (1000 ms) sai como `WARNING`.
 - Cada container guarda no máximo 5 arquivos de 10 MB. Para guardar por mais tempo, envie o log a outro lugar.
 
@@ -46,6 +46,33 @@ docker compose -f docker-compose.production.yml logs --no-log-prefix django | gr
 - Os rótulos nunca levam id, usuário ou caminho completo: cada valor novo cria uma série na memória do Prometheus [2].
 - Com vários processos, os números são somados. O serviço `websocket` tem o próprio `/metrics`, na porta 8001.
 - Os contadores voltam a zero quando o container reinicia, o que o Prometheus já espera.
+
+## Prometheus e Grafana
+
+Opcionais. Guardam o histórico das métricas, avaliam os alertas e mostram o painel "CineClub". A configuração fica em `compose/monitoring/`.
+
+**Local:** `make monitoring` e abra <http://localhost:3000/d/cineclub>, sem senha.
+
+**Produção:**
+
+1. Preencha `.envs/.production/.metrics` (token) e `.envs/.production/.grafana` (senha do admin).
+2. Suba com `docker compose -f docker-compose.production.yml --profile monitoring up -d`.
+3. As portas só abrem no próprio servidor. De fora, use um túnel: `ssh -L 3000:localhost:3000 usuario@servidor`.
+
+O histórico guarda até 30 dias ou 2 GB. Os dois serviços usam algumas centenas de MB de memória: confira a folga antes de ligar numa instância de 1 GB.
+
+| Alerta | Dispara quando |
+|---|---|
+| `ServicoForaDoAr` | Django ou WebSocket sem resposta por 2 minutos |
+| `MuitosErros` | Mais de 5% de erros 5xx por 5 minutos |
+| `RespostaLenta` | p95 acima de 1 s por 10 minutos |
+| `TMDBFalhando` | Mais de 20% das chamadas à TMDB com erro por 10 minutos |
+| `TempoRealFalhando` | Falhas ao publicar no Redis por 5 minutos |
+| `MuitasFalhasDeLogin` | Mais de 30 falhas de login em 10 minutos |
+
+Os alertas aparecem no Grafana e em `http://localhost:9090/alerts`, mas **não avisam ninguém sozinhos**. Para receber por e-mail ou Telegram, crie um contato em *Alerting* no Grafana ou adicione o Alertmanager. Como tudo roda no mesmo servidor, se ele cair os alertas caem junto: para isso, use um monitor externo em `/readyz/`.
+
+As regras têm testes em `compose/monitoring/prometheus/alerts.test.yml`, que rodam no CI. O painel é um arquivo versionado: para mudá-lo, edite `compose/monitoring/grafana/dashboards/cineclub.json`.
 
 ## Saúde
 

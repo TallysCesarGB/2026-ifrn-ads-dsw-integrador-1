@@ -128,6 +128,18 @@ jobs:
       - name: Validate production compose
         run: docker compose -f docker-compose.production.yml config --quiet
 
+      # Regras de alerta: sintaxe e comportamento (promtool, na versão do compose).
+      - name: Check Prometheus config and alerts
+        run: |
+          image=$(docker compose -f docker-compose.production.yml --profile monitoring config --images | grep prom/prometheus)
+          docker run --rm -v "$PWD/compose/monitoring/prometheus:/rules:ro" --workdir /rules --entrypoint /bin/promtool "$image" test rules alerts.test.yml
+          touch /tmp/metrics-token
+          for env in production local; do
+            docker run --rm -v "$PWD/compose/monitoring/prometheus/prometheus.$env.yml:/etc/prometheus/prometheus.yml:ro" \
+              -v "$PWD/compose/monitoring/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro" -v /tmp/metrics-token:/tmp/metrics-token:ro \
+              --entrypoint /bin/promtool "$image" check config /etc/prometheus/prometheus.yml
+          done
+
       - name: Build production images
         run: docker compose -f docker-compose.production.yml build django traefik
 

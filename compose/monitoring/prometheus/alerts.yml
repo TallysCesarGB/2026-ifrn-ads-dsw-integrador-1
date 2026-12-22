@@ -1,0 +1,64 @@
+# Alertas sobre o que a pessoa sente (erro, lentidão, site fora) e sobre
+# ataque a contas. `for` evita alarme por um pico isolado.
+groups:
+  - name: cineclub
+    rules:
+      - alert: ServicoForaDoAr
+        expr: up == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: 'O serviço {{ $labels.job }} não responde há 2 minutos'
+          action: 'Veja `docker compose ps` e os logs do serviço. Se ele estiver de pé, confira DJANGO_METRICS_TOKEN.'
+
+      - alert: MuitosErros
+        expr: |
+          sum(rate(cineclub_http_requests_total{status=~"5.."}[5m]))
+            / sum(rate(cineclub_http_requests_total[5m])) > 0.05
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: '{{ $value | humanizePercentage }} das requisições terminam em erro 5xx'
+          action: 'Filtre o log por status >= 500 e siga o request_id.'
+
+      - alert: RespostaLenta
+        expr: |
+          histogram_quantile(0.95,
+            sum by (le) (rate(cineclub_http_request_duration_seconds_bucket[5m]))
+          ) > 1
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'Uma em cada 20 requisições leva mais de {{ $value | humanizeDuration }}'
+          action: 'Veja no painel as rotas mais lentas e o número de consultas ao banco.'
+
+      - alert: TMDBFalhando
+        expr: |
+          sum(rate(cineclub_tmdb_request_duration_seconds_count{outcome="error"}[10m]))
+            / sum(rate(cineclub_tmdb_request_duration_seconds_count[10m])) > 0.2
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: '{{ $value | humanizePercentage }} das chamadas à TMDB falham'
+          action: 'Confira a chave e o estado da TMDB. O que já está no cache continua funcionando.'
+
+      - alert: TempoRealFalhando
+        expr: increase(cineclub_realtime_publish_failures_total[5m]) > 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'Mensagens e notificações não chegam na hora'
+          action: 'Confira o Redis. Nada se perde: o navegador busca pela API ao reconectar.'
+
+      - alert: MuitasFalhasDeLogin
+        expr: sum(increase(cineclub_audit_events_total{action="auth.login_failed"}[10m])) > 30
+        labels:
+          severity: warning
+        annotations:
+          summary: '{{ $value | humanize }} falhas de login em 10 minutos'
+          action: 'Veja a origem em Monitoramento, no admin. O bloqueio por senha errada já está valendo.'
