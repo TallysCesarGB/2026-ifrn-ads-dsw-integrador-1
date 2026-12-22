@@ -19,7 +19,9 @@ class TestAdminSite:
         assert "fonts.googleapis.com" not in html
 
     def test_files_used_by_the_css_exist(self):
-        css = Path(finders.find("css/admin.css"))
+        found = finders.find("css/admin.css")
+        assert isinstance(found, str)
+        css = Path(found)
         urls = re.findall(r"url\('([^']+)'\)", css.read_text())
         assert urls
         assert [u for u in urls if not (css.parent / u).exists()] == []

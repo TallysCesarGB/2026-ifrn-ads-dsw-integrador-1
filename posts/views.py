@@ -82,7 +82,7 @@ def new_post(request):
         errors = form.non_field_errors() or form.errors.get("comment")
         messages.error(
             request,
-            errors[0] if errors else "Selecione um filme/série antes de publicar.",
+            str(errors[0]) if errors else "Selecione um filme/série antes de publicar.",
         )
     return render(request, "posts/new_post.html", {"form": form})
 

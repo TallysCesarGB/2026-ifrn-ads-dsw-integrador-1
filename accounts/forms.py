@@ -1,3 +1,5 @@
+from typing import cast
+
 from django import forms
 from django.contrib.auth import get_user_model
 from django.contrib.auth.forms import AuthenticationForm
@@ -14,7 +16,10 @@ from .models import Profile
 from .models import username_for_email_login
 
 User = get_user_model()
-USERNAME_MAX_LENGTH = User._meta.get_field("username").max_length  # noqa: SLF001 -- API pública do Django
+USERNAME_MAX_LENGTH = cast(
+    "int",
+    User._meta.get_field("username").max_length,  # noqa: SLF001 -- API pública do Django
+)
 
 
 class RegisterForm(forms.Form):

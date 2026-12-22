@@ -96,7 +96,7 @@ class TestSitePasswordReset:
         assert response.status_code == 302
         assert response.url == reverse("accounts:password_reset_done")
         assert len(mail.outbox) == 1
-        body = mail.outbox[0].body
+        body = str(mail.outbox[0].body)
         # O link usa o host da requisição, não o domínio do Site (example.com).
         match = re.search(r"http://cineclub\.test(/\S*conta/redefinir/\S+/)", body)
         assert match, body

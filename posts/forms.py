@@ -16,7 +16,8 @@ class MultilineCharField(forms.CharField):
     cada uma como um caractere só. Normaliza antes de validar o tamanho."""
 
     def to_python(self, value):
-        return super().to_python(value).replace("\r\n", "\n")
+        value = super().to_python(value)
+        return value.replace("\r\n", "\n") if value else value
 
 
 class NewPostForm(forms.Form):
@@ -51,7 +52,8 @@ class NewPostForm(forms.Form):
     )
 
     def clean(self):
-        cleaned = super().clean()
+        super().clean()
+        cleaned = self.cleaned_data
         tmdb_id = cleaned.get("tmdb_id")
         media_type = cleaned.get("media_type")
         if self.errors or tmdb_id is None or media_type is None:

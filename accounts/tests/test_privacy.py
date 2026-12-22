@@ -63,7 +63,9 @@ class TestNoThirdPartyRequests:
 
     def test_trailer_uses_youtube_nocookie(self):
         videos = [{"site": "YouTube", "type": "Trailer", "key": "abc"}]
-        url = services._pick_trailer(videos)["url"]  # noqa: SLF001
+        trailer = services._pick_trailer(videos)  # noqa: SLF001
+        assert trailer is not None
+        url = trailer["url"]
         assert url.startswith("https://www.youtube-nocookie.com/embed/abc?")
 
 

@@ -9,6 +9,8 @@ Uso:
     python manage.py find_invalid_usernames
 """
 
+from typing import cast
+
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.core.management.base import BaseCommand
@@ -19,7 +21,10 @@ User = get_user_model()
 def invalid_usernames():
     """Devolve (id, username, e-mail) de cada conta com username inválido."""
     validator = User.username_validator
-    max_length = User._meta.get_field("username").max_length  # noqa: SLF001 -- API pública do Django
+    max_length = cast(
+        "int",
+        User._meta.get_field("username").max_length,  # noqa: SLF001 -- API pública do Django
+    )
     found = []
     for pk, username, email in User.objects.order_by("pk").values_list(
         "pk",

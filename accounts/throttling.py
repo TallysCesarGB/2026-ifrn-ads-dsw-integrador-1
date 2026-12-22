@@ -26,6 +26,8 @@ usam o decorator `rate_limited`.
 import hashlib
 from functools import wraps
 from types import SimpleNamespace
+from typing import TYPE_CHECKING
+from typing import cast
 
 from django.conf import settings
 from django.contrib import messages
@@ -35,6 +37,9 @@ from django.shortcuts import redirect
 from rest_framework.permissions import SAFE_METHODS
 from rest_framework.throttling import BaseThrottle
 from rest_framework.throttling import ScopedRateThrottle
+
+if TYPE_CHECKING:
+    from rest_framework.views import APIView
 
 LOCKOUT_MESSAGE = "Muitas tentativas de login. Tente de novo em alguns minutos."
 REGISTER_LIMIT_MESSAGE = (
@@ -52,7 +57,9 @@ def throttle_allows(request, scope):
     cache e com a mesma taxa.
     """
     throttle = ScopedRateThrottle()
-    return throttle.allow_request(request, SimpleNamespace(throttle_scope=scope))
+    # O throttle só lê `throttle_scope` da view; um namespace basta.
+    view = cast("APIView", SimpleNamespace(throttle_scope=scope))
+    return throttle.allow_request(request, view)
 
 
 class WriteRateThrottle(ScopedRateThrottle):

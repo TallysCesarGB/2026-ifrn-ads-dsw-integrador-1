@@ -66,12 +66,14 @@ class RankingItemSerializer(serializers.Serializer):
     backdrop_url = serializers.CharField(allow_null=True)
     rating = serializers.FloatField()
     year = serializers.CharField(allow_null=True, allow_blank=True)
-    source = serializers.CharField()
+    # `source` e `label` são também atributos de Field: o mypy reclama da
+    # sobrescrita, mas é assim que o DRF declara campos com esses nomes.
+    source = serializers.CharField()  # type: ignore[assignment]
 
 
 class RankingSerializer(serializers.Serializer):
     category = serializers.CharField()
-    label = serializers.CharField()
+    label = serializers.CharField()  # type: ignore[assignment]
     icon = serializers.CharField(
         help_text="Nome do ícone no sprite Lucide (ex.: rocket).",
     )

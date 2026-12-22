@@ -247,6 +247,12 @@ class TestIconsInsteadOfEmoji:
         assert data["icon"] == icon
 
 
+def _trailer_key(videos):
+    trailer = services._pick_trailer(videos)
+    assert trailer is not None
+    return trailer["key"]
+
+
 class TestGetTrailer:
     def test_embed_url_autoplays_muted_without_js_api(self, mocker):
         """Regressão #40: o play do site já é o clique do usuário, então o vídeo
@@ -267,21 +273,21 @@ class TestGetTrailer:
                 {"site": "YouTube", "type": "Trailer", "key": "trailer"},
             ],
         }
-        assert services._pick_trailer(videos["results"])["key"] == "trailer"
+        assert _trailer_key(videos["results"]) == "trailer"
 
     def test_prefers_portuguese_at_the_same_level(self):
         videos = [
             {"site": "YouTube", "type": "Trailer", "key": "en", "iso_639_1": "en"},
             {"site": "YouTube", "type": "Trailer", "key": "pt", "iso_639_1": "pt"},
         ]
-        assert services._pick_trailer(videos)["key"] == "pt"
+        assert _trailer_key(videos) == "pt"
 
     def test_english_trailer_beats_portuguese_teaser(self):
         videos = [
             {"site": "YouTube", "type": "Teaser", "key": "pt", "iso_639_1": "pt"},
             {"site": "YouTube", "type": "Trailer", "key": "en", "iso_639_1": "en"},
         ]
-        assert services._pick_trailer(videos)["key"] == "en"
+        assert _trailer_key(videos) == "en"
 
 
 class TestRankings:
@@ -492,38 +498,38 @@ class TestGetTrailerFallbacks:
 
     def test_teaser_when_there_is_no_trailer(self):
         assert (
-            services._pick_trailer(
+            _trailer_key(
                 self._videos(
                     [
                         {"site": "YouTube", "type": "Clip", "key": "clip"},
                         {"site": "YouTube", "type": "Teaser", "key": "teaser"},
                     ],
                 ),
-            )["key"]
+            )
             == "teaser"
         )
 
     def test_any_youtube_video_as_last_resort(self):
         assert (
-            services._pick_trailer(
+            _trailer_key(
                 self._videos(
                     [
                         {"site": "Vimeo", "type": "Trailer", "key": "vimeo"},
                         {"site": "YouTube", "type": "Featurette", "key": "extra"},
                     ],
                 ),
-            )["key"]
+            )
             == "extra"
         )
 
     def test_uses_english_videos_when_portuguese_has_none(self):
         assert (
-            services._pick_trailer(
+            _trailer_key(
                 self._videos(
                     pt=[],
                     en=[{"site": "YouTube", "type": "Trailer", "key": "en"}],
                 ),
-            )["key"]
+            )
             == "en"
         )
 

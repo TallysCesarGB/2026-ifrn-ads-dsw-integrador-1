@@ -3,6 +3,7 @@
 import re
 import subprocess
 from pathlib import Path
+from typing import Any
 
 import pytest
 import yaml
@@ -60,14 +61,14 @@ class TestGunicorn:
     def test_workers_and_timeout_from_env(self, monkeypatch):
         monkeypatch.setenv("WEB_CONCURRENCY", "5")
         monkeypatch.setenv("GUNICORN_TIMEOUT", "45")
-        conf = {}
+        conf: dict[str, Any] = {}
         exec((ROOT / "config/gunicorn_conf.py").read_text(), conf)  # noqa: S102
         assert conf["workers"] == 5
         assert conf["timeout"] == 45
 
     def test_default_workers_scale_with_cpus(self, monkeypatch):
         monkeypatch.delenv("WEB_CONCURRENCY", raising=False)
-        conf = {}
+        conf: dict[str, Any] = {}
         exec((ROOT / "config/gunicorn_conf.py").read_text(), conf)  # noqa: S102
         assert conf["workers"] >= 3
 
