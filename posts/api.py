@@ -41,6 +41,7 @@ class PostListCreateView(generics.ListCreateAPIView):
 
     serializer_class = PostSerializer
     permission_classes = [permissions.IsAuthenticatedOrReadOnly]
+    write_throttle_scope = "content"
 
     def get_queryset(self):
         qs = Post.objects.select_related("user", "user__profile").order_by(
@@ -79,6 +80,7 @@ class PostLikeView(APIView):
     """POST /api/v1/posts/{id}/like/ — curte/descurte (toggle)."""
 
     permission_classes = [permissions.IsAuthenticated]
+    throttle_scope = "actions"
 
     serializer_class = LikeActionSerializer
 
@@ -99,6 +101,7 @@ class PostRecommendView(APIView):
     indicação de outra pessoa (#45). A própria indicação responde 400."""
 
     permission_classes = [permissions.IsAuthenticated]
+    throttle_scope = "actions"
 
     serializer_class = RecommendActionSerializer
 
@@ -124,6 +127,7 @@ class PostCommentsView(generics.ListCreateAPIView):
 
     serializer_class = CommentSerializer
     permission_classes = [permissions.IsAuthenticatedOrReadOnly]
+    write_throttle_scope = "content"
 
     def get_queryset(self):
         return Comment.objects.filter(post_id=self.kwargs["post_id"]).select_related(

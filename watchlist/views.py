@@ -8,6 +8,7 @@ from django.shortcuts import render
 from django.views.decorators.http import require_GET
 from django.views.decorators.http import require_POST
 
+from accounts.throttling import rate_limited
 from films import services as tmdb
 
 from .models import WatchlistItem
@@ -42,6 +43,7 @@ def watched(request):
 
 @login_required
 @require_POST
+@rate_limited("actions")
 def toggle_saved(request, media_type, tmdb_id):
     """Botão de salvar (AJAX), no feed e na página do filme."""
     try:

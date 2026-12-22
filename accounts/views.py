@@ -29,6 +29,7 @@ from .throttling import LOCKOUT_MESSAGE
 from .throttling import REGISTER_LIMIT_MESSAGE
 from .throttling import clear_login_failures
 from .throttling import login_locked
+from .throttling import rate_limited
 from .throttling import register_login_failure
 from .throttling import throttle_allows
 
@@ -206,6 +207,7 @@ def profile_posts_more(request, username):
 
 @login_required
 @require_POST
+@rate_limited("actions")
 def toggle_follow(request, user_id):
     target = get_object_or_404(User, id=user_id)
     if target == request.user:

@@ -5,6 +5,7 @@ from django.http import JsonResponse
 from django.shortcuts import render
 from django.views.decorators.http import require_GET
 
+from accounts.throttling import rate_limited
 from ratings.models import MAX_SCORE
 from ratings.models import MIN_SCORE
 from ratings.models import Rating
@@ -56,6 +57,7 @@ def film_detail(request, media_type, tmdb_id):
 
 @login_required
 @require_GET
+@rate_limited("tmdb", methods=("GET",))
 def search_json(request):
     """Endpoint AJAX usado pela página 'Nova indicação' para buscar na TMDB."""
     query = request.GET.get("q", "").strip()
@@ -75,6 +77,7 @@ def search_json(request):
 
 @login_required
 @require_GET
+@rate_limited("tmdb", methods=("GET",))
 def rankings_json(request, category):
     """Endpoint AJAX usado pelos Stories no topo do feed."""
     try:

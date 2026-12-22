@@ -30,6 +30,7 @@ class FilmSearchView(APIView):
     """GET /api/v1/films/search/?q=&type=multi|movie|tv"""
 
     permission_classes = [permissions.AllowAny]
+    throttle_scope = "tmdb"
 
     @extend_schema(
         parameters=[
@@ -61,6 +62,7 @@ class FilmDetailView(APIView):
     """GET /api/v1/films/{media_type}/{tmdb_id}/"""
 
     permission_classes = [permissions.AllowAny]
+    throttle_scope = "tmdb"
 
     @extend_schema(responses=FilmDetailSerializer)
     def get(self, request, media_type, tmdb_id):
@@ -79,6 +81,7 @@ class StreamingView(APIView):
     """GET /api/v1/streaming/{media_type}/{tmdb_id}/"""
 
     permission_classes = [permissions.AllowAny]
+    throttle_scope = "tmdb"
 
     @extend_schema(responses=StreamingSerializer)
     def get(self, request, media_type, tmdb_id):
@@ -97,6 +100,7 @@ class RankingView(APIView):
     """GET /api/v1/films/rankings/{category}/"""
 
     permission_classes = [permissions.AllowAny]
+    throttle_scope = "tmdb"
 
     @extend_schema(responses=RankingSerializer)
     def get(self, request, category):
