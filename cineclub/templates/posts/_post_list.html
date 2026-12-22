@@ -13,11 +13,11 @@
         <img src="{{ post.user.profile.avatar_url }}"
              alt="{{ post.user.username }}" />
       </a>
-      <div style="flex:1;">
+      <div class="flex-fill">
         <a href="{% url 'accounts:profile' username=post.user.username %}"
            class="username">@{{ post.user.username }}</a>
       </div>
-      <span style="font-size:13px;color:var(--muted-2);display:flex;">
+      <span class="post-type-icon">
         {% if post.media_type == "tv" %}
           {% icon "tv" label="Série" %}
         {% else %}

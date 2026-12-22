@@ -61,12 +61,12 @@
       <button type="button" class="search-result" data-idx="${idx}">
         ${
           film.poster_url
-            ? `<img src="${film.poster_url}" alt="${escapeAttr(film.title)}">`
-            : `<div style="width:46px;height:70px;background:#1a1a2e;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;color:#444;">${icon(film.media_type === "tv" ? "tv" : "clapperboard")}</div>`
+            ? `<img src="${escapeAttr(film.poster_url)}" alt="${escapeAttr(film.title)}">`
+            : `<div class="search-poster-empty">${icon(film.media_type === "tv" ? "tv" : "clapperboard")}</div>`
         }
-        <div style="flex:1;min-width:0;text-align:left;">
-          <div style="font-weight:700;font-size:14px;color:var(--fg);margin-bottom:3px;">${escapeHtml(film.title)}</div>
-          <div style="font-size:12px;color:var(--muted);display:flex;gap:10px;margin-bottom:4px;flex-wrap:wrap;">
+        <div class="search-info">
+          <div class="search-title">${escapeHtml(film.title)}</div>
+          <div class="search-meta">
             <span class="pill ${film.media_type}">${typePillHTML(film.media_type)}</span>
             ${film.year ? `<span class="with-icon">${icon("calendar", "icon-sm")} ${escapeHtml(film.year)}</span>` : ""}
             ${film.rating ? `<span class="with-icon">${icon("star", "icon-sm rating-star")} ${Number(film.rating).toFixed(1)}</span>` : ""}

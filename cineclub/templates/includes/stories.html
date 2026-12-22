@@ -45,11 +45,8 @@
   <div class="story-header">
     <div class="story-cat-icon" id="storyCatIcon"></div>
     <div>
-      <div style="font-size:13px;
-                  font-weight:700;
-                  color:var(--fg)"
-           id="storyCatLabel"></div>
-      <div style="font-size:11px;color:var(--muted);" id="storyRankLabel"></div>
+      <div class="story-cat-label" id="storyCatLabel"></div>
+      <div class="story-rank-label" id="storyRankLabel"></div>
     </div>
     <button type="button"
             class="story-close"
@@ -59,8 +56,8 @@
   <div class="story-content">
     <div class="story-rank-ghost" id="storyRankGhost"></div>
     <div class="story-poster-row">
-      <img id="storyPoster" alt="" style="display:none;" />
-      <div style="flex:1;min-width:0;">
+      <img class="is-hidden" id="storyPoster" alt="" />
+      <div class="flex-fill min-w-0">
         <div class="story-badge" id="storyBadge"></div>
         <h2 class="story-title" id="storyTitle"></h2>
         <div class="story-meta" id="storyMeta"></div>

@@ -6,7 +6,7 @@
     {% if post.poster_url %}
       <img src="{{ post.poster_url }}" alt="{{ post.title }}" />
     {% else %}
-      <div class="post-poster-empty" style="height:100%;">{% icon "clapperboard" %}</div>
+      <div class="post-poster-empty h-full">{% icon "clapperboard" %}</div>
     {% endif %}
     {% if active_tab == "todos" and post.media_type == "tv" %}
       <span class="post-grid-badge" title="Série">{% icon "tv" label="Série" %}</span>

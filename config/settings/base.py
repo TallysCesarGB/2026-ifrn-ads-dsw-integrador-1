@@ -6,6 +6,7 @@ from datetime import timedelta
 from pathlib import Path
 
 import environ
+from django.utils.csp import CSP
 
 BASE_DIR = Path(__file__).resolve(strict=True).parent.parent.parent
 # cineclub/
@@ -157,7 +158,34 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "django.middleware.csp.ContentSecurityPolicyMiddleware",
 ]
+
+# CONTENT SECURITY POLICY (#153)
+# ------------------------------------------------------------------------------
+# https://docs.djangoproject.com/en/dev/ref/csp/
+# Os templates e o JS do site não têm scripts, handlers (onclick=...) nem
+# estilos inline, então a política não precisa de 'unsafe-inline'. Começa em
+# modo report-only (o navegador só avisa no console) porque o admin (Jazzmin)
+# e o Swagger/Redoc ainda usam scripts inline; DJANGO_CSP_ENFORCE=True aplica.
+CONTENT_SECURITY_POLICY = {
+    "default-src": [CSP.SELF],
+    "script-src": [CSP.SELF],
+    "style-src": [CSP.SELF, "https://fonts.googleapis.com"],
+    "font-src": [CSP.SELF, "https://fonts.gstatic.com"],
+    # data: para o avatar padrão com iniciais (#152); pôsteres e fotos da TMDB.
+    "img-src": [CSP.SELF, "data:", "https://image.tmdb.org"],
+    "frame-src": ["https://www.youtube-nocookie.com"],
+    "connect-src": [CSP.SELF],
+    "object-src": [CSP.NONE],
+    "base-uri": [CSP.SELF],
+    "form-action": [CSP.SELF],
+    "frame-ancestors": [CSP.NONE],
+}
+if env.bool("DJANGO_CSP_ENFORCE", default=False):
+    SECURE_CSP = CONTENT_SECURITY_POLICY
+else:
+    SECURE_CSP_REPORT_ONLY = CONTENT_SECURITY_POLICY
 
 # STATIC
 # ------------------------------------------------------------------------------
