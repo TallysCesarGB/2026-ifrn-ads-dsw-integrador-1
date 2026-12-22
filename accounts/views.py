@@ -20,6 +20,9 @@ from django.views.decorators.http import require_POST
 
 from posts.models import Post
 
+from .account_views import start_activation
+from .activation import discard_expired_accounts
+from .activation import pending_account
 from .blocking import block_user
 from .blocking import is_blocked
 from .blocking import unblock_user
@@ -89,16 +92,10 @@ def auth_view(request):
             messages.error(request, REGISTER_LIMIT_MESSAGE)
             status = 429
         elif mode == "register":
+            discard_expired_accounts()
             register_form = RegisterForm(request.POST)
             if register_form.is_valid():
-                user = register_form.save()
-                auth_login(
-                    request,
-                    user,
-                    backend="django.contrib.auth.backends.ModelBackend",
-                )
-                messages.success(request, f"Bem-vindo(a), {user.username}!")
-                return HttpResponseRedirect(next_url or reverse("posts:feed"))
+                return start_activation(request, register_form.save(), next_url)
         else:
             email = request.POST.get("username", "")
             # Limite por IP e bloqueio após N senhas erradas, como na API (#99).
@@ -111,6 +108,12 @@ def auth_view(request):
                     clear_login_failures(request, email)
                     auth_login(request, login_form.get_user())
                     return HttpResponseRedirect(next_url or reverse("posts:feed"))
+                pending = pending_account(email)
+                password = request.POST.get("password", "")
+                if pending is not None and pending.check_password(password):
+                    # Só com a senha certa: antes disso, não conta que existe.
+                    clear_login_failures(request, email)
+                    return start_activation(request, pending, next_url)
                 register_login_failure(request, email)
                 messages.error(request, "Credenciais inválidas.")
 
@@ -151,7 +154,7 @@ BLOCKED_FOLLOW_MESSAGE = "Não é possível seguir este perfil."
 @login_required
 def profile_view(request, username):
     """Perfil público — posts do usuário em grade + edição inline se for o dono."""
-    profile_user = get_object_or_404(User, username=username)
+    profile_user = get_object_or_404(User, username=username, awaiting_activation=False)
     profile = profile_user.profile
     is_me = profile_user == request.user
     is_following = False
@@ -296,6 +299,7 @@ def search_users(request):
                 User.objects.filter(username__icontains=q)
                 | User.objects.filter(profile__display_name__icontains=q)
             )
+            .filter(awaiting_activation=False)
             .distinct()
             .select_related("profile"),
         )[:20]

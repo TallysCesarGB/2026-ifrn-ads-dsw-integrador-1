@@ -2,3 +2,10 @@
 # ------------------------------------------------------------------------------
 USE_DOCKER=yes
 IPYTHONDIR=/app/.ipython
+
+# E-mail: caixa de testes do Mailpit (http://localhost:8026). Para mandar de
+# verdade, crie .envs/.local/.email a partir do modelo; ele tem prioridade.
+# ------------------------------------------------------------------------------
+DJANGO_EMAIL_HOST=mailpit
+DJANGO_EMAIL_PORT=1025
+DJANGO_EMAIL_USE_TLS=False

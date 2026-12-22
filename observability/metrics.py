@@ -75,6 +75,11 @@ AUDIT_EVENTS = Counter(
     "Eventos de auditoria gravados.",
     ["action", "outcome"],
 )
+EMAILS = Counter(
+    "cineclub_emails_total",
+    "E-mails da conta (ativação e senha), por resultado do envio.",
+    ["kind", "outcome"],
+)
 
 
 def render() -> tuple[bytes, str]:

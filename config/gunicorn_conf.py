@@ -18,7 +18,7 @@ keepalive = 5
 max_requests = 1000
 max_requests_jitter = 100
 # O acesso é registrado pela aplicação (observability.middleware), com o padrão
-# da rota: o caminho completo levaria o token de recuperação de senha ao log.
+# da rota: o caminho completo levaria nomes de usuário e parâmetros ao log.
 accesslog = None
 errorlog = "-"
 

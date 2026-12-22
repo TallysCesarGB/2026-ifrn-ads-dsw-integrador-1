@@ -222,3 +222,33 @@ class Block(models.Model):
 
     def __str__(self):
         return f"{self.blocker} bloqueou {self.blocked}"
+
+
+class EmailCode(models.Model):
+    """Código enviado por e-mail. As regras de uso estão em accounts.codes."""
+
+    class Purpose(models.TextChoices):
+        ACTIVATION = "activation", "Ativar a conta"
+        PASSWORD_RESET = "password_reset", "Recuperar a senha"
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="email_codes",
+    )
+    purpose = models.CharField(max_length=20, choices=Purpose)
+    code_hash = models.CharField(max_length=64)
+    attempts = models.PositiveSmallIntegerField(default=0)
+    created_at = models.DateTimeField()
+    expires_at = models.DateTimeField()
+    confirmed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = "código por e-mail"
+        verbose_name_plural = "códigos por e-mail"
+        indexes = [
+            models.Index(fields=["user", "purpose", "-id"], name="email_code_latest"),
+        ]
+
+    def __str__(self):
+        return f"{self.get_purpose_display()} ({self.user_id})"

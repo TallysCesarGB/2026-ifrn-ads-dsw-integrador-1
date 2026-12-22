@@ -55,6 +55,23 @@
               </td>
             </tr>
             <tr>
+              <th scope="row">E-mail</th>
+              <td>
+                {% if system.email_host %}
+                  <span class="badge text-bg-success">Configurado</span>
+                {% else %}
+                  <span class="badge text-bg-danger">Sem servidor</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if system.email_host %}
+                  {{ system.email_host }}
+                {% else %}
+                  Os códigos de ativação e de senha não chegam a ninguém.
+                {% endif %}
+              </td>
+            </tr>
+            <tr>
               <th scope="row">Migrations</th>
               <td>
                 {% if system.pending_migrations %}

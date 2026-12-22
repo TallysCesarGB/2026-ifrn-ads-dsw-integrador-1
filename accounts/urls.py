@@ -38,18 +38,25 @@ urlpatterns = [
         name="password_reset",
     ),
     path(
-        "conta/recuperar-senha/enviado/",
-        account_views.PasswordResetDoneView.as_view(),
-        name="password_reset_done",
+        "conta/recuperar-senha/codigo/",
+        account_views.password_reset_code,
+        name="password_reset_code",
     ),
     path(
-        "conta/redefinir/<uidb64>/<token>/",
-        account_views.PasswordResetConfirmView.as_view(),
-        name="password_reset_confirm",
+        "conta/recuperar-senha/nova/",
+        account_views.password_reset_new,
+        name="password_reset_new",
     ),
     path(
-        "conta/redefinir/concluido/",
+        "conta/recuperar-senha/concluido/",
         account_views.PasswordResetCompleteView.as_view(),
         name="password_reset_complete",
+    ),
+    # Ativação da conta por código
+    path("conta/ativar/", account_views.activate_account, name="activate"),
+    path(
+        "conta/ativar/reenviar/",
+        account_views.resend_activation,
+        name="activate_resend",
     ),
 ]

@@ -9,6 +9,8 @@ Responde a quatro perguntas sobre qualquer ação importante: **quem** fez, **o 
 | `auth.login`, `auth.logout` | Entrada e saída pelo site, pela API e pelo admin |
 | `auth.login_failed` | Senha errada ou e-mail sem conta |
 | `auth.password_changed`, `auth.password_reset_requested` | Troca e recuperação de senha |
+| `auth.code_rejected` | Código do e-mail errado (sem guardar o que foi digitado) |
+| `account.activated` | Conta ativada pelo código do e-mail |
 | `account.created`, `account.updated`, `account.deleted` | Conta, perfil, privacidade e bloqueios |
 | `permission.changed` | `is_staff`, `is_superuser`, grupos e permissões |
 | `data.created`, `data.updated`, `data.deleted` | Indicações, comentários e mensagens do fórum; no admin, também curtidas, follows, notas, listas e conversas |

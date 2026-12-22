@@ -28,7 +28,13 @@ AUDITED_MODELS = (
     AuditedModel(
         "users.User",
         owner="pk",
-        plain=("username", "is_active", "is_staff", "is_superuser"),
+        plain=(
+            "username",
+            "is_active",
+            "is_staff",
+            "is_superuser",
+            "awaiting_activation",
+        ),
         ignored=("last_login",),
     ),
     AuditedModel(

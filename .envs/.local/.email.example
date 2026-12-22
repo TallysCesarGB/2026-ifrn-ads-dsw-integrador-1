@@ -1,0 +1,12 @@
+# Opcional: manda os e-mails do ambiente local a endereços de verdade. Copie para
+# .envs/.local/.email, que não vai para o git, e preencha. Sem ele, os e-mails
+# ficam no Mailpit (http://localhost:8026).
+#
+# No Gmail, use uma "senha de app" (https://myaccount.google.com/apppasswords),
+# e não a senha da conta. Precisa da verificação em duas etapas ligada.
+DJANGO_EMAIL_HOST=smtp.gmail.com
+DJANGO_EMAIL_PORT=587
+DJANGO_EMAIL_USE_TLS=True
+DJANGO_EMAIL_HOST_USER=seu-email@gmail.com
+DJANGO_EMAIL_HOST_PASSWORD=
+DJANGO_DEFAULT_FROM_EMAIL=CineClub <seu-email@gmail.com>

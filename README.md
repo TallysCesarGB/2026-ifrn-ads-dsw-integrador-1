@@ -40,7 +40,7 @@ Tallys Cesar Gurgel Batista
 
 ## Features
 
-- Sign up and log in with email and password; profile with photo, bio and counters; change or reset the password and delete the account.
+- Sign up and log in with email and password; profile with photo, bio and counters; account activation and password reset with a code by email; change the password and delete the account.
 - Follow and unfollow users; people search in the top bar on every page; followers and following lists in a popup on the profile.
 - Save titles to watch in "My list", mark them as watched and see the watched ones (only you see yours).
 - Forum for each movie/show, open to every user (not only the people you follow), with replies.
@@ -78,7 +78,7 @@ flowchart LR
 
 | App | Responsibility | Models |
 |---|---|---|
-| `accounts` | Profile (`Profile`), following (`Follow`), login, sign-up and users API | `Profile`, `Follow` |
+| `accounts` | Profile (`Profile`), following (`Follow`), login, sign-up and users API | `Profile`, `Follow`, `EmailCode` |
 | `posts` | Recommendations, likes, comments, reshares, feed | `Post`, `Like`, `Comment`, `Recommendation` |
 | `films` | TMDB service layer (search, details, trailer, streaming, rankings) with caching | none |
 | `forum` | Forum for each movie/show, with replies | `ForumMessage` |
@@ -312,9 +312,17 @@ There is a single account flow, in the `accounts` app:
 - **Site:** `/accounts/login/` has the "Entrar" (email + password) and "Criar conta" (name, username, email and password) tabs. The session is Django's; logout is a `POST` to `/accounts/logout/`. Pages that require login redirect here with `?next=` and return to the requested page after logging in.
 - **API:** `POST /api/v1/auth/register/` creates the account and `POST /api/v1/auth/token/` returns the JWT pair (details below).
 
-Both sides follow the same rules: same required fields, email and username unique regardless of case, the same rate limit, and the `DJANGO_ACCOUNT_ALLOW_REGISTRATION=False` variable closes sign-up on both. There is no email verification and no social login.
+Both sides follow the same rules: same required fields, email and username unique regardless of case, the same rate limit, and the `DJANGO_ACCOUNT_ALLOW_REGISTRATION=False` variable closes sign-up on both. There is no social login.
 
-The profile ("Editar perfil") links to **change the password** (`/accounts/conta/senha/`) and **delete the account** (`/accounts/conta/excluir/`, asks for the password and removes the profile, recommendations, comments, forum messages, scores and list). On the login page, "Esqueci minha senha" (`/accounts/conta/recuperar-senha/`) emails a link to set a new password; in production this needs email to be configured. Changing the password or deleting the account invalidates the API refresh tokens. Admin accounts are created with `python manage.py createsuperuser` and log in at `/admcc/`.
+**Activation by code.** A new account can only log in after confirming the email with a 6-digit code, on the page shown after sign-up or through `POST /api/v1/auth/activate/`. A sign-up not confirmed within 48 hours frees the email and the username. An account disabled by the administration cannot reactivate itself.
+
+**Password reset.** "Esqueci minha senha" (`/accounts/conta/recuperar-senha/`) sends a code to the registered email; with it, the person sets a new password, other devices are logged out and an email reports the change. The page answers the same whether or not the account exists.
+
+The code lasts 15 minutes, allows 5 attempts and works only once; each account gets at most 5 per hour and 10 per day. The database keeps only its HMAC. The rules are in `accounts/codes.py`.
+
+**Emails.** Locally, they go to Mailpit, at **http://localhost:8026**, and never leave your computer. To receive them in a real inbox, copy `.envs/.local/.email.example` to `.envs/.local/.email` (kept out of git) and fill in your SMTP server. In production, set `DJANGO_EMAIL_*`: without it nobody can activate an account.
+
+The profile ("Editar perfil") links to **change the password** (`/accounts/conta/senha/`) and **delete the account** (`/accounts/conta/excluir/`, asks for the password and removes the profile, recommendations, comments, forum messages, scores and list). Changing the password or deleting the account invalidates the API refresh tokens. Admin accounts are created with `python manage.py createsuperuser` and log in at `/admcc/`.
 
 The account routes that came with cookiecutter (`/allauth/`, `/users/`, `/api/users/` and `/api/auth-token/`) were removed (#105).
 
@@ -330,7 +338,9 @@ Login and sign-up are rate-limited per IP (`429 Too Many Requests`): 10 logins p
 
 | Route | Description |
 |---|---|
-| `POST /api/v1/auth/register/` | Create an account |
+| `POST /api/v1/auth/register/` | Create an account and receive the code by email |
+| `POST /api/v1/auth/activate/` | Activate the account (`email`, `code`) |
+| `POST /api/v1/auth/activate/resend/` | Get another activation code (`email`) |
 | `POST /api/v1/auth/token/` | Log in (email + password) → JWT token pair |
 | `POST /api/v1/auth/token/refresh/` | Refresh the access token (the old refresh token is invalidated) |
 | `POST /api/v1/auth/logout/` | Log out: invalidates the refresh token sent in `{"refresh": ...}` |
@@ -338,6 +348,8 @@ Login and sign-up are rate-limited per IP (`429 Too Many Requests`): 10 logins p
 | `PATCH /api/v1/auth/me/` | Edit name, bio and photo (`multipart` for the photo; `avatar: null` removes it) |
 | `DELETE /api/v1/auth/me/` | Delete the account and its data (body `{"password": ...}`) |
 | `POST /api/v1/auth/password/` | Change the password (`old_password`, `new_password`); invalidates the refresh tokens |
+| `POST /api/v1/auth/password/reset/` | Get the code to set a new password (`email`) |
+| `POST /api/v1/auth/password/reset/confirm/` | Set the new password (`email`, `code`, `new_password`) |
 | `GET /api/v1/users/search/?q=` | Search users (no email) |
 | `GET /api/v1/users/<username>/` | A user's profile (no email) |
 | `POST/DELETE /api/v1/users/id/<id>/follow/` | Follow / unfollow |
@@ -394,7 +406,7 @@ Planned for **AWS**, on an EC2 instance with `docker-compose.production.yml` (Dj
    for f in .envs/.production/.*.example; do cp -n "$f" "${f%.example}"; done
    ```
 
-   - `.django`: a new `DJANGO_SECRET_KEY`, `DJANGO_ADMIN_URL`, the domain in `DJANGO_ALLOWED_HOSTS` (required), `TMDB_READ_ACCESS_TOKEN` and, for email (password reset and error reports), the SMTP server in `DJANGO_EMAIL_*`. Without SMTP, emails go to the container log.
+   - `.django`: a new `DJANGO_SECRET_KEY`, `DJANGO_ADMIN_URL`, the domain in `DJANGO_ALLOWED_HOSTS` (required), `TMDB_READ_ACCESS_TOKEN` and the SMTP server in `DJANGO_EMAIL_*`. Without SMTP, the codes only go to the container log and nobody can sign up.
    - `.postgres`: database user and password.
    - `.metrics`: the `/metrics` token. `.grafana`: the Grafana password, only if you turn monitoring on (`--profile monitoring`).
    - `.traefik`: `CINECLUB_DOMAIN`, the domain without `www.`, used by the Traefik routes and the certificate.

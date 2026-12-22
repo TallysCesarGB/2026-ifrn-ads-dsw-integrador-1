@@ -55,6 +55,14 @@ groups:
           summary: 'Mensagens e notificações não chegam na hora'
           action: 'Confira o Redis. Nada se perde: o navegador busca pela API ao reconectar.'
 
+      - alert: EmailFalhando
+        expr: sum(increase(cineclub_emails_total{outcome="error"}[15m])) > 0
+        labels:
+          severity: critical
+        annotations:
+          summary: 'O servidor de e-mail está recusando mensagens'
+          action: 'Ninguém ativa a conta nem recupera a senha. Confira DJANGO_EMAIL_* e o log.'
+
       - alert: MuitasFalhasDeLogin
         expr: sum(increase(cineclub_audit_events_total{action="auth.login_failed"}[10m])) > 30
         labels:

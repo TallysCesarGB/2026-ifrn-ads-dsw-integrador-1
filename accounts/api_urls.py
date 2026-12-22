@@ -12,6 +12,22 @@ urlpatterns = [
     path("logout/", api.LogoutView.as_view(), name="api-logout"),
     path("me/", api.MeView.as_view(), name="api-me"),
     path("password/", api.PasswordChangeView.as_view(), name="api-password-change"),
+    path(
+        "password/reset/",
+        api.PasswordResetRequestView.as_view(),
+        name="api-password-reset",
+    ),
+    path(
+        "password/reset/confirm/",
+        api.PasswordResetConfirmView.as_view(),
+        name="api-password-reset-confirm",
+    ),
+    path("activate/", api.ActivateView.as_view(), name="api-activate"),
+    path(
+        "activate/resend/",
+        api.ActivationResendView.as_view(),
+        name="api-activate-resend",
+    ),
     path("privacy/", api.MessagePrivacyView.as_view(), name="api-message-privacy"),
     path("activity/", api.ActivityView.as_view(), name="api-activity"),
 ]

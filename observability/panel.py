@@ -162,6 +162,10 @@ def system() -> dict:
             settings.TMDB_READ_ACCESS_TOKEN or settings.TMDB_API_KEY,
         ),
         "tmdb_failure": cache.get(TMDB_FAILURE_KEY),
+        # Sem SMTP o código de ativação só aparece no log: ninguém se cadastra.
+        "email_host": settings.EMAIL_HOST
+        if settings.EMAIL_BACKEND.endswith("smtp.EmailBackend")
+        else "",
         "pending_migrations": len(executor.migration_plan(targets)),
         "database_size": database_size,
         "audit_head": sealed.order_by("-sequence").first(),

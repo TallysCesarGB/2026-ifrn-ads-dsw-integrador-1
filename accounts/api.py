@@ -3,6 +3,8 @@ from typing import cast
 from django.conf import settings
 from django.contrib.auth import authenticate
 from django.contrib.auth import get_user_model
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError as DjangoValidationError
 from django.shortcuts import get_object_or_404
 from django.utils.datastructures import MultiValueDict
 from drf_spectacular.utils import extend_schema
@@ -28,6 +30,15 @@ from audit.selectors import ActivitySerializer
 from audit.selectors import activity_for
 from audit.services import record
 
+from . import codes
+from .activation import ACTIVATION
+from .activation import PASSWORD_RESET
+from .activation import account_for_reset
+from .activation import activate
+from .activation import discard_expired_accounts
+from .activation import finish_password_reset
+from .activation import pending_account
+from .activation import request_password_reset
 from .blocking import block_user
 from .blocking import is_blocked
 from .blocking import unblock_user
@@ -36,9 +47,13 @@ from .models import Follow
 from .models import Profile
 from .models import annotate_profile_counts
 from .models import username_for_email_login
+from .serializers import CodeSerializer
 from .serializers import DeleteAccountSerializer
+from .serializers import DetailSerializer
+from .serializers import EmailSerializer
 from .serializers import FollowActionSerializer
 from .serializers import PasswordChangeSerializer
+from .serializers import PasswordResetConfirmSerializer
 from .serializers import ProfileUpdateSerializer
 from .serializers import PublicUserSerializer
 from .serializers import RegisterSerializer
@@ -52,6 +67,10 @@ from .tokens import revoke_refresh_tokens
 User = get_user_model()
 
 MIN_SEARCH_LENGTH = 2
+
+NOT_ACTIVATED = "Confirme seu e-mail com o código que enviamos para ativar a conta."
+CODE_REFUSED = "Código incorreto ou vencido."
+CODE_SENT = "Se houver uma conta com esse e-mail, o código foi enviado."
 
 
 class EmailTokenObtainPairSerializer(TokenObtainPairSerializer):
@@ -81,6 +100,11 @@ class EmailTokenObtainPairSerializer(TokenObtainPairSerializer):
 
         user = authenticate(username=username, password=password)
         if not user:
+            pending = pending_account(email)
+            if pending is not None and pending.check_password(password):
+                raise PermissionDenied(
+                    {"detail": NOT_ACTIVATED, "code": "account_not_activated"},
+                )
             raise AuthenticationFailed("Credenciais inválidas.", "no_active_account")
 
         self.user = user
@@ -140,7 +164,10 @@ class LogoutView(TokenBlacklistView):
 @extend_schema(
     request=RegisterSerializer,
     responses={201: UserSerializer},
-    description="Cria uma nova conta de usuário no CineClub.",
+    description=(
+        "Cria uma conta e manda um código por e-mail. A conta só entra depois "
+        "de `POST /api/v1/auth/activate/`."
+    ),
 )
 class RegisterView(generics.CreateAPIView):
     queryset = User.objects.all()
@@ -155,10 +182,89 @@ class RegisterView(generics.CreateAPIView):
         # permissão negada de anônimo em 401.
         if not getattr(settings, "ACCOUNT_ALLOW_REGISTRATION", True):
             raise PermissionDenied("O cadastro de novas contas está desativado.")
+        discard_expired_accounts()
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         user = serializer.save()
+        codes.issue(user, ACTIVATION)
         return Response(UserSerializer(user).data, status=status.HTTP_201_CREATED)
+
+
+def _code_refused():
+    # Response, e não exceção: a tentativa precisa ficar gravada (accounts.codes).
+    return Response({"code": [CODE_REFUSED]}, status=status.HTTP_400_BAD_REQUEST)
+
+
+class ActivateView(APIView):
+    """POST /api/v1/auth/activate/ — ativa a conta com o código do e-mail."""
+
+    permission_classes = [permissions.AllowAny]
+    throttle_scope = "code_check"
+
+    @extend_schema(request=CodeSerializer, responses={200: UserSerializer})
+    def post(self, request):
+        serializer = CodeSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        user = activate(**serializer.validated_data)
+        if user is None:
+            return _code_refused()
+        return Response(UserSerializer(user).data)
+
+
+class ActivationResendView(APIView):
+    """POST /api/v1/auth/activate/resend/ — manda outro código de ativação. A
+    resposta é a mesma, exista ou não uma conta à espera."""
+
+    permission_classes = [permissions.AllowAny]
+    throttle_scope = "code_send"
+
+    @extend_schema(request=EmailSerializer, responses={200: DetailSerializer})
+    def post(self, request):
+        serializer = EmailSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        user = pending_account(serializer.validated_data["email"])
+        if user is not None:
+            codes.issue(user, ACTIVATION)
+        return Response({"detail": CODE_SENT})
+
+
+class PasswordResetRequestView(APIView):
+    """POST /api/v1/auth/password/reset/ — manda o código de recuperação. A
+    resposta é a mesma, exista ou não a conta."""
+
+    permission_classes = [permissions.AllowAny]
+    throttle_scope = "password_reset"
+
+    @extend_schema(request=EmailSerializer, responses={200: DetailSerializer})
+    def post(self, request):
+        serializer = EmailSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        request_password_reset(serializer.validated_data["email"])
+        return Response({"detail": CODE_SENT})
+
+
+class PasswordResetConfirmView(APIView):
+    """POST /api/v1/auth/password/reset/confirm/ — troca a senha com o código.
+    Uma senha fraca não gasta o código: dá para tentar outra."""
+
+    permission_classes = [permissions.AllowAny]
+    throttle_scope = "code_check"
+
+    @extend_schema(request=PasswordResetConfirmSerializer, responses={204: None})
+    def post(self, request):
+        serializer = PasswordResetConfirmSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        user = account_for_reset(data["email"])
+        if codes.check(user, PASSWORD_RESET, data["code"]) is None:
+            return _code_refused()
+        try:
+            validate_password(data["new_password"], user)
+        except DjangoValidationError as exc:
+            raise ValidationError({"new_password": exc.messages}) from exc
+        finish_password_reset(user, data["new_password"])
+        clear_login_failures(request, user.email)
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class MeView(APIView):
@@ -229,7 +335,9 @@ class PasswordChangeView(APIView):
 class UserDetailView(generics.RetrieveAPIView):
     """GET /api/v1/users/{username}/"""
 
-    queryset = annotate_profile_counts(User.objects.select_related("profile"))
+    queryset = annotate_profile_counts(
+        User.objects.filter(awaiting_activation=False).select_related("profile"),
+    )
     serializer_class = PublicUserSerializer
     lookup_field = "username"
     # O site exige login para ver perfis; a API segue a mesma regra (#152).
@@ -251,6 +359,7 @@ class UserSearchView(generics.ListAPIView):
                 User.objects.filter(username__icontains=q)
                 | User.objects.filter(profile__display_name__icontains=q)
             )
+            .filter(awaiting_activation=False)
             .distinct()
             .select_related("profile"),
         )[:20]

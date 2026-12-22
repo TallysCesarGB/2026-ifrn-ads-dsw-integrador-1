@@ -6,6 +6,7 @@
 .envs/*
 !.envs/.local/
 .envs/.local/.tmdb
+.envs/.local/.email
 # Produção: só os modelos (.example) são versionados (#150).
 !.envs/.production/
 .envs/.production/*

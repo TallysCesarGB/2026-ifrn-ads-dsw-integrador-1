@@ -50,16 +50,6 @@ def test_protected_page_to_login_and_back(client, user):
     assert response.url == NEXT_URL
 
 
-def test_register_redirects_to_next(client):
-    response = client.post(
-        f"{LOGIN_URL}?mode=register",
-        register_data(next=NEXT_URL),
-    )
-    assert response.status_code == 302
-    assert response.url == NEXT_URL
-    assert User.objects.filter(username="novo").exists()
-
-
 @pytest.mark.parametrize("next_url", EXTERNAL_URLS)
 def test_external_next_is_ignored(client, user, next_url):
     page = client.get(LOGIN_URL, {"next": next_url})
@@ -70,8 +60,8 @@ def test_external_next_is_ignored(client, user, next_url):
 
 
 def test_external_next_is_ignored_on_register(client):
-    response = client.post(LOGIN_URL, register_data(next="https://outro-site.com"))
-    assert response.url == reverse("posts:feed")
+    client.post(LOGIN_URL, register_data(next="https://outro-site.com"))
+    assert client.session["account_activation"]["next"] == ""
 
 
 def test_login_without_next_goes_to_feed(client, user):

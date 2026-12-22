@@ -40,7 +40,7 @@ Tallys Cesar Gurgel Batista
 
 ## Funcionalidades
 
-- Cadastro e login por e-mail e senha; perfil com foto, bio e contadores; trocar e recuperar a senha e excluir a conta.
+- Cadastro e login por e-mail e senha; perfil com foto, bio e contadores; ativar a conta e recuperar a senha com código por e-mail; trocar a senha e excluir a conta.
 - Seguir e deixar de seguir usuários; busca de pessoas na barra do topo, em todas as páginas; lista de seguidores e seguindo em popup no perfil.
 - Salvar títulos para assistir em "Minha lista", marcar como assistido e ver os assistidos (só você vê a sua).
 - Fórum por filme/série, aberto a todos os usuários (não só a quem se segue), com respostas.
@@ -78,7 +78,7 @@ flowchart LR
 
 | App | Responsabilidade | Tabelas |
 |---|---|---|
-| `accounts` | Perfil (`Profile`), seguir (`Follow`), login, cadastro e API de usuários | `Profile`, `Follow` |
+| `accounts` | Perfil (`Profile`), seguir (`Follow`), login, cadastro e API de usuários | `Profile`, `Follow`, `EmailCode` |
 | `posts` | Indicações, curtidas, comentários, recomendações, feed | `Post`, `Like`, `Comment`, `Recommendation` |
 | `films` | Camada de serviço da TMDB (busca, detalhes, trailer, streaming, rankings) com cache | nenhuma |
 | `forum` | Fórum de cada filme/série, com respostas | `ForumMessage` |
@@ -312,9 +312,17 @@ Há um único fluxo de conta, no app `accounts`:
 - **Site:** `/accounts/login/` tem as abas "Entrar" (e-mail + senha) e "Criar conta" (nome, username, e-mail e senha). A sessão é do Django; o logout é um `POST` em `/accounts/logout/`. Páginas que exigem login mandam para cá com `?next=` e voltam para a página pedida depois de entrar.
 - **API:** `POST /api/v1/auth/register/` cria a conta e `POST /api/v1/auth/token/` devolve o par JWT (detalhes abaixo).
 
-Os dois lados usam as mesmas regras: mesmos campos obrigatórios, e-mail e username únicos sem diferenciar maiúsculas, o mesmo limite de tentativas, e a variável `DJANGO_ACCOUNT_ALLOW_REGISTRATION=False` fecha o cadastro nos dois. Não há verificação de e-mail nem login social.
+Os dois lados usam as mesmas regras: mesmos campos obrigatórios, e-mail e username únicos sem diferenciar maiúsculas, o mesmo limite de tentativas, e a variável `DJANGO_ACCOUNT_ALLOW_REGISTRATION=False` fecha o cadastro nos dois. Não há login social.
 
-No perfil ("Editar perfil") ficam os links para **trocar a senha** (`/accounts/conta/senha/`) e **excluir a conta** (`/accounts/conta/excluir/`, pede a senha e apaga perfil, indicações, comentários, fórum, notas e lista). No login, "Esqueci minha senha" (`/accounts/conta/recuperar-senha/`) manda um link por e-mail para criar uma senha nova; em produção isso depende do e-mail configurado. Trocar a senha ou excluir a conta invalida os refresh tokens da API. Contas de administração são criadas com `python manage.py createsuperuser` e entram em `/admcc/`.
+**Ativação por código.** A conta nova só entra depois de confirmar o e-mail com um código de 6 dígitos, na tela que abre após o cadastro ou em `POST /api/v1/auth/activate/`. Um cadastro não confirmado em 48 horas libera o e-mail e o username. Uma conta desativada pela administração não consegue se reativar.
+
+**Recuperação de senha.** "Esqueci minha senha" (`/accounts/conta/recuperar-senha/`) manda um código para o e-mail registrado; com ele, a pessoa cria a senha nova, os outros aparelhos saem e chega um e-mail avisando da troca. A tela responde igual, exista ou não a conta.
+
+O código vale 15 minutos, aceita 5 tentativas e só funciona uma vez; cada conta recebe no máximo 5 por hora e 10 por dia. No banco fica só o HMAC dele. As regras estão em `accounts/codes.py`.
+
+**E-mails.** No ambiente local, chegam ao Mailpit, em **http://localhost:8026**, sem sair do seu computador. Para receber no e-mail de verdade, copie `.envs/.local/.email.example` para `.envs/.local/.email` (fora do git) e preencha com o seu SMTP. Em produção, configure `DJANGO_EMAIL_*`: sem isso ninguém consegue ativar a conta.
+
+No perfil ("Editar perfil") ficam os links para **trocar a senha** (`/accounts/conta/senha/`) e **excluir a conta** (`/accounts/conta/excluir/`, pede a senha e apaga perfil, indicações, comentários, fórum, notas e lista). Trocar a senha ou excluir a conta invalida os refresh tokens da API. Contas de administração são criadas com `python manage.py createsuperuser` e entram em `/admcc/`.
 
 As rotas de conta que vinham do cookiecutter (`/allauth/`, `/users/`, `/api/users/` e `/api/auth-token/`) foram removidas (#105).
 
@@ -330,7 +338,9 @@ Login e cadastro têm limite de tentativas por IP (`429 Too Many Requests`): 10 
 
 | Rota | Descrição |
 |---|---|
-| `POST /api/v1/auth/register/` | Criar conta |
+| `POST /api/v1/auth/register/` | Criar conta e receber o código por e-mail |
+| `POST /api/v1/auth/activate/` | Ativar a conta (`email`, `code`) |
+| `POST /api/v1/auth/activate/resend/` | Receber outro código de ativação (`email`) |
 | `POST /api/v1/auth/token/` | Login (e-mail + senha) → par de tokens JWT |
 | `POST /api/v1/auth/token/refresh/` | Renovar o token de acesso (o refresh antigo é invalidado) |
 | `POST /api/v1/auth/logout/` | Logout: invalida o refresh token enviado em `{"refresh": ...}` |
@@ -338,6 +348,8 @@ Login e cadastro têm limite de tentativas por IP (`429 Too Many Requests`): 10 
 | `PATCH /api/v1/auth/me/` | Editar nome, bio e foto (`multipart` para a foto; `avatar: null` remove) |
 | `DELETE /api/v1/auth/me/` | Excluir a conta e os dados (corpo `{"password": ...}`) |
 | `POST /api/v1/auth/password/` | Trocar a senha (`old_password`, `new_password`); invalida os refresh tokens |
+| `POST /api/v1/auth/password/reset/` | Receber o código para criar uma senha nova (`email`) |
+| `POST /api/v1/auth/password/reset/confirm/` | Criar a senha nova (`email`, `code`, `new_password`) |
 | `GET /api/v1/users/search/?q=` | Buscar usuários (sem e-mail) |
 | `GET /api/v1/users/<username>/` | Perfil de um usuário (sem e-mail) |
 | `POST/DELETE /api/v1/users/id/<id>/follow/` | Seguir / deixar de seguir |
@@ -394,7 +406,7 @@ Planejado para a **AWS**, em uma instância EC2 com `docker-compose.production.y
    for f in .envs/.production/.*.example; do cp -n "$f" "${f%.example}"; done
    ```
 
-   - `.django`: `DJANGO_SECRET_KEY` nova, `DJANGO_ADMIN_URL`, o domínio em `DJANGO_ALLOWED_HOSTS` (obrigatório), `TMDB_READ_ACCESS_TOKEN` e, se quiser e-mail (recuperação de senha e avisos de erro), o SMTP em `DJANGO_EMAIL_*`. Sem SMTP, os e-mails vão para o log do container.
+   - `.django`: `DJANGO_SECRET_KEY` nova, `DJANGO_ADMIN_URL`, o domínio em `DJANGO_ALLOWED_HOSTS` (obrigatório), `TMDB_READ_ACCESS_TOKEN` e o SMTP em `DJANGO_EMAIL_*`. Sem SMTP, os códigos vão só para o log do container e ninguém consegue se cadastrar.
    - `.postgres`: usuário e senha do banco.
    - `.metrics`: o token do `/metrics`. `.grafana`: a senha do Grafana, só para quem ligar o monitoramento (`--profile monitoring`).
    - `.traefik`: `CINECLUB_DOMAIN`, o domínio sem `www.`, usado nas rotas do Traefik e no certificado.
