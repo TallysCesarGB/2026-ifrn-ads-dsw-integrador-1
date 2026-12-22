@@ -84,7 +84,7 @@ flowchart LR
 | `forum` | Fórum de cada filme/série, com respostas | `ForumMessage` |
 | `watchlist` | Lista para assistir e assistidos | `WatchlistItem` |
 | `ratings` | Notas dos usuários por título | `Rating` |
-| `conversas` | Chat privado: conversas, mensagens, regras de privacidade | `Conversation`, `ConversationMember`, `Message` |
+| `chat` | Chat privado: conversas, mensagens, regras de privacidade | `Conversation`, `ConversationMember`, `Message` |
 | `notifications` | Notificações geradas pelas ações | `Notification` |
 | `realtime` | WebSocket (consumer do Channels, autenticação, publicação depois do commit) | nenhuma |
 | `cineclub.users` | Modelo de usuário do template (`users.User`) | `User` |
@@ -148,7 +148,7 @@ sequenceDiagram
 ├── ratings/                 # avaliações
 ├── forum/                   # fórum de cada filme/série
 ├── watchlist/               # salvos para assistir e assistidos
-├── conversas/               # chat privado
+├── chat/                    # chat privado
 ├── notifications/           # notificações
 ├── realtime/                # WebSocket (Channels) e config/asgi.py
 ├── docs/images/             # capturas de tela e o GIF de demonstração deste README

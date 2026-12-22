@@ -4,9 +4,9 @@ import pytest
 from django.urls import reverse
 
 from accounts.blocking import block_user
-from conversas import services
-from conversas.models import MESSAGE_MAX_LENGTH
-from conversas.models import Message
+from chat import services
+from chat.models import MESSAGE_MAX_LENGTH
+from chat.models import Message
 from films import services as tmdb
 from posts.models import Post
 
@@ -156,7 +156,7 @@ class TestMessages:
         mocker,
     ):
         confirm = mocker.patch(
-            "conversas.api.confirm_title",
+            "chat.api.confirm_title",
             return_value={
                 "title": "Duna",
                 "poster_url": "https://image.tmdb.org/t/p/w500/d.jpg",
@@ -183,14 +183,14 @@ class TestMessages:
         api = client_for(friends[0])
         body = {"tmdb_id": 1, "media_type": "movie"}
         mocker.patch(
-            "conversas.api.confirm_title",
+            "chat.api.confirm_title",
             side_effect=tmdb.TMDBNotFoundError("x"),
         )
         assert (
             api.post(messages_url(conversation.pk), body, format="json").status_code
             == 400
         )
-        mocker.patch("conversas.api.confirm_title", side_effect=tmdb.TMDBError("x"))
+        mocker.patch("chat.api.confirm_title", side_effect=tmdb.TMDBError("x"))
         assert (
             api.post(messages_url(conversation.pk), body, format="json").status_code
             == 502

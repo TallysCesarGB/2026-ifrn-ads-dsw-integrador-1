@@ -60,7 +60,7 @@ class UserConsumer(AsyncJsonWebsocketConsumer):
         if now - self.last_typing.get(conversation_id, 0) < TYPING_INTERVAL_SECONDS:
             return
         self.last_typing[conversation_id] = now
-        from conversas.services import typing_recipients  # noqa: PLC0415
+        from chat.services import typing_recipients  # noqa: PLC0415
 
         recipients = await database_sync_to_async(typing_recipients)(
             self.user_id,

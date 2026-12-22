@@ -336,8 +336,8 @@ def toggle_block(request, user_id):
 def _can_message(user, target):
     """Mostra o botão "Mensagem" se já existe conversa ou se a privacidade de
     `target` permite começar uma."""
-    from conversas import services as chat  # noqa: PLC0415
+    from chat import services as chat_services  # noqa: PLC0415
 
-    if chat.find_direct(user, target) is not None:
+    if chat_services.find_direct(user, target) is not None:
         return True
-    return chat.start_conversation_error(user, target) is None
+    return chat_services.start_conversation_error(user, target) is None

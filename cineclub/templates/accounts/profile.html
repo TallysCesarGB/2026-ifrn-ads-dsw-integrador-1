@@ -101,7 +101,7 @@
                   </button>
                 {% endif %}
                 {% if can_message %}
-                  <a href="{% url 'conversas:start' username=profile_user.username %}"
+                  <a href="{% url 'chat:start' username=profile_user.username %}"
                      class="edit-btn">{% icon "send" class="icon-sm" %} Mensagem</a>
                 {% endif %}
                 <form method="post"
