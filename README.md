@@ -87,6 +87,7 @@ flowchart LR
 | `chat` | Private chat: conversations, messages, privacy rules | `Conversation`, `ConversationMember`, `Message` |
 | `notifications` | Notifications generated from the actions | `Notification` |
 | `audit` | Audit trail: who did what, when and from where | `AuditEvent` |
+| `observability` | Logs, metrics, readiness and the monitoring panel | none |
 | `realtime` | WebSocket (Channels consumer, auth, publishing after commit) | none |
 | `cineclub.users` | The template's user model (`users.User`) | `User` |
 
@@ -152,6 +153,7 @@ sequenceDiagram
 ├── chat/                    # private chat
 ├── notifications/           # notifications
 ├── audit/                   # audit trail
+├── observability/           # logs, metrics and panel
 ├── realtime/                # WebSocket (Channels) and config/asgi.py
 ├── docs/images/             # screenshots and the demo GIF in this README
 ├── fixtures/demo_data.json  # demo data
@@ -278,6 +280,8 @@ The tests cover models, views and the API of every app. TMDB calls are mocked wi
 | `/posts/<id>/` | One recommendation |
 | `/accounts/conta/atividade/` | Logins and changes on my account |
 | `/accounts/conta/privacidade/` | Who can message me and blocked users |
+| `/admcc/monitoramento/` | Monitoring panel |
+| `/healthz/`, `/readyz/`, `/metrics` | Health and metrics, for tools |
 | `/admcc/` | Django admin |
 
 ## Audit and traceability
@@ -289,6 +293,15 @@ CineClub records logins, account and permission changes, deletions, refusals (`4
 - **Privacy**: passwords, texts and messages are never stored, and emails are masked. Events are kept for six months (`make manage a=audit_purge` discards expired ones).
 - **Transparency**: people see the logins and changes on their own account at `/accounts/conta/atividade/`.
 - **Search**: "Eventos de auditoria" in the admin, read-only, with filters, search by request id and CSV export.
+
+## Monitoring
+
+Details in [docs/monitoramento.md](docs/monitoramento.md) (in Portuguese).
+
+- **Panel** at `/admcc/monitoramento/`: state of the database, cache, real time and TMDB, pending migrations, logins, failures, refusals and the audit check. It requires the permission to view the audit trail.
+- **Logs** in JSON in production, one line per request, with the `X-Request-ID`, the duration and the number of database queries. They keep the route pattern, never a path with tokens.
+- **Metrics** at `/metrics`, in Prometheus format. They require `DJANGO_METRICS_TOKEN`; without it, the answer is `404`.
+- **Health**: `/healthz/` tells whether the container is alive; `/readyz/`, whether the database, cache and real time respond.
 
 ## Sign-up and login
 

@@ -314,6 +314,15 @@ class TestContext:
         assert response.status_code == 500
         assert response["X-Request-ID"] in response.content.decode()
 
+    def test_error_page_survives_a_broken_template(self, client, mocker, settings):
+        settings.DEBUG = False
+        client.raise_request_exception = False
+        mocker.patch("accounts.views.render", side_effect=RuntimeError)
+        mocker.patch("audit.views.render_to_string", side_effect=ValueError)
+        response = client.get(reverse("accounts:login"))
+        assert response.status_code == 500
+        assert response["X-Request-ID"] in response.content.decode()
+
     @pytest.mark.parametrize(
         ("email", "masked"),
         [

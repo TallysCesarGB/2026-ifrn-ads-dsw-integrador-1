@@ -99,16 +99,23 @@ class RequestMetricsMiddleware:
             metrics.HTTP_IN_PROGRESS.track_inprogress(),
             connection.execute_wrapper(stats),
         ):
-            response = self.get_response(request)
-        _report(request, response, time.perf_counter() - started, stats)
+            try:
+                response = self.get_response(request)
+            except Exception:
+                # Até a página de erro falhou: o Gunicorn responde 500, e essa
+                # é a última requisição que poderia faltar nas métricas.
+                _report(request, 500, time.perf_counter() - started, stats)
+                raise
+        elapsed = time.perf_counter() - started
+        _report(request, response.status_code, elapsed, stats)
         return response
 
 
-def _report(request, response, seconds, stats):
+def _report(request, status, seconds, stats):
     # Método inventado ou rota inexistente não criam séries novas.
     method = request.method if request.method in KNOWN_METHODS else "OTHER"
     route = route_of(request) or "unmatched"
-    metrics.HTTP_REQUESTS.labels(method, route, response.status_code).inc()
+    metrics.HTTP_REQUESTS.labels(method, route, status).inc()
     metrics.HTTP_DURATION.labels(method, route).observe(seconds)
     metrics.HTTP_DB_QUERIES.labels(route).observe(stats.count)
     duration_ms = round(seconds * 1000)
@@ -118,12 +125,12 @@ def _report(request, response, seconds, stats):
         "%s /%s %s %sms",
         method,
         route,
-        response.status_code,
+        status,
         duration_ms,
         extra={
             "method": method,
             "route": route,
-            "status": response.status_code,
+            "status": status,
             "duration_ms": duration_ms,
             "db_queries": stats.count,
             "db_ms": round(stats.seconds * 1000),

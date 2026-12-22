@@ -22,6 +22,7 @@ from observability import health
 from observability import panel
 from observability.logs import ContextFormatter
 from observability.logs import JsonFormatter
+from observability.middleware import RequestMetricsMiddleware
 from posts.models import Post
 from tests.test_production_settings import _load_production_settings
 
@@ -134,6 +135,18 @@ class TestMetrics:
         client.generic("INVENTADO", "/nada/1/")
         client.generic("OUTRO", "/nada/2/")
         assert _value(name, **labels) == before + 2
+
+    def test_unhandled_exception_counts_as_500(self, rf):
+        labels = {"method": "GET", "route": "unmatched", "status": "500"}
+        name = "cineclub_http_requests_total"
+        before = _value(name, **labels)
+
+        def _broken(request):
+            raise RuntimeError
+
+        with pytest.raises(RuntimeError):
+            RequestMetricsMiddleware(_broken)(rf.get("/"))
+        assert _value(name, **labels) == before + 1
 
     def test_static_files_are_not_measured(self, client, caplog):
         with caplog.at_level("INFO", logger="cineclub.access"):

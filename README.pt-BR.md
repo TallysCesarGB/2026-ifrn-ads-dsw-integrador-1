@@ -87,6 +87,7 @@ flowchart LR
 | `chat` | Chat privado: conversas, mensagens, regras de privacidade | `Conversation`, `ConversationMember`, `Message` |
 | `notifications` | Notificações geradas pelas ações | `Notification` |
 | `audit` | Trilha de auditoria: quem fez o quê, quando e de onde | `AuditEvent` |
+| `observability` | Logs, métricas, prontidão e painel de monitoramento | nenhuma |
 | `realtime` | WebSocket (consumer do Channels, autenticação, publicação depois do commit) | nenhuma |
 | `cineclub.users` | Modelo de usuário do template (`users.User`) | `User` |
 
@@ -152,6 +153,7 @@ sequenceDiagram
 ├── chat/                    # chat privado
 ├── notifications/           # notificações
 ├── audit/                   # trilha de auditoria
+├── observability/           # logs, métricas e painel
 ├── realtime/                # WebSocket (Channels) e config/asgi.py
 ├── docs/images/             # capturas de tela e o GIF de demonstração deste README
 ├── fixtures/demo_data.json  # dados de demonstração
@@ -278,6 +280,8 @@ Os testes cobrem models, views e API de todos os apps. As chamadas à TMDB são 
 | `/posts/<id>/` | Uma indicação |
 | `/accounts/conta/atividade/` | Acessos e mudanças na minha conta |
 | `/accounts/conta/privacidade/` | Quem pode me mandar mensagem e bloqueados |
+| `/admcc/monitoramento/` | Painel de monitoramento |
+| `/healthz/`, `/readyz/`, `/metrics` | Saúde e métricas, para ferramentas |
 | `/admcc/` | Administração Django |
 
 ## Auditoria e rastreabilidade
@@ -289,6 +293,15 @@ O CineClub registra acessos, mudanças de conta e de permissão, exclusões, rec
 - **Privacidade**: senhas, textos e mensagens nunca são guardados, e o e-mail aparece mascarado. O prazo de guarda é de seis meses (`make manage a=audit_purge` descarta o que venceu).
 - **Transparência**: cada pessoa vê os acessos e as mudanças da própria conta em `/accounts/conta/atividade/`.
 - **Consulta**: "Eventos de auditoria" no admin, só leitura, com filtros, busca pelo id da requisição e exportação em CSV.
+
+## Monitoramento
+
+Detalhes em [docs/monitoramento.md](docs/monitoramento.md).
+
+- **Painel** em `/admcc/monitoramento/`: estado do banco, cache, tempo real e TMDB, migrations pendentes, logins, falhas, recusas e conferência da auditoria. Pede a permissão de ver a auditoria.
+- **Logs** em JSON na produção, uma linha por requisição, com o `X-Request-ID`, a duração e o número de consultas ao banco. Guardam o padrão da rota, nunca o caminho com tokens.
+- **Métricas** em `/metrics`, no formato do Prometheus. Pede `DJANGO_METRICS_TOKEN`; sem ele, responde `404`.
+- **Saúde**: `/healthz/` diz se o container está vivo; `/readyz/`, se banco, cache e tempo real respondem.
 
 ## Cadastro e login
 
