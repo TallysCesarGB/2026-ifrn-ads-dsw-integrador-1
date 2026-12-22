@@ -8,7 +8,7 @@ MANAGE := $(COMPOSE) run --rm django python ./manage.py
 URL := http://localhost:8000
 
 .DEFAULT_GOAL := help
-.PHONY: help local check build up down restart logs migrate demo seed test manage shell
+.PHONY: help local check build up down restart monitoring logs migrate demo seed test manage shell
 
 help: ## Lista os comandos disponíveis
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-10s %s\n", $$1, $$2}'
@@ -48,10 +48,14 @@ up: ## Sobe os containers em segundo plano e espera o Postgres aceitar conexões
 	echo "O Postgres não respondeu em 30s. Veja: make logs s=postgres"; exit 1
 
 down: ## Derruba os containers (mantém o banco)
-	$(COMPOSE) down
+	$(COMPOSE) --profile monitoring down
 
 restart: ## Reinicia o container do Django
 	$(COMPOSE) restart django
+
+monitoring: ## Sobe também o Prometheus e o Grafana
+	$(COMPOSE) --profile monitoring up -d
+	@echo "Grafana: http://localhost:3000/d/cineclub   |   Prometheus: http://localhost:9090/alerts"
 
 logs: ## Logs em tempo real (ex.: make logs s=django)
 	$(COMPOSE) logs -f $(s)

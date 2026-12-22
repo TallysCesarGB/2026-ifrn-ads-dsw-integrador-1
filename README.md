@@ -249,6 +249,7 @@ Dependabot no longer proposes major Postgres version bumps (see `.github/dependa
 make local              # checks Docker and TMDB, builds, starts, migrates and loads the demo if the database is empty
 make                    # lists every command
 make logs s=django      # logs for one service
+make monitoring         # also starts Prometheus and Grafana
 make down               # stops the containers (keeps the database)
 make test a="films -x"  # tests with pytest arguments
 make manage a=createsuperuser
@@ -302,6 +303,7 @@ Details in [docs/monitoramento.md](docs/monitoramento.md) (in Portuguese).
 - **Logs** in JSON in production, one line per request, with the `X-Request-ID`, the duration and the number of database queries. They keep the route pattern, never a path with tokens.
 - **Metrics** at `/metrics`, in Prometheus format. They require `DJANGO_METRICS_TOKEN`; without it, the answer is `404`.
 - **Health**: `/healthz/` tells whether the container is alive; `/readyz/`, whether the database, cache and real time respond.
+- **Prometheus and Grafana**, optional, with alerts and a ready-made dashboard: `make monitoring` and <http://localhost:3000/d/cineclub>.
 
 ## Sign-up and login
 
@@ -394,6 +396,7 @@ Planned for **AWS**, on an EC2 instance with `docker-compose.production.yml` (Dj
 
    - `.django`: a new `DJANGO_SECRET_KEY`, `DJANGO_ADMIN_URL`, the domain in `DJANGO_ALLOWED_HOSTS` (required), `TMDB_READ_ACCESS_TOKEN` and, for email (password reset and error reports), the SMTP server in `DJANGO_EMAIL_*`. Without SMTP, emails go to the container log.
    - `.postgres`: database user and password.
+   - `.metrics`: the `/metrics` token. `.grafana`: the Grafana password, only if you turn monitoring on (`--profile monitoring`).
    - `.traefik`: `CINECLUB_DOMAIN`, the domain without `www.`, used by the Traefik routes and the certificate.
 
 2. Start it with `docker compose -f docker-compose.production.yml up -d --build`, then apply the migrations with `manage.py`'s `migrate` command inside the `django` container (`docker compose -f docker-compose.production.yml run --rm django python manage.py migrate`).

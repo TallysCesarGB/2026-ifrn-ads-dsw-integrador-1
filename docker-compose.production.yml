@@ -3,6 +3,8 @@ volumes:
   production_postgres_data_backups: {}
   production_traefik: {}
   production_django_media: {}
+  production_prometheus_data: {}
+  production_grafana_data: {}
 
 # Todos os serviços voltam sozinhos depois de uma queda ou de reiniciar a
 # instância, e só sobem depois que aquilo de que dependem está saudável (#150).
@@ -33,6 +35,7 @@ services:
     env_file:
       - ./.envs/.production/.django
       - ./.envs/.production/.postgres
+      - ./.envs/.production/.metrics
     command: /start
     healthcheck:
       # /healthz/ responde 200 se o banco aceita conexão (config/health.py).
@@ -64,6 +67,7 @@ services:
     env_file:
       - ./.envs/.production/.django
       - ./.envs/.production/.postgres
+      - ./.envs/.production/.metrics
     command: /start-websocket
     healthcheck:
       test:
@@ -133,3 +137,48 @@ services:
       - django
     volumes:
       - production_django_media:/usr/share/nginx/media:ro
+
+  # Monitoramento, opcional: `docker compose --profile monitoring up -d`.
+  # As portas só abrem no próprio servidor; de fora, use um túnel SSH.
+  prometheus:
+    <<: *restart
+    profiles: [monitoring]
+    image: docker.io/prom/prometheus:v3.17.0
+    env_file:
+      - ./.envs/.production/.metrics
+    # O Prometheus não lê variáveis no arquivo de configuração: o token vai
+    # para um arquivo dentro do container.
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        printf '%s' "$$DJANGO_METRICS_TOKEN" > /tmp/metrics-token
+        exec /bin/prometheus \
+          --config.file=/etc/prometheus/prometheus.yml \
+          --storage.tsdb.path=/prometheus \
+          --storage.tsdb.retention.time=30d \
+          --storage.tsdb.retention.size=2GB
+    volumes:
+      - ./compose/monitoring/prometheus/prometheus.production.yml:/etc/prometheus/prometheus.yml:ro
+      - ./compose/monitoring/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - production_prometheus_data:/prometheus
+    ports:
+      - '127.0.0.1:9090:9090'
+
+  grafana:
+    <<: *restart
+    profiles: [monitoring]
+    image: docker.io/grafana/grafana:13.4.1
+    depends_on:
+      - prometheus
+    env_file:
+      - ./.envs/.production/.grafana
+    environment:
+      GF_ANALYTICS_REPORTING_ENABLED: 'false'
+      GF_USERS_ALLOW_SIGN_UP: 'false'
+    volumes:
+      - ./compose/monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./compose/monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - production_grafana_data:/var/lib/grafana
+    ports:
+      - '127.0.0.1:3000:3000'

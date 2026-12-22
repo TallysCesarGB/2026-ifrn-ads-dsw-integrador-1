@@ -249,6 +249,7 @@ O `make` já vem no macOS e no Linux, sem instalar nada. Na raiz do projeto:
 make local              # checa Docker e TMDB, builda, sobe, migra e carrega a demo se o banco estiver vazio
 make                    # lista todos os comandos
 make logs s=django      # logs de um serviço
+make monitoring         # sobe também o Prometheus e o Grafana
 make down               # derruba os containers (mantém o banco)
 make test a="films -x"  # testes com argumentos do pytest
 make manage a=createsuperuser
@@ -302,6 +303,7 @@ Detalhes em [docs/monitoramento.md](docs/monitoramento.md).
 - **Logs** em JSON na produção, uma linha por requisição, com o `X-Request-ID`, a duração e o número de consultas ao banco. Guardam o padrão da rota, nunca o caminho com tokens.
 - **Métricas** em `/metrics`, no formato do Prometheus. Pede `DJANGO_METRICS_TOKEN`; sem ele, responde `404`.
 - **Saúde**: `/healthz/` diz se o container está vivo; `/readyz/`, se banco, cache e tempo real respondem.
+- **Prometheus e Grafana**, opcionais, com alertas e um painel pronto: `make monitoring` e <http://localhost:3000/d/cineclub>.
 
 ## Cadastro e login
 
@@ -394,6 +396,7 @@ Planejado para a **AWS**, em uma instância EC2 com `docker-compose.production.y
 
    - `.django`: `DJANGO_SECRET_KEY` nova, `DJANGO_ADMIN_URL`, o domínio em `DJANGO_ALLOWED_HOSTS` (obrigatório), `TMDB_READ_ACCESS_TOKEN` e, se quiser e-mail (recuperação de senha e avisos de erro), o SMTP em `DJANGO_EMAIL_*`. Sem SMTP, os e-mails vão para o log do container.
    - `.postgres`: usuário e senha do banco.
+   - `.metrics`: o token do `/metrics`. `.grafana`: a senha do Grafana, só para quem ligar o monitoramento (`--profile monitoring`).
    - `.traefik`: `CINECLUB_DOMAIN`, o domínio sem `www.`, usado nas rotas do Traefik e no certificado.
 
 2. Suba com `docker compose -f docker-compose.production.yml up -d --build` e aplique as migrations com o comando `migrate` do `manage.py` dentro do container `django` (`docker compose -f docker-compose.production.yml run --rm django python manage.py migrate`).

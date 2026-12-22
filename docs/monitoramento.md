@@ -47,6 +47,33 @@ docker compose -f docker-compose.production.yml logs --no-log-prefix django | gr
 - Com vários processos, os números são somados. O serviço `websocket` tem o próprio `/metrics`, na porta 8001.
 - Os contadores voltam a zero quando o container reinicia, o que o Prometheus já espera.
 
+## Prometheus e Grafana
+
+Opcionais. Guardam o histórico das métricas, avaliam os alertas e mostram o painel "CineClub". A configuração fica em `compose/monitoring/`.
+
+**Local:** `make monitoring` e abra <http://localhost:3000/d/cineclub>, sem senha.
+
+**Produção:**
+
+1. Preencha `.envs/.production/.metrics` (token) e `.envs/.production/.grafana` (senha do admin).
+2. Suba com `docker compose -f docker-compose.production.yml --profile monitoring up -d`.
+3. As portas só abrem no próprio servidor. De fora, use um túnel: `ssh -L 3000:localhost:3000 usuario@servidor`.
+
+O histórico guarda até 30 dias ou 2 GB. Os dois serviços usam algumas centenas de MB de memória: confira a folga antes de ligar numa instância de 1 GB.
+
+| Alerta | Dispara quando |
+|---|---|
+| `ServicoForaDoAr` | Django ou WebSocket sem resposta por 2 minutos |
+| `MuitosErros` | Mais de 5% de erros 5xx por 5 minutos |
+| `RespostaLenta` | p95 acima de 1 s por 10 minutos |
+| `TMDBFalhando` | Mais de 20% das chamadas à TMDB com erro por 10 minutos |
+| `TempoRealFalhando` | Falhas ao publicar no Redis por 5 minutos |
+| `MuitasFalhasDeLogin` | Mais de 30 falhas de login em 10 minutos |
+
+Os alertas aparecem no Grafana e em `http://localhost:9090/alerts`, mas **não avisam ninguém sozinhos**. Para receber por e-mail ou Telegram, crie um contato em *Alerting* no Grafana ou adicione o Alertmanager. Como tudo roda no mesmo servidor, se ele cair os alertas caem junto: para isso, use um monitor externo em `/readyz/`.
+
+As regras têm testes em `compose/monitoring/prometheus/alerts.test.yml`, que rodam no CI. O painel é um arquivo versionado: para mudá-lo, edite `compose/monitoring/grafana/dashboards/cineclub.json`.
+
 ## Saúde
 
 | Endereço | Pergunta | Quem usa |
