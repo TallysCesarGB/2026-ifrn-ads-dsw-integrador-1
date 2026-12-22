@@ -615,10 +615,14 @@ button.profile-stat:hover .label { color: var(--gold); }
 .auth-forgot a:hover { color: var(--gold); }
 
 /* Rodapé com a atribuição da TMDB (#154) */
-.site-footer { margin-top: 40px; padding: 24px 20px 32px; border-top: 1px solid var(--border); text-align: center; color: var(--muted-2); font-size: 12px; line-height: 1.6; }
+.site-footer {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 10px;
+  margin-top: 24px; padding: 14px 20px 20px; text-align: center;
+  color: var(--muted-2); font-size: 11px; line-height: 1.4;
+}
 .site-footer p { margin: 0; }
-.tmdb-logo-link { display: inline-block; margin-bottom: 10px; }
-.tmdb-logo-link img { display: block; height: 16px; width: auto; }
+.tmdb-logo-link { display: inline-flex; }
+.tmdb-logo-link img { display: block; height: 8px; width: auto; }
 .streaming-attribution { margin: 16px 0 0; font-size: 12px; color: var(--muted-2); }
 .streaming-attribution a { color: var(--gold); }
 
