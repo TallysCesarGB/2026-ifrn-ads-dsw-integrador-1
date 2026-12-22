@@ -47,7 +47,7 @@ Tallys Cesar Gurgel Batista
 - Recommend movies and shows (TMDB search) with a comment; title and poster are confirmed on the server through TMDB.
 - Feed from the people you follow, with likes, comments and reshares: a post that someone you follow reshares shows up in your feed with "@someone recommended".
 - Title page with synopsis, cast, trailer and where to watch in Brazil.
-- Ratings from 0 to 10 and a community average.
+- Ratings from 1 to 10 and a community average.
 - Rankings in *stories* format: trending in Brazil and worldwide, upcoming releases, most recommended and best rated on CineClub.
 - REST API with JWT and OpenAPI documentation (Swagger and Redoc).
 
@@ -114,13 +114,13 @@ Movie and show data is not stored in the database: it is fetched from TMDB and c
 ├── ratings/                 # ratings
 ├── forum/                   # forum for each movie/show
 ├── watchlist/               # saved to watch and watched
-├── docs/                    # Sphinx documentation and the images in this README
+├── docs/images/             # screenshots and the demo GIF in this README
 ├── fixtures/demo_data.json  # demo data
 ├── compose/                 # development and production Dockerfiles
 ├── .envs/                   # environment variables per environment
 ├── docker-compose.local.yml
 ├── docker-compose.production.yml
-├── Makefile / justfile      # command shortcuts
+├── Makefile                 # command shortcuts (`make` lists them)
 ├── pyproject.toml / uv.lock # dependencies
 ├── conftest.py              # shared test fixtures
 └── manage.py
@@ -128,7 +128,7 @@ Movie and show data is not stored in the database: it is fetched from TMDB and c
 
 ## Running locally with Docker
 
-Requirements: Git, [Docker Desktop](https://docs.docker.com/get-docker/), [pre-commit](https://pre-commit.com/) and, optionally, [just](https://just.systems/).
+Requirements: Git, [Docker Desktop](https://docs.docker.com/get-docker/) and [pre-commit](https://pre-commit.com/).
 
 Once the TMDB key is set up (step 2), `make local` runs steps 3 and 4 in one go. The full walkthrough:
 
@@ -213,21 +213,10 @@ make test a="films -x"  # tests with pytest arguments
 make manage a=createsuperuser
 ```
 
-### `just` shortcuts
-
-```bash
-just build              # builds the images
-just up                 # starts the containers in the background
-just down               # stops the containers
-just logs               # live logs
-just manage <command>   # any manage.py command (e.g. just manage migrate)
-just pytest             # runs the tests
-```
-
 ## Tests
 
 ```bash
-just pytest
+make test
 # or
 docker compose run --rm django pytest
 ```
@@ -287,7 +276,9 @@ Login and sign-up are rate-limited per IP (`429 Too Many Requests`): 10 logins p
 | `GET /api/v1/feed/` | Authenticated user's feed (posts from people they follow and the ones those people reshared, with `recommended_by`) |
 | `POST /api/v1/posts/<id>/like/` | Like / unlike |
 | `POST /api/v1/posts/<id>/recommend/` | Reshare / undo (toggle; your own post returns 400) |
+| `GET/DELETE /api/v1/posts/<id>/` | One recommendation / delete it (author only) |
 | `GET/POST /api/v1/posts/<id>/comments/` | Comments |
+| `GET/DELETE /api/v1/posts/<id>/comments/<comment_id>/` | One comment / delete it (comment author or post owner) |
 | `GET /api/v1/films/search/?q=&type=` | Search movies/shows on TMDB |
 | `GET /api/v1/films/<media_type>/<id>/` | Title details |
 | `GET /api/v1/films/rankings/<category>/` | Rankings (`movies`, `series`, `world`, `upcoming`, `app`, `rated`) |

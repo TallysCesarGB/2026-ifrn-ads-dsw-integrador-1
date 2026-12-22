@@ -47,7 +47,7 @@ Tallys Cesar Gurgel Batista
 - Indicar filmes e séries (busca na TMDB) com comentário; título e pôster são confirmados no servidor pela TMDB.
 - Feed das pessoas seguidas, com curtidas, comentários e recomendações: o post que alguém que você segue recomenda aparece no seu feed com "@fulano recomendou".
 - Página do título com sinopse, elenco, trailer e onde assistir no Brasil.
-- Notas de 0 a 10 e média da comunidade.
+- Notas de 1 a 10 e média da comunidade.
 - Rankings em formato de *stories*: em alta no Brasil e no mundo, lançamentos, mais indicados e mais bem avaliados no CineClub.
 - API REST com JWT e documentação OpenAPI (Swagger e Redoc).
 
@@ -114,13 +114,13 @@ Os dados de filmes e séries não são guardados no banco: são consultados na T
 ├── ratings/                 # avaliações
 ├── forum/                   # fórum de cada filme/série
 ├── watchlist/               # salvos para assistir e assistidos
-├── docs/                    # documentação Sphinx e imagens deste README
+├── docs/images/             # capturas de tela e o GIF de demonstração deste README
 ├── fixtures/demo_data.json  # dados de demonstração
 ├── compose/                 # Dockerfiles de desenvolvimento e produção
 ├── .envs/                   # variáveis de ambiente por ambiente
 ├── docker-compose.local.yml
 ├── docker-compose.production.yml
-├── Makefile / justfile      # atalhos de comandos
+├── Makefile                 # atalhos de comandos (`make` lista todos)
 ├── pyproject.toml / uv.lock # dependências
 ├── conftest.py              # fixtures de teste compartilhadas
 └── manage.py
@@ -128,7 +128,7 @@ Os dados de filmes e séries não são guardados no banco: são consultados na T
 
 ## Rodando localmente com Docker
 
-Pré-requisitos: Git, [Docker Desktop](https://docs.docker.com/get-docker/), [pre-commit](https://pre-commit.com/) e, opcionalmente, [just](https://just.systems/).
+Pré-requisitos: Git, [Docker Desktop](https://docs.docker.com/get-docker/) e [pre-commit](https://pre-commit.com/).
 
 Com a chave da TMDB configurada (passo 2), `make local` faz os passos 3 e 4 de uma vez. O passo a passo completo:
 
@@ -213,21 +213,10 @@ make test a="films -x"  # testes com argumentos do pytest
 make manage a=createsuperuser
 ```
 
-### Atalhos com `just`
-
-```bash
-just build              # builda as imagens
-just up                 # sobe os containers em segundo plano
-just down               # derruba os containers
-just logs               # logs em tempo real
-just manage <comando>   # qualquer comando do manage.py (ex.: just manage migrate)
-just pytest             # roda os testes
-```
-
 ## Testes
 
 ```bash
-just pytest
+make test
 # ou
 docker compose run --rm django pytest
 ```
@@ -287,7 +276,9 @@ Login e cadastro têm limite de tentativas por IP (`429 Too Many Requests`): 10 
 | `GET /api/v1/feed/` | Feed do usuário autenticado (posts de quem segue e os que essas pessoas recomendaram, com `recommended_by`) |
 | `POST /api/v1/posts/<id>/like/` | Curtir / descurtir |
 | `POST /api/v1/posts/<id>/recommend/` | Recomendar / desfazer (toggle; o próprio post responde 400) |
+| `GET/DELETE /api/v1/posts/<id>/` | Uma indicação / excluí-la (só o autor) |
 | `GET/POST /api/v1/posts/<id>/comments/` | Comentários |
+| `GET/DELETE /api/v1/posts/<id>/comments/<comment_id>/` | Um comentário / excluí-lo (autor do comentário ou dono do post) |
 | `GET /api/v1/films/search/?q=&type=` | Buscar filme/série na TMDB |
 | `GET /api/v1/films/<media_type>/<id>/` | Detalhes do título |
 | `GET /api/v1/films/rankings/<categoria>/` | Rankings (`movies`, `series`, `world`, `upcoming`, `app`, `rated`) |
